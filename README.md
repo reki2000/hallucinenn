@@ -8,7 +8,7 @@ made by code: procedural materials, models described in text, synthesised music.
 
 **Play: https://reki2000.github.io/hallucinenn/**
 
-![Low over the old town](docs/city.jpg)
+![Through the financial district](docs/city.jpg)
 ![The climb along the orbital tether](docs/tether.jpg)
 ![The colossus of the temple valley](docs/colossus.jpg)
 ![The Moon Walker on its foot jets](docs/moon-walker.jpg)
