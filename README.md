@@ -68,3 +68,7 @@ tools       model sources and build script, autoplay test
 
 Written with Claude. Larger hulls and structures are modelled in
 [sculta](https://github.com/wrong-nebula/sculta); the sources are in `tools/models`. The typeface is Chakra Petch.
+
+## License
+
+[MIT](LICENSE)

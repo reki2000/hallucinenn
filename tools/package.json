@@ -1,6 +1,7 @@
 {
   "name": "hallucinenn-tools",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "models": "node build-models.mjs",
