@@ -171,7 +171,7 @@ function updEnvMap(sky) {
   U.uEnv.value = TX.cube.texture;
 }
 // ---------- sun shadows ----------
-const shadow = { size: 2048, on: true, cam: new THREE.OrthographicCamera(-64, 64, 64, -64, 1, 260) };
+const shadow = { size: 2048, on: true, cam: new THREE.OrthographicCamera(-72, 72, 72, -72, 1, 280) };
 function initShadow() {
   if (shadow.rt) {
     shadow.rt.depthTexture.dispose();
@@ -194,7 +194,7 @@ function renderShadow() {
     s = U.uSun.value;
   const fx = -22,
     fy = -6,
-    fz = -30;
+    fz = -38;
   c.position.set(fx + s.x * 130, fy + s.y * 130, fz + s.z * 130);
   c.up.set(0, abs(s.y) > 0.9 ? 0 : 1, abs(s.y) > 0.9 ? 1 : 0);
   c.lookAt(fx, fy, fz);

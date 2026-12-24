@@ -119,7 +119,7 @@ const batches = {};
 function buildBatches() {
   const mat = mechMat();
   for (const n in models) {
-    batches[n] = new Batch(models[n], caps[n], mat);
+    batches[n] = new Batch(models[n], n.startsWith('d_') ? caps[n] * 2 : caps[n], mat);
     if (n.startsWith('d_') && models[n].index.count > 1500) {
       const lo = simplify(models[n]);
       if (lo) batches[n + '~'] = new Batch(lo, caps[n], mat);
@@ -139,7 +139,7 @@ const quality = {
     { scale: 0.86, ms: TOUCH ? 0 : 2, sh: 1024, post: 1, fx: 0.8 },
     { scale: 0.74, ms: 0, sh: 1024, post: 1, fx: 0.65 },
     { scale: 0.64, ms: 0, sh: 1024, post: 0, fx: 0.5 },
-    { scale: 0.52, ms: 0, sh: 0, post: 0, fx: 0.4 },
+    { scale: 0.52, ms: 0, sh: 1024, post: 0, fx: 0.4 },
   ],
 };
 function setQuality(lv) {

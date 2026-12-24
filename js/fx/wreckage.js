@@ -336,14 +336,14 @@ function deathOf(e) {
       if (!lost(e, 2)) wreck('idolAL', x - 1, y, z, { s: S, k: 0.6 });
       break;
     case 'serpH':
-      boom(x, y, z, 1.3);
-      wreck('serpH', x, y, z, { s: S, k: 1.3 });
-      wreck('serpJ', x, y, z, { s: S, k: 0.4 });
+    case 'serpB': {
+      const lead = e.k === 'serpH';
+      boom(x, y, z, lead ? 1.3 : 0.7);
+      if (lead || rnd() < 0.7) wreck('mechB', x, y, z, { s: S, k: lead ? 1.3 : 0.7, pop: lead ? 5 : 0 });
+      for (const n of ['mechFR', 'mechAL', 'mechTR', 'mechS', 'mechH'])
+        if (rnd() < (lead ? 1 : 0.4)) wreck(n, x, y, z, { s: S, k: 0.3, v: [side() * 8, rnd(3, 9), side() * 6] });
       break;
-    case 'serpB':
-      boom(x, y, z, 0.7);
-      if (rnd() < 0.6) wreck('serpB', x, y, z, { s: S, k: 0.7 });
-      break;
+    }
     case 'rock':
       boom(x, y, z, 1.1);
       rubble(x, y, z, 1, 7);

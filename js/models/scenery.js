@@ -1,5 +1,7 @@
 // ===== scenery: buildings, trees, ruins, bases =====
+// buildings by height class: [model, height, width, depth]
 const TOWERS = [],
+  MIDS = [],
   LOWS = [];
 // roof clutter in local units on top of a w x d roof
 function roofKit(m, R, w, d, y) {
@@ -50,8 +52,8 @@ function tower(name, seed, o) {
     D = o.d,
     H = o.h,
     st = o.s;
-  (H > 18 ? TOWERS : LOWS).push([name, H]);
-  def('d_' + name, H > 18 ? 70 : 110, (m) => {
+  (H > 19 ? TOWERS : H > 9.5 ? MIDS : LOWS).push([name, H, W, D]);
+  def('d_' + name, 130, (m) => {
     const c = o.c || '#8c8f96',
       ff = st === 7 ? '#7d8da0' : c;
     const conc = c;
@@ -65,7 +67,7 @@ function tower(name, seed, o) {
     }
     for (let l = 0; l < lev; l++) {
       const h = l === lev - 1 ? H - y : H * (lev === 2 ? 0.62 : 0.42);
-      m.box(ff, w, h, d, 0, y + h / 2, 0, { id: st, b: 0 });
+      m.box(ff, w, h, d, 0, y + h / 2, 0, { id: st, b: 0, t: l === lev - 1 && o.taper ? [o.taper, o.taper] : undefined });
       // floor belts, corner piers and fins
       const e = o.belt || 4.4;
       for (let q = y + (l ? 0 : 2) + e; q < y + h - 0.4; q += e)
@@ -112,7 +114,9 @@ function tower(name, seed, o) {
         d = nd;
       }
     }
+    if (o.taper) ((w *= o.taper), (d *= o.taper));
     roofKit(m, R, w, d, y + 0.12);
+    if (o.more) o.more(m, w, d, y, conc);
     if (o.crown === 1) {
       m.box(conc, w * 0.55, 2.2, d * 0.55, 0, y + 1.1, 0, { id: 9 }).cyl('#8f96a0', 0.05, 0.16, 9, 0, y + 6.6, 0, {
         id: 17,
@@ -174,12 +178,194 @@ function buildScenery() {
   tower('t3', 14, { w: 9, d: 9, h: 22, s: 2, c: '#8a8f98', bal: 1, crown: 0, sign: '#ff4f8e' });
   tower('t4', 15, { w: 7.6, d: 7.6, h: 50, s: 7, lev: 3, crown: 1, belt: 12.5, c: '#6d6a78' });
   tower('t5', 16, { w: 9.4, d: 9.4, h: 30, s: 2, lev: 2, c: '#a0958a', crown: 3, belt: 4.4, led: '#38c6ff' });
+  // iron stairs zigzagging down the front
+  const escape = (m, w, d, y) => {
+    for (let q = 2.4; q < y - 1; q += 1.15) {
+      m.box('#2c3036', 1.9, 0.05, 0.62, -w * 0.18, q, d / 2 + 0.33, { id: 17, b: 0 }).box(
+        '#2c3036',
+        1.9,
+        0.03,
+        0.03,
+        -w * 0.18,
+        q + 0.42,
+        d / 2 + 0.63,
+        { id: 17, b: 0 },
+      );
+      m.pipe('#2c3036', [-w * 0.18 - 0.8, q, d / 2 + 0.4], [-w * 0.18 + 0.8, q + 1.15, d / 2 + 0.4], 0.04);
+      for (const s of [-1, 1]) m.box('#2c3036', 0.03, 0.42, 0.03, -w * 0.18 + s * 0.93, q + 0.21, d / 2 + 0.63, { id: 17, b: 0 });
+    }
+  };
+  const cornice = (m, w, d, y, c) => {
+    m.box(c, w + 0.7, 0.3, d + 0.7, 0, y - 0.2, 0, { id: 10, b: 0 }).box(c, w + 0.45, 0.2, d + 0.45, 0, y - 0.5, 0, {
+      id: 10,
+      b: 0,
+    });
+    for (let i = 0; i < 9; i++)
+      for (const s of [-1, 1]) m.box(c, 0.22, 0.34, 0.3, (i / 8 - 0.5) * w, y - 0.6, s * (d / 2 + 0.16), { id: 10, b: 0 });
+  };
+  const tank = (m, x, z, y) => {
+    m.cyl('#6b4f38', 0.85, 0.9, 1.7, x, y + 2.3, z, { id: 13, n: 16 }).cyl('#54585e', 0, 1, 0.7, x, y + 3.5, z, { id: 0, n: 16 });
+    for (let i = 0; i < 4; i++)
+      m.pipe(
+        '#3a3f46',
+        [x + (i % 2 ? 0.6 : -0.6), y, z + (i > 1 ? 0.6 : -0.6)],
+        [x + (i % 2 ? 0.5 : -0.5), y + 1.5, z + (i > 1 ? 0.5 : -0.5)],
+        0.06,
+      );
+  };
+  const brick = (m, w, d, y, c) => {
+    cornice(m, w, d, y, c);
+    escape(m, w, d, y);
+    tank(m, w * 0.2, -d * 0.2, y);
+  };
+  tower('m0', 31, { w: 8.4, d: 8.4, h: 13, s: 2, c: '#8a5f4e', belt: 3.4, more: brick });
+  tower('m1', 32, { w: 8.8, d: 7.6, h: 15.5, s: 7, fin: 10, c: '#56616e', belt: 2.2 });
+  tower('m2', 33, { w: 8.4, d: 9, h: 14, s: 2, c: '#b3a797', bal: 1, belt: 99 });
+  tower('m3', 34, {
+    w: 9,
+    d: 8,
+    h: 11.5,
+    s: 2,
+    c: '#a58f78',
+    fin: 5,
+    belt: 3.1,
+    more: (m, w, d, y, c) => cornice(m, w, d, y, c),
+  });
+  tower('m4', 35, { w: 8.6, d: 8.6, h: 17.5, s: 7, lev: 2, c: '#8f969c', belt: 3.2 });
+  tower('m5', 36, { w: 7.8, d: 8.8, h: 12.2, s: 2, c: '#6f6a66', lev: 2, belt: 3, more: (m, w, d, y) => tank(m, 0.4, 0.6, y) });
+  // a car park: open decks, light spilling out between them
+  MIDS.push(['m6', 10, 9, 9]);
+  def('d_m6', 60, (m) => {
+    for (let i = 0; i < 6; i++) {
+      const y = 0.2 + i * 1.75;
+      m.box('#8d9094', 9, 0.3, 9, 0, y, 0, { id: 10, b: 0 })
+        .box('#a3a6a9', 9.1, 0.62, 0.12, 0, y + 0.5, 4.5, { id: 10, b: 0 })
+        .box('#a3a6a9', 9.1, 0.62, 0.12, 0, y + 0.5, -4.5, { id: 10, b: 0 });
+      for (const s of [-1, 1]) m.box('#a3a6a9', 0.12, 0.62, 9, s * 4.5, y + 0.5, 0, { id: 10, b: 0 });
+      if (i < 5) for (let q = -1; q < 2; q++) m.box('#ffe2b0', 6.5, 0.05, 0.12, 0, y + 1.55, q * 2.8, { id: 0.8, b: 0 });
+    }
+    for (const x of [-4.1, 0, 4.1]) for (const z of [-4.1, 0, 4.1]) m.box('#8d9094', 0.4, 9.4, 0.4, x, 4.7, z, { id: 10, b: 0 });
+    m.box('#8d9094', 2, 11, 2, 3.4, 5.5, -3.4, { id: 10, b: 0 }).box('#4aa3ff', 0.08, 1.4, 1.2, 4.45, 9.6, -3.4, {
+      id: 0.7,
+      b: 0,
+    });
+  });
+  tower('t6', 41, { w: 9.4, d: 9.4, h: 46, s: 7, taper: 0.62, belt: 11.5, crown: 1, c: '#59636f' });
+  tower('t7', 42, {
+    w: 9,
+    d: 7,
+    h: 33,
+    s: 2,
+    c: '#a89a88',
+    lev: 3,
+    fin: 6,
+    belt: 6.6,
+    crown: 1,
+    more: (m, w, d, y, c) => cornice(m, w, d, y, c),
+  });
+  tower('t8', 43, { w: 8.6, d: 8.6, h: 28, s: 7, belt: 3.5, c: '#a3a9ad', crown: 3 });
+  // still going up: bare slabs and columns, a tower crane on the roof
+  TOWERS.push(['t9', 25, 9, 9]);
+  def('d_t9', 40, (m) => {
+    for (let i = 0; i < 17; i++) m.box('#8b8d8f', 8.6, 0.24, 8.6, 0, i * 1.5 + 0.2, 0, { id: 10, b: 0 });
+    for (const x of [-3.9, -1.3, 1.3, 3.9])
+      for (const z of [-3.9, 0, 3.9]) m.box('#8b8d8f', 0.34, 24, 0.34, x, 12, z, { id: 10, b: 0 });
+    m.box('#7d8083', 2.6, 27, 2.6, 0, 13.5, 0, { id: 10, b: 0 })
+      .box('#3d6b8f', 8.7, 6, 0.06, 0, 8, 4.34, { id: 7, b: 0 })
+      .box('#2f8f6a', 0.05, 5, 8.7, 4.36, 17, 0, { id: 0, b: 0 });
+    m.box('#d8922a', 0.5, 12, 0.5, -3, 29, -3, { id: 9, b: 0 })
+      .box('#d8922a', 15, 0.5, 0.5, 1, 35, -3, { id: 9, b: 0 })
+      .box('#777', 1.4, 1, 1, -5.6, 34.6, -3, { id: 10, b: 0 })
+      .box('#ff4a5c', 0.24, 0.24, 0.24, -3, 35.6, -3, { id: 1, b: 0 });
+    m.pipe('#2c3036', [-3, 37, -3], [7, 35.2, -3], 0.05)
+      .pipe('#2c3036', [-3, 35, -3], [-3, 37, -3], 0.08)
+      .pipe('#2c3036', [5, 35, -3], [5, 27, -3], 0.03);
+  });
+  D('tlight', 90, (m) => {
+    m.cyl('#3a3f46', 0.05, 0.07, 2.5, 0, 1.25, 0, { id: 17, n: 7 }).pipe('#3a3f46', [0, 2.4, 0], [-1.7, 2.55, 0], 0.035);
+    for (const x of [-1.6, -0.9])
+      m.box('#22262b', 0.2, 0.52, 0.16, x, 2.42, 0, { b: 0 }).box('#4dff9a', 0.11, 0.11, 0.05, x, 2.26, 0.09, { id: 1, b: 0 });
+  });
+  D('bus', 40, (m) => {
+    m.box('#d9d4c8', 0.98, 0.98, 4.3, 0, 0.72, 0, { b: 0.08 })
+      .box('#12161a', 1.0, 0.36, 3.7, 0, 0.92, 0.1, { id: 8, b: 0 })
+      .box('#12161a', 0.86, 0.5, 0.06, 0, 0.86, -2.14, { id: 8, b: 0 });
+    m.box('#2f7f5f', 1.0, 0.12, 4.32, 0, 0.44, 0, { b: 0 })
+      .box('#ffcf8a', 0.6, 0.12, 0.04, 0, 1.13, -2.16, { id: 1, b: 0 })
+      .box('#9aa0a6', 0.6, 0.12, 1.1, 0, 1.26, 0.6, { b: 0 });
+    for (const z of [-1.4, 1.3])
+      m.cyl('#15171a', 0.23, 0.23, 0.14, 0.43, 0.23, z, { mir: true, id: 16, n: 12, r: [0, 0, PI / 2] });
+    m.box('#ff3524', 0.16, 0.1, 0.04, 0.36, 0.5, 2.16, { mir: true, id: 1, b: 0 }).box(
+      '#fff2cc',
+      0.2,
+      0.09,
+      0.04,
+      0.32,
+      0.4,
+      -2.16,
+      { mir: true, id: 1, b: 0 },
+    );
+  });
+  D('truck', 60, (m) => {
+    m.box('#c9ccce', 0.96, 1.1, 2.3, 0, 0.95, 0.5, { b: 0.03 })
+      .box('#b3b7bb', 0.92, 0.86, 0.86, 0, 0.74, -1.2, { b: 0.1 })
+      .box('#12161a', 0.84, 0.34, 0.1, 0, 0.92, -1.62, { id: 8, b: 0 })
+      .box('#2b2f35', 0.8, 0.14, 3.2, 0, 0.32, 0, { id: 9, b: 0 });
+    for (const z of [-1.15, 0.7, 1.25])
+      m.cyl('#15171a', 0.23, 0.23, 0.16, 0.41, 0.23, z, { mir: true, id: 16, n: 12, r: [0, 0, PI / 2] });
+    m.box('#ff3524', 0.16, 0.08, 0.04, 0.34, 0.45, 1.66, { mir: true, id: 1, b: 0 }).box(
+      '#fff2cc',
+      0.18,
+      0.09,
+      0.04,
+      0.3,
+      0.46,
+      -1.64,
+      { mir: true, id: 1, b: 0 },
+    );
+  });
+  D('cont', 330, (m) => {
+    m.box('#8f9499', 1.16, 1.14, 5.3, 0, 0.6, 0, { b: 0 });
+    for (let i = 0; i < 17; i++) m.box('#8f9499', 1.24, 0.98, 0.14, 0, 0.6, -2.4 + i * 0.3, { b: 0 });
+    for (const x of [-0.58, 0.58]) for (const z of [-2.62, 2.62]) m.box('#6d7277', 0.12, 1.2, 0.12, x, 0.6, z, { b: 0, id: 17 });
+    for (const x of [-0.28, 0.28]) m.cyl('#c9ced4', 0.02, 0.02, 1, x, 0.6, 2.7, { id: 17, n: 5 });
+  });
+  // a curved gravity dam with spillways, gatehouses and a road along the top
+  D('dam', 2, (m) => {
+    const c = '#a7a49c';
+    for (let i = -7; i <= 7; i++) {
+      const a = i * 0.075,
+        x = sin(a) * 66,
+        z = (1 - cos(a)) * 66,
+        spill = [-3, 0, 3].includes(i),
+        h = spill ? 31 : 36;
+      m.box(c, 5.2, h, 9, x, h / 2, z - 2, { id: 10, b: 0, t: [1, 0.5], r: [0, -a, 0] });
+      if (!spill) m.box(c, 5.2, 0.7, 5.4, x, 36.2, z - 2, { id: 16, b: 0, r: [0, -a, 0] });
+      for (const s of [-2.55, 2.55])
+        m.box(c, 0.8, 38, 6.4, x + cos(a) * s, 19, z - 1.4 + sin(a) * s, { id: 10, b: 0, r: [0, -a, 0] });
+      m.box('#8c8980', 5.3, 0.3, 0.3, x, 37.4, z + 0.6, { id: 10, b: 0, r: [0, -a, 0] });
+      if (i % 2) m.box('#ffcf8a', 0.3, 0.2, 0.3, x, 38.2, z, { id: 1, b: 0 });
+    }
+    for (const i of [-5, 5])
+      m.box(c, 5, 8, 6, i * 5, 41, 0, { id: 2, b: 0 }).box('#5d626b', 5.8, 0.5, 6.8, i * 5, 45.2, 0, { id: 16, b: 0 });
+  });
   tower('l0', 21, { w: 9, d: 9, h: 5.4, s: 2, c: '#978f86' });
   tower('l1', 22, { w: 9.4, d: 7.6, h: 7.6, s: 7, fin: 6 });
   tower('l2', 23, { w: 7.8, d: 9.4, h: 4.3, s: 2, c: '#858b92', led: '#ff5a9a' });
   tower('l3', 24, { w: 9.4, d: 9.4, h: 8.8, s: 2, c: '#a19a90', bal: 1 });
-  tower('l4', 25, { w: 8.6, d: 8.6, h: 6.4, s: 7, crown: 2 });
+  tower('l4', 25, { w: 8.6, d: 8.6, h: 6.4, s: 7, c: '#7f8a90' });
   tower('l5', 26, { w: 9.2, d: 6.4, h: 3.4, s: 2, c: '#8a7f78' });
+  tower('l6', 27, { w: 8.8, d: 8.2, h: 7.2, s: 2, c: '#84503f', more: brick });
+  // a roof garden
+  const lawn = (m, w, d, y) => {
+    m.box('#4c6b38', w * 0.86, 0.16, d * 0.5, 0, y + 0.2, d * 0.18, { id: 0, b: 0 });
+    for (let i = 0; i < 7; i++)
+      m.sph('#54773c', 0.42 + (i % 3) * 0.12, 0.42, 0.42, (i / 6 - 0.5) * w * 0.74, y + 0.55, d * (0.1 + 0.2 * (i % 2)), {
+        id: 0,
+        n: 8,
+      });
+  };
+  tower('l7', 28, { w: 9.2, d: 9, h: 5.8, s: 7, c: '#b0a89c', fin: 7, more: lawn });
   D('lamp', 160, (m) => {
     m.cyl('#7b828c', 0.035, 0.07, 2.6, 0, 1.3, 0, { id: 17, n: 7 })
       .pipe('#7b828c', [0, 2.55, 0], [0.8, 2.75, 0], 0.03)

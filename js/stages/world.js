@@ -3,15 +3,16 @@
 const envs = [];
 let env = null;
 function buildEnv(i) {
-  if (i === 4 || i === 5) earthMap();
+  if (i === 4 || i === 5) bakeSky('uEarth', FS_EARTH);
+  if (i === 5) bakeSky('uMoon', FS_MOON);
   const st = STAGES[i],
     d = { TYPE: st.type };
   const terG =
     buildEnv.tg ||
     (buildEnv.tg = (() => {
-      const g = new THREE.PlaneGeometry(2, 252, 150, 168);
+      const g = new THREE.PlaneGeometry(2, 381, 132, 254);
       g.rotateX(-PI / 2);
-      g.translate(0, 0, -85);
+      g.translate(0, 0, -149.5);
       const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const t = p.getX(i);
@@ -121,7 +122,7 @@ function chunk(e, k) {
       });
   });
   e.chunks.set(k, c);
-  if (e.chunks.size > 24) e.chunks.delete(e.chunks.keys().next().value);
+  if (e.chunks.size > 32) e.chunks.delete(e.chunks.keys().next().value);
   return c;
 }
 // moving scenery: rz/ry turn, sw swings, mz drives along the lane, mx crosses it, bob floats, br breathes, up pumps
@@ -211,12 +212,12 @@ function drawWorld(scroll, time) {
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   U.uScroll.value = scroll;
   const k0 = floor((scroll - 45) / CH),
-    k1 = floor((scroll + 205) / CH);
+    k1 = floor((scroll + 325) / CH);
   for (let k = k0; k <= k1; k++) {
     const base = scroll - k * CH;
     for (const o of chunk(env, k)) {
       const z = o.z + base;
-      if (z > 50 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && o.o / 6 > U.uGrow.value)) continue;
+      if (z > 50 || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && o.o / 6 > U.uGrow.value)) continue;
       if (!o.br) {
         const g = models[o.n];
         if (!g.boundingSphere) g.computeBoundingSphere();
@@ -237,6 +238,9 @@ function drawWorld(scroll, time) {
         cz = z - camera.position.z,
         far = (o.br - 9) * (o.br - 9) < 0.0144 * (cx * cx + cv * cv + cz * cz),
         n = far && batches[o.n + '~'] ? o.n + '~' : o.n;
+      // too small to see out there
+      if (z < -110 && (o.br - 9) ** 2 < 0.000016 * (cx * cx + cv * cv + cz * cz) + (z < -210 ? 1.2 * (1 - quality.fx) : 0))
+        continue;
       if (o.an) {
         animItem(o, z, time, n);
         continue;

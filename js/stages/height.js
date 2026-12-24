@@ -118,14 +118,14 @@ function updRelief(dt) {
   GY = T === 1 ? -18 - b : -18 + prof(-(s + 28)) - b;
 }
 function HT(T, x, z) {
-  const sx = max(-x, x - 34);
+  const sx = walls(T, x, -z);
   switch (T) {
     case 0:
       return -18 - canalJ(-z) * smooth(9.6, 8.6, abs(x)) * 1.4;
     case 1:
       return H1(x, z);
     case 2:
-      return -29 + _rd(x * 0.018, z * 0.018) * lerp(20, 52, smooth(12, 75, sx)) - smooth(0, 30, x) * (1 - smooth(34, 60, x)) * 5;
+      return -29 + _rd(x * 0.018, z * 0.018) * lerp(20, 66, smooth(12, 75, sx)) - smooth(0, 30, x) * (1 - smooth(34, 60, x)) * 5;
     case 3: {
       const w = smooth(30, 62, sx);
       return (
@@ -161,15 +161,15 @@ function groundAt(x, z) {
       const c = env.chunks.get(k);
       if (c)
         for (const o of c)
-          if (
-            (o.n.startsWith('d_l') || o.n.startsWith('d_t')) &&
-            models[o.n] &&
-            abs(o.x - x) < 5 &&
-            abs(o.z + gm.scroll - k * CH - z) < 5
-          ) {
-            const g = models[o.n];
+          if (/^d_[tlm]\d$/.test(o.n) && models[o.n]) {
+            const g = models[o.n],
+              q = abs(cos(o.ry)) > 0.5;
             if (!g.boundingBox) g.computeBoundingBox();
-            y = max(y, -18 + g.boundingBox.max.y * o.s[1] * 0.96 + prof(zw) - BASE);
+            const b = g.boundingBox.max,
+              hx = (q ? b.x * o.s[0] : b.z * o.s[2]) + 0.3,
+              hz = (q ? b.z * o.s[2] : b.x * o.s[0]) + 0.3;
+            if (abs(o.x - x) < hx && abs(o.z + gm.scroll - k * CH - z) < hz)
+              y = max(y, -18 + b.y * o.s[1] * 0.96 + prof(zw) - BASE);
           }
     }
   }

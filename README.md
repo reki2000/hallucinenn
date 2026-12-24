@@ -8,19 +8,21 @@ made by code: procedural materials, models described in text, synthesised music.
 
 **Play: https://reki2000.github.io/hallucinenn/**
 
+![Low over the old town](docs/city.jpg)
 ![The climb along the orbital tether](docs/tether.jpg)
 ![The colossus of the temple valley](docs/colossus.jpg)
+![The Moon Walker on its foot jets](docs/moon-walker.jpg)
 
 ## Stages
 
 | # | Place | On the way | Boss |
 |---|---|---|---|
-| 1 | Neon Meridian | Canal and bridges, twin towers, up through the clouds | GARGANTUA, Sky Fortress |
-| 2 | Emerald Drift | Gunboats, sea serpents, wind farms | LEVIATHAN, Abyssal Serpent |
-| 3 | Ridge of Embers | Avalanches, a train that races you | ROC, Storm Raptor |
+| 1 | Neon Meridian | Container port, canal, a canyon of towers, the park, up through the clouds | GARGANTUA, Sky Fortress |
+| 2 | Emerald Drift | Fishing villages, a wind farm, oil rigs, a drowned temple | LEVIATHAN, Abyssal Serpent |
+| 3 | Ridge of Embers | Avalanches, a dam, a train that races you | ROC, Storm Raptor |
 | 4 | Sanctum of Ahau | Ruins, toppling columns | AHAU, Stone Idol |
 | 5 | High Orbit | A climb along a space elevator, out of the atmosphere | BASTION, Dreadnought |
-| 6 | Mare Silentii | A descent from orbit to a lunar foundry | SELENE, Moon Walker |
+| 6 | Mare Silentii | The whole moon ahead, then a descent to its foundry | SELENE, Moon Walker |
 | 7 | Iron Artery | Approach, a sixty-degree turn, the enemy spaceport | CORE ENGINE, Iron Heart |
 | 8 | The Last Ark | A landscape that assembles itself as you arrive | SINGULARITY, The Eye |
 

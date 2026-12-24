@@ -159,5 +159,6 @@ const VMSG = {
   V: 'Course change: overhead',
   H: 'Course change: broadside',
   B: 'Course change: high behind',
+  Q: 'Course change: quarter',
   C: 'Course change: pursuit',
 };

@@ -244,19 +244,14 @@ function buildJoints() {
       ])
       .pipe(cGold, [0, 0.02, 0], [1, 0.02, 0.6], 0.035, { r2: 0.01 }),
   );
-  def('serpJ', 10, (m) => {
-    m.loft(
-      cEnD,
-      [
-        [-1.3, 0.18, 0.09, 0],
-        [-0.4, 0.46, 0.13, -0.04],
-        [0.5, 0.4, 0.1, 0],
-      ],
-      { n: 14 },
-    );
-    for (let i = 0; i < 5; i++)
-      m.cyl('#d8d2c0', 0, 0.045, 0.2, 0.14 + i * 0.07, 0.12, -1.2 + i * 0.17, { mir: true, id: 17, n: 6 });
+  // the walking troops: a body, and limbs that hang from it
+  def('mechB', 60, (m) => {
+    m.bake('mechB');
+    eyeOn(m, 0, 0.86, -0.36, 0.07);
   });
+  def('mechH', 60, (m) => m.bake('mechH'));
+  def('mechS', 120, (m) => m.bake('mechS'));
+  for (const n of ['mechA', 'mechF', 'mechT']) defLR(n, 60, (m) => m.bake(n));
   def('drone', 60, (m) => {
     m.sph(cRed, 0.42, 0, 0, 0, { s: [1, 0.8, 1] })
       .tor('#8f96a0', 0.43, 0.04, 0, 0.02, 0, { id: 17, r: [PI / 2, 0, 0] })
@@ -696,16 +691,10 @@ const CRAFT = {
       : attach(M, 'bTurH', 0, 0.0, 0.3 * (e.rc || 0), -0.15 + e.ap, a, 0, 1, T, fl);
   },
   serpH(e, s, T, fl) {
-    poseF('serpH', e, 0.6 * sin(e.a * 2), s, T, fl);
-    const M = saveM();
-    attach(M, 'serpJ', 0, -0.28, -0.1, 0.12 + 0.4 * max(0, sin(e.a * 2.4)), 0, 0, 1, T, fl);
+    trooper(e, s * 1.25, T === WHITE ? [1.5, 0.95, 0.8] : T, fl, 0);
   },
   serpB(e, s, T, fl) {
-    poseF('serpB', e, 0.7 * sin(e.a * 2 - e.i * 0.45), s, T, fl);
-    const M = saveM(),
-      q = 0.55 * sin(e.a * 5 - e.i * 0.7);
-    attach(M, 'sfinR', 0.42, 0.05, -0.1, 0, 0, 0.25 + q, 1, T, fl);
-    attach(M, 'sfinL', -0.42, 0.05, -0.1, 0, 0, -0.25 - q, 1, T, fl);
+    trooper(e, s, T, fl, e.i);
   },
   idol(e, s, T, fl) {
     W3(e.f, e.l, e.h);
@@ -748,6 +737,43 @@ const CRAFT = {
   },
 };
 // the belly always faces the ground: seen from the side a craft shows its flank, seen from above its back
+// a flying humanoid: prone when seen from above, upright from the side; legs trail, rifles track the player
+function trooper(e, s, T, fl, n) {
+  const q = sin(view.th),
+    b = sin(e.a * 2.3 - n * 0.7),
+    push = clamp(-e.vf * 0.05, -0.4, 0.5),
+    a = aimLocal(e);
+  W3(e.f, e.l, e.h);
+  drawE(
+    'mechB',
+    wx,
+    wy - 0.5 * s,
+    wz,
+    lerp(0.95, 0.3, q) + push * 0.4 + 0.08 * b,
+    PI + a * 0.35,
+    clamp(e.vl * 0.06, -0.7, 0.7) * (1 - q * 0.6) + 0.1 * b,
+    s,
+    T,
+    fl,
+  );
+  const M = saveM();
+  attach(M, 'mechH', 0, 1.24, -0.04, -lerp(0.55, 0.15, q) + e.ap * 0.4, a * 0.5, 0, 1, T, fl);
+  for (const k of [-1, 1]) {
+    const S = k > 0 ? 'R' : 'L',
+      lift = 0.35 + 0.12 * sin(e.a * 1.7 + k + n) + e.ap * 0.5;
+    if (!lost(e, k > 0 ? 1 : 2)) {
+      attach(M, 'mechA' + S, k * 0.6, 0.98, 0, lift, a * 0.3, k * 0.22, 1, T, fl);
+      attach(saveM(), 'mechF' + S, k * 0.12, -0.6, 0, 0.95 - lift * 0.3, a * 0.4, 0, 1, T, fl);
+      if (e.rc > 0.5) flame(LM, 0, -0.67, -1.6, 0.8, [1.6, 0.9, 0.4]);
+    }
+    const swing = -0.35 - push + 0.22 * sin(e.a * 2.1 + k * 1.3 + n);
+    attach(M, 'mechT' + S, k * 0.2, -0.08, 0, swing + (k > 0 ? 0.35 : 0), 0, k * 0.1, 1, T, fl);
+    attach(saveM(), 'mechS', k * 0.04, -0.72, 0, -0.55 - 0.25 * sin(e.a * 2.1 + k * 1.3 + n + 0.8), 0, 0, 1, T, fl);
+    flame(LM, 0, -0.95, 0.3, 0.5);
+    flame(M, k * 0.27, 0.2, 0.72, 0.95 + 0.3 * push);
+  }
+  e.M = M;
+}
 function poseF(n, e, roll, s, T, fl, d) {
   if (e.en && e.en.dir) d = e.en.dir;
   const c = cos(view.th),

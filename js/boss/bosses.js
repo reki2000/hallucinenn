@@ -447,8 +447,8 @@ const BOSS = [
   {
     hf: 0.44,
     init(b) {
-      bpart(b, 'bCore', -2.6, 0, 1300, 2, { core: 1, h: 1.2, s: 0.9 });
-      for (const s of [-1, 1]) bpart(b, 'b6C', -4, s * 5.4, 300, 1.6, { tag: 'c', sd: s, own: 1 });
+      bpart(b, 'bCore', -2.6, 0, 1000, 2, { core: 1, h: 1.2, s: 0.9 });
+      for (const s of [-1, 1]) bpart(b, 'b6C', -4, s * 5.4, 220, 1.6, { tag: 'c', sd: s, own: 1 });
     },
     upd(b, t) {
       b.l = lerp(sin(t * 0.7) * view.L * 0.4, view.L * (0.22 + 0.3 * sin(t * 0.7)), sin(view.th));
@@ -496,6 +496,35 @@ const BOSS = [
             T = [b.f + (z * 2.5 + cos(ph) * 1.1) * s, b.l + q * 9 * s, -7 + st];
           drawLimb('limb', A, K, 0.8 * s, WHITE, b.fl);
           drawLimb('limb', K, T, 0.55 * s);
+          // it flies on its feet: a jet under each, pushing harder as the leg comes up
+          W3(...T);
+          const y = wy - 0.4 * s,
+            j = (0.75 + 0.35 * st) * (0.9 + 0.1 * sin(t * 47 + i * 3));
+          RW.line(wx, y, wz, wx, y - 6.5 * j, wz, 1.3 * s, 0.25, 0.6, 1.5, 0.35);
+          RW.line(wx, y, wz, wx, y - 3.6 * j, wz, 0.7 * s, 0.9, 1.2, 1.6, 0.8);
+          S1.add(SP.GLOW, wx, y - 0.3, wz, 2.2 * j, 0.6, 1, 1.8, 0.9);
+          S1.add(SP.FLARE, wx, y - 0.2, wz, 1.4 * j, 0.6, 0.9, 1.4, 0.7, t);
+          if (!SIM.on && rnd() < 0.12) {
+            const g = groundAt(wx, wz),
+              a = rnd(TAU);
+            if (y - g < 22)
+              pt(
+                SP.PUFF,
+                wx + cos(a) * 2,
+                g + 0.5,
+                wz + sin(a) * 2,
+                cos(a) * 9,
+                rnd(1, 3),
+                sin(a) * 9 + SCR(),
+                1.2,
+                2.6,
+                0.62,
+                0.61,
+                0.6,
+                0.3,
+                1.2,
+              );
+          }
           drawP('drone', K[0], K[1], K[2], t, 0, 0, 0.8 * s);
         }
       for (const e of b.parts)

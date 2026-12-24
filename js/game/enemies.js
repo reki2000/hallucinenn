@@ -225,10 +225,10 @@ function updEnemy0(e, dt) {
       }
       const T = h.tr;
       if (T && !h.dead) {
-        const q = T[min(T.length - 1, e.i * 5)];
+        const q = T[min(T.length - 1, e.i * 15)];
         if (q) {
           e.f = q[0];
-          e.l = q[1];
+          e.l = q[1] + (e.i % 2 ? 0.9 : -0.9);
         }
       } else {
         e.f -= s * 0.8 * dt;

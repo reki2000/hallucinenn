@@ -34,17 +34,18 @@ const DIFF = [
   { n: 'NORMAL', sp: 1, rt: 1, hp: 1 },
   { n: 'HARD', sp: 1.22, rt: 0.72, hp: 1.1 },
 ];
-// V overhead, C pursuit, B high behind, H broadside
+// V overhead, C pursuit, B high behind, Q quarter, H broadside
 const VIEW = {
   V: { th: 0, tilt: 0.24, el: 0, k: 1 },
   C: { th: 0, tilt: 0.8, el: 0, k: 1.12 },
   B: { th: 0, tilt: 1.55, el: 0, k: 1.05 },
+  Q: { th: 0, tilt: 0.8, el: 0, az: 0.72, k: 0.96 },
   H: { th: PI / 2, tilt: 0.2, el: 0.13, k: 1 },
 };
-const view = { th: 0, tilt: 0.24, el: 0, k: 1, to: VIEW.V, from: VIEW.V, t: 1, F: 10, L: 16, D: 36, name: 'V', asp: 1 };
+const view = { th: 0, tilt: 0.24, el: 0, az: 0, k: 1, to: VIEW.V, from: VIEW.V, t: 1, F: 10, L: 16, D: 36, name: 'V', asp: 1 };
 function setView(n, now) {
   if (view.name === n && !now) return;
-  view.from = { th: view.th, tilt: view.tilt, el: view.el, k: view.k };
+  view.from = { th: view.th, tilt: view.tilt, el: view.el, az: view.az, k: view.k };
   view.to = VIEW[n];
   view.name = n;
   view.t = now ? 1 : 0;
@@ -57,7 +58,7 @@ function updView(dt) {
   const e = view.t * view.t * (3 - 2 * view.t),
     a = view.from,
     b = view.to;
-  for (const k of ['th', 'tilt', 'el', 'k']) view[k] = lerp(a[k], b[k], e);
+  for (const k of ['th', 'tilt', 'el', 'az', 'k']) view[k] = lerp(a[k] || 0, b[k] || 0, e);
   const s = view.asp;
   let W, H;
   if (s < 1) {
@@ -76,7 +77,7 @@ function updView(dt) {
   const ln = SLOPE * 0.8;
   cam.u.set(0, st * cos(ln), -ct + st * sin(ln)).normalize();
   const d = _c
-    .set(st, ct + view.el * st, view.tilt + ct * SLOPE * 0.9)
+    .set(st + view.az * ct, ct + view.el * st, view.tilt + ct * SLOPE * 0.9)
     .normalize()
     .clone();
   // closest distance at which the whole field stays on screen

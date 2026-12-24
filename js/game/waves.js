@@ -36,9 +36,9 @@ function runWaves() {
     const w = gm.waves[gm.wi++];
     const e = spawn(w.k, w.p, w.i, w.n, w.l, { drop: w.d });
     if (w.k === 'serpH')
-      for (let j = 1; j <= 9; j++) {
-        const b = spawn('serpB', 'follow', j, 9, w.l, { lead: e });
-        b.nolock = j % 3 !== 0;
+      for (let j = 1; j <= 5; j++) {
+        const b = spawn('serpB', 'follow', j, 5, w.l, { lead: e });
+        b.nolock = j % 2 === 0;
       }
   }
 }

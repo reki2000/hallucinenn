@@ -25,6 +25,7 @@ const U = {
   uAmp: { value: 0 },
   uCut: { value: 0 },
   uEarth: { value: null },
+  uMoon: { value: null },
   uAsc: { value: 1 },
   uOut: { value: 0 },
   uYaw: { value: 0 },
@@ -56,11 +57,22 @@ float prof(float z){return uAmp*(sin(z*.0185+1.)+.6*sin(z*.0091+2.3));}
 float canal(float d){float c=mod(d,960.);return smoothstep(800.,808.,c)*(1.-smoothstep(952.,960.,c));}
 float ridge(vec2 p){float a=.55,s=0.;for(int i=0;i<4;i++){float n=1.-abs(2.*ns(p)-1.);s+=a*n*n;p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.45;}return s;}
 float crater(vec2 p,float s,float k){p/=s;vec2 i=floor(p),f=fract(p);float h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 id=i+g;float r=.18+.3*h21(id+7.7);vec2 c=g+.25+.5*vec2(h21(id),h21(id+3.3));float d=length(f-c)/r;if(d<1.6)h+=r*s*k*(d<1.?(d*d-1.)*.5+.16:.16*exp(-(d-1.)*5.));}return h;}
-float H(vec2 p){float sx=max(-p.x,p.x-34.);
+float hump(float d,float a,float b){return smoothstep(a-30.,a+20.,d)*(1.-smoothstep(b-20.,b+30.,d));}
+float walls(float x,float d){float s=max(-x+6.*sin(d*.0093+.6),x-34.+6.*sin(d*.0117+2.));
+#if TYPE==2
+ s+=20.*hump(d,720.,940.)-24.*hump(d,960.,1180.);
+#elif TYPE==3
+ s+=13.*smoothstep(1440.,1520.,d);
+#elif TYPE==5
+ s+=34.*smoothstep(1760.,1880.,d);
+#endif
+ return s;}
+float land(float d){return -8.*hump(d,680.,900.)+6.*hump(d,930.,1130.)-8.*hump(d,1160.,1380.)-15.*smoothstep(1640.,1720.,d);}
+float H(vec2 p){float sx=walls(p.x,-p.y);
 #if TYPE==0
  return -18.-canal(-p.y)*smoothstep(9.6,8.6,abs(p.x))*1.4;
 #elif TYPE==1
- float n=fbm(p*.021+3.);float h=-21.+(n-.37)*46.;h+=smoothstep(26.,90.,sx)*26.*fbm(p*.04);h-=smoothstep(4.,40.,p.x)*5.;h=min(h,mix(-9.,30.,smoothstep(24.,60.,sx)));h-=13.*(1.-smoothstep(7.,13.,abs(p.x)))+13.*(1.-smoothstep(6.,13.,abs(p.x+27.+5.*sin(p.y*.011))));for(int i=0;i<2;i++)h-=uPit[i].w*(1.-smoothstep(.45,1.,length(p-uPit[i].xy)/uPit[i].z));return h;
+ float n=fbm(p*.021+3.);float h=-21.+(n-.37)*46.+land(-p.y);h+=smoothstep(26.,90.,sx)*26.*fbm(p*.04);h-=smoothstep(4.,40.,p.x)*5.;h=min(h,mix(-9.,30.,smoothstep(24.,60.,sx)));h-=13.*(1.-smoothstep(7.,13.,abs(p.x)))+13.*(1.-smoothstep(6.,13.,abs(p.x+27.+5.*sin(p.y*.011))));for(int i=0;i<2;i++)h-=uPit[i].w*(1.-smoothstep(.45,1.,length(p-uPit[i].xy)/uPit[i].z));return h;
 #elif TYPE==2
  float r=ridge(p*.018);float l=smoothstep(12.,75.,sx);return -29.+r*mix(20.,66.,l)-smoothstep(0.,30.,p.x)*(1.-smoothstep(34.,60.,p.x))*5.;
 #elif TYPE==3
@@ -119,12 +131,12 @@ void facade(float curtain,vec2 uv,vec3 N,vec3 V,out vec3 em,out vec3 Ng){
  c=mix(wall,vec3(.012,.016,.02),win);ro=mix(ro,.07,win);me*=1.-win;ao=mix(ao,mix(.45,1.,rv),win);nr*=1.-win;em=rm*win*mix(.035,1.1,on)*(curtain>.5?.8:1.)*mix(rv*.5+.5,1.,far);
  Ng=normalize(mix(N,Ng,win));
  // shop fronts at street level
- if(vLoc.y<1.7&&vLoc.y>.05){float b=floor(uv.x/2.3);vec3 sc=.5+.5*cos(6.28*(h21(vec2(b,sd))+vec3(0.,.33,.67)));float sh2=step(.08,fract(uv.x/2.3))*step(vLoc.y,1.15);float sg=step(1.22,vLoc.y)*step(vLoc.y,1.6)*step(.1,fract(uv.x/2.3));c*=.4;float gd=step(.35,vLoc.y)*step(.1,fract(uv.x*1.1));em=mix(vec3(1.,.74,.45),vec3(.75,.88,1.),step(.6,h21(vec2(b,sd+2.))))*sh2*gd*(.10+.5*h21(floor(uv*vec2(4.,6.))+b)*step(vLoc.y,.95)+.25*step(.95,vLoc.y))+sc*sg*.9*(.45+.55*step(.35,h21(floor(vec2(uv.x*5.,vLoc.y*9.)))));}
+ if(vLoc.y<1.7&&vLoc.y>.05){float b=floor(uv.x/2.3);vec3 sc=mix(vec3(1.,.86,.66),.5+.5*cos(6.28*(h21(vec2(b,sd))+vec3(0.,.33,.67))),.35+.4*step(.8,h21(vec2(b,sd+9.))));float sh2=step(.08,fract(uv.x/2.3))*step(vLoc.y,1.15);float sg=step(1.22,vLoc.y)*step(vLoc.y,1.6)*step(.1,fract(uv.x/2.3));c*=.4;float gd=step(.35,vLoc.y)*step(.1,fract(uv.x*1.1));em=mix(vec3(1.,.74,.45),vec3(.75,.88,1.),step(.6,h21(vec2(b,sd+2.))))*sh2*gd*(.10+.5*h21(floor(uv*vec2(4.,6.))+b)*step(vLoc.y,.95)+.25*step(.95,vLoc.y))+sc*sg*.42*(.45+.55*step(.35,h21(floor(vec2(uv.x*5.,vLoc.y*9.)))));}
 }
 uniform float uCut;
 void main(){
 #ifdef GROUND
- {float z=1./gl_FragCoord.w;if(z<uCut&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(uCut*.8,uCut,z)*.98)discard;}
+ {float z=1./gl_FragCoord.w;if(-vW.z>283.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(325.,283.,-vW.z))discard;if(uPass<.5&&z<uCut&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(uCut*.8,uCut,z)*.98)discard;}
 #endif
 
  float id=vC.a;

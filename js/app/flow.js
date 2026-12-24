@@ -28,7 +28,7 @@ function nextShot() {
     L = E ? ENDS : SHOTS;
   if (gm.si >= L.length) return E ? creditScene() : toTitle(true);
   setEnv(L[gm.si].env);
-  gm.scroll = 300 + gm.si * 517 + (!E && L[gm.si].env === 4 ? 1600 : 0);
+  gm.scroll = 300 + gm.si * 517 + (L[gm.si].env === 4 ? 1900 : 0);
   cap(L[gm.si].c);
   sfx('fly');
 }
@@ -37,7 +37,7 @@ function creditScene() {
   gm.si = ENDS.length;
   cap('');
   setEnv(4);
-  gm.scroll = 900;
+  gm.scroll = 2500;
   gm.st = 0;
   show('end');
   $('ends').textContent = floor(gm.score).toLocaleString('en-US');

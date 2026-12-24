@@ -302,6 +302,7 @@ const ENDS = [
     c: 'Above the blue, the blockade is gone.',
     spd: 22,
     f(t, k) {
+      tetherFar(t);
       for (let i = 0; i < 7; i++) {
         const z = -26 - i * 17 + k * 16;
         drawE(

@@ -4,6 +4,7 @@ const START = 500; // scroll position at which every stage begins
 const JOURNEY = {
   4: {
     len: 780,
+    turn: [1330, 1500, 1],
     from: {
       fog: [0.42, 0.56, 0.72],
       top: [0.05, 0.17, 0.45],
@@ -15,6 +16,7 @@ const JOURNEY = {
       hz: 0.32,
     },
   },
+  5: { far: 510 },
   6: {
     gate: 1240,
     turn: [800, 960, PI / 3],
@@ -46,6 +48,12 @@ function updJourney(dt) {
     if (J.len) {
       trip.asc = clamp(travelled() / J.len);
       k = smooth(0.05, 0.85, trip.asc);
+    }
+    if (J.far) {
+      // the moon as a ball in the sky, until the ground under it is close enough to be real
+      trip.asc = clamp(travelled() / J.far);
+      trip.out = max(1 - smooth(0.98, 1, trip.asc), smooth(3, 16, ALT));
+      U.uGrow.value = smooth(0.8, 1, trip.asc);
     }
     if (J.gate) {
       const d = J.gate - gm.scroll;
@@ -99,12 +107,15 @@ const say = (id, at, text) => {
 };
 const DRAWTRIP = {
   4(dt) {
+    // the shipyard hangs far off, so it barely moves
+    if (gm.scroll > 1290)
+      drawE('d_station', -190 - (gm.scroll - 1290) * 0.015, 34, -210 + (gm.scroll - 1290) * 0.05, 0.3, gm.time * 0.02, 0.12, 2.6);
     const A = trip.asc,
       t = gm.time,
       air = 1 - smooth(0.12, 0.46, A);
     say('a', 620, 'Climbing the tether');
     say('b', START + 500, 'Leaving the atmosphere');
-    say('c', START + 800, 'Orbital port. Weapons free');
+    say('c', START + 800, 'Orbital port. Breaking off the tether');
     // cloud and vapour rush past while there is still air
     if (air > 0.01)
       for (let i = 0; i < 46 * quality.fx; i++) {
@@ -129,8 +140,9 @@ const DRAWTRIP = {
       pt(SP.STREAK, rnd(-24, 24), rnd(-16, 10), -90, 0, 0, rnd(60, 90), 0.04, 0, 1.2, 0.7, 0.4, 0.5, 1.4, 0, 0.06);
   },
   5() {
-    say('d', 540, 'Descending from orbit');
-    if (ALT > 12)
+    say('d', 540, 'Moon dead ahead');
+    say('d2', 800, 'Orbit reached. Going down');
+    if (ALT > 12 && trip.asc > 0.7)
       for (let i = 0; i < 14; i++) {
         const L = 150,
           z = ((((AR[i * 4] * L + gm.scroll * 2) % L) + L) % L) - L + 30;
@@ -195,24 +207,32 @@ const DRAWTRIP = {
   },
 };
 // ---- a train that keeps pace with the fight, instead of one that belongs to a stretch of track
-const RAIL = { 0: [-21, -11.2, 0.8], 2: [-31, -10.6, 0.8] };
+const RAIL = { 2: [-31, -10.6, 0.8] };
 function runTrain(t) {
   const r = RAIL[env.i];
-  if (!r || (gm.state === 'opening' && env.i === 0)) return;
-  for (const [P, o, x] of [
-    [58, 8, 0],
-    [74, 46, 3.1],
-  ]) {
-    const u = ((t + o) % P) / P,
+  if (!r) return;
+  {
+    const u = ((t + 8) % 58) / 58,
       z =
         u < 0.16
           ? lerp(95, 4, 1 - (1 - u / 0.16) ** 2)
           : u < 0.78
             ? 4 - 14 * sin(((u - 0.16) / 0.62) * PI * 1.5) - (u - 0.16) * 26
             : lerp(-12, -300, ((u - 0.78) / 0.22) ** 2);
-    if (env.i === 0 && x) continue;
-    drawE('d_train', r[0] - x * 0.0, r[1], z, 0, 0, 0, r[2], WHITE, 0.5);
+    drawE('d_train', r[0], r[1], z, 0, 0, 0, r[2], WHITE, 0.5);
     S1.add(SP.GLOW, r[0], r[1] + 0.8, z - 6.2, 2, 1.3, 1.1, 0.8, 0.7);
-    break;
+  }
+}
+// the tether as seen from orbit: a line of truss running down to the planet, with cars that never leave it in view
+function tetherFar(t) {
+  const c = [-0.66, -0.6, -0.62],
+    o = [-34, 2, -120],
+    on = (q) => [o[0] + c[0] * q, o[1] + c[1] * q, o[2] + c[2] * q];
+  for (let i = 0; i < 9; i++) drawDir('d_elev', ...on(20 + i * 40), ...c, 0, 1, 0, 0, 1);
+  drawDir('d_port', ...on(-4), ...c, 0, 1, 0, t * 0.05, 1);
+  for (let i = 0; i < 5; i++) {
+    const q = 360 - ((t * 9 + i * 74) % 370),
+      p = on(q);
+    drawDir('d_climb', p[0] + (i % 2 ? 5 : -5), p[1], p[2], -c[0], -c[1], -c[2], 0, 1, 0, 0, 0.62);
   }
 }

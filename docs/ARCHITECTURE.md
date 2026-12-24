@@ -7,7 +7,7 @@ drawing. `W3(f, l, h)` in `js/game/field.js` maps it into the 3D world. `view.th
 axis: at 0 it lies flat and is seen from above, at π/2 it stands upright and is seen from the side. Vertical and
 horizontal scrolling are therefore the same game, and a view change is an interpolation.
 
-`VIEW` holds the four cameras: `V` overhead, `C` pursuit, `B` high behind, `H` broadside. Input is mapped through the
+`VIEW` holds the five cameras: `V` overhead, `C` pursuit, `B` high behind, `H` broadside, `Q` quarter. Input is mapped through the
 camera (`screenAxes`), so a drag always moves the ship the way the finger went.
 
 Craft are always drawn with their belly towards the ground. In the side view you see their flank.
@@ -31,13 +31,22 @@ Craft are always drawn with their belly towards the ground. In the side view you
   scenery gets a coarse copy (`name~`) used when it is small on screen.
 - **Damage** is one number per instance. Between 0 and 1 the shader burns holes into the hull; from 2 to 3 it draws the
   teleport build-up.
+- **Shadows** come from one orthographic pass over the same batches (`uPass` = 1). Anything that discards by distance to
+  the camera must skip that pass, or the object loses its shadow as well.
 - **Quality** steps down through `quality.steps` when the average frame is over 19.5 ms.
 
 ## Stages
 
 `STAGES` (`js/stages/stages.js`) lists palette, light, view changes and altitude plan. `layout.js` places scenery in
-40-unit chunks from a seeded generator, so a stage is the same every time. The ground is a height function written twice,
-in GLSL (`GLSL_HEIGHT`) and in JavaScript (`HT`, `H1`); **change both together**, or wreckage will land in mid-air.
+40-unit chunks from a seeded generator, so a stage is the same every time.
+
+A stage is a list of **districts** (`districts([[chunks, builder], ...])`), passed in order, the last one repeating for the
+boss. Each has its own density, skyline and one or two landmarks that appear nowhere else; the city, for instance, runs
+port, old town, canal, financial canyon, park, midtown, river, arena. A builder gets a kit: `put` one thing, `wood` for
+growth that thickens and clears with noise, `clump` for clusters, `rocks`. Prefer a new district to more props in an old one.
+
+The ground is a height function written twice,
+in GLSL (`GLSL_HEIGHT`) and in JavaScript (`HT`, `H1`, `walls`, `land`); **change both together**, or wreckage will land in mid-air.
 
 `journey.js` handles stages that begin somewhere else: the climb to orbit, the descent to the moon, and the two
 approaches. They are driven by distance, so stopping the scroll holds them too.
