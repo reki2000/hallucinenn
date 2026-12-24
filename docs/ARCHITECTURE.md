@@ -7,7 +7,8 @@ drawing. `W3(f, l, h)` in `js/game/field.js` maps it into the 3D world. `view.th
 axis: at 0 it lies flat and is seen from above, at π/2 it stands upright and is seen from the side. Vertical and
 horizontal scrolling are therefore the same game, and a view change is an interpolation.
 
-`VIEW` holds the five cameras: `V` overhead, `C` pursuit, `B` high behind, `H` broadside, `Q` quarter. Input is mapped through the
+`VIEW` holds the six cameras: `V` overhead, `C` pursuit, `B` high behind, `H` broadside, `Q` quarter, and `A`, low behind,
+for flying up to something. Input is mapped through the
 camera (`screenAxes`), so a drag always moves the ship the way the finger went.
 
 Craft are always drawn with their belly towards the ground. In the side view you see their flank.
@@ -49,7 +50,14 @@ The ground is a height function written twice,
 in GLSL (`GLSL_HEIGHT`) and in JavaScript (`HT`, `H1`, `walls`, `land`); **change both together**, or wreckage will land in mid-air.
 
 `journey.js` handles stages that begin somewhere else: the climb to orbit, the descent to the moon, and the two
-approaches. They are driven by distance, so stopping the scroll holds them too.
+approaches. They are driven by distance, so stopping the scroll holds them too. No approach cuts:
+
+- **Moon**: the globe is painted in the sky shader (`moonNow`); the terrain is blended into it per pixel.
+- **Stronghold**: a gate, a lock of real geometry with closed doors, and the port, which exists only once the camera is inside.
+- **Ark**: `uPort` is a round window. Sky, ground and scenery of the inner world are drawn only along lines of sight that
+  pass through the ring, until the camera has gone through it.
+
+Hold the land flat (`AMPK`) while a stage passes through something built.
 
 ## Enemies
 
@@ -60,7 +68,7 @@ pieces, which fall to the ground, explode there and leave a scar.
 
 Bosses (`js/boss/bosses.js`) are sets of destructible parts. `put` places a part on the hull, tilts it with the hull and
 projects it back onto the field, so what you see is what you hit. The scroll stops for a boss entrance and resumes for
-the fight.
+the fight. Nothing arrives by growing: hulls fly in at full size and `dock` brings their parts to them.
 
 ## Rebuilding the models
 

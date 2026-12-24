@@ -112,68 +112,87 @@ const BOSS = [
         L = view.L,
         sp = b.hpk < 0.4 ? 1.3 : 1,
         T = (b.tt = (b.tt || 0) + b.dt * (t > b.E ? sp : 0));
-      b.f = F * 0.34 + sin(T * 1.13 + 0.6) * F * 0.42;
-      b.l = sin(T * 0.77) * L * 0.72;
+      // where it wants to go; the head can only steer there, never turn on the spot
+      let gf = F * 0.34 + sin(T * 1.13 + 0.6) * F * 0.42,
+        gl = sin(T * 0.77) * L * 0.72,
+        fast = 1;
       if (t < b.E) {
-        const q = levPath(t, F, L);
-        b.f = q[0];
-        b.l = q[1];
-        b.e0 = q;
+        [gf, gl] = levPath(t, F, L);
+        fast = 1.5;
       } else {
-        const m = smooth(0, 1.6, t - b.E);
-        b.f = lerp(b.e0[0], b.f, m);
-        b.l = lerp(b.e0[1], b.l, m);
-        const c = (t - b.E) % 18,
-          k = smooth(13, 14.1, c) * (1 - smooth(15.6, 16.7, c));
-        if (c < 1) b.dv = 0;
-        if (k > 0) {
-          if (c > 14.3 && !b.dv) {
+        const c = (t - b.E) % 19;
+        if (c < 12.5) b.dv = 0;
+        else if (c < 14.4) gl = 31;
+        else if (c < 16.6 && b.dv < 3) {
+          if (!b.dv) {
             b.dv = 1;
             b.df = clamp(P.f + 7, -F * 0.3, F * 0.7);
             W3(b.df, 18);
-            boil(wx, wz, 4, 1.2);
+            boil(wx, wz, 4, 1.4);
           }
-          b.l = lerp(b.l, 28, k);
-          if (b.dv) b.f = lerp(b.f, b.df, smooth(14.1, 15, c) * (1 - smooth(16.2, 17.6, c)));
-          if (c > 15.9 && b.dv === 1) {
-            b.dv = 2;
-            ring(b.f, L + 1, 22, 8, 0, 0, OR);
-            W3(b.f, 18);
-            splash(wx, wz, 4.5);
-            shakeIt(1);
-          }
+          gf = b.df;
+          gl = b.dv === 1 ? 31 : -L * 0.5;
+          if (abs(b.hd[0] - b.df) < 5 || c > 15.2) b.dv = max(b.dv, 2);
+          fast = 1.5;
         }
+      }
+      const h = (b.hd = b.hd || [gf, gl, -PI / 2]),
+        tx = gf - h[0],
+        ty = gl - h[1],
+        far = hypot(tx, ty),
+        v = clamp(far * 1.7 + 5, 8, 24) * fast * sp,
+        R = 4.6 * b.s;
+      let da = atan2(ty, tx) - h[2];
+      da = atan2(sin(da), cos(da));
+      b.om = damp(b.om || 0, clamp(da * 4, -v / R, v / R), 7, b.dt);
+      h[2] += b.om * b.dt;
+      const l0 = h[1];
+      h[0] += cos(h[2]) * v * b.dt;
+      h[1] += sin(h[2]) * v * b.dt;
+      b.f = h[0];
+      b.l = h[1];
+      if (b.dv === 2 && l0 > 18 && h[1] <= 18) {
+        b.dv = 3;
+        ring(b.f, L + 1, 22, 8, 0, 0, OR);
+        W3(b.f, 18);
+        splash(wx, wz, 4.5);
+        shakeIt(1);
       }
       levWater(b);
       b.h.unshift([b.f, b.l]);
-      if (b.h.length > 300) b.h.pop();
+      if (b.h.length > 420) b.h.pop();
+      // points at even spacing along that track
       {
         let d = 0,
-          j = 1,
-          q = 0;
-        b.sp2 = b.sp2 || [];
-        for (let i = 1; i <= 12; i++) {
+          j = 1;
+        b.sp2 = [[b.f, b.l]];
+        for (let i = 1; i <= 13; i++) {
           const want = i * 1.95 * b.s;
+          let q = 0;
           while (j < b.h.length - 1 && ((q = hypot(b.h[j][0] - b.h[j - 1][0], b.h[j][1] - b.h[j - 1][1])), d + q < want)) {
             d += q;
             j++;
           }
-          b.sp2[i] = j;
+          const A = b.h[j - 1],
+            B = b.h[min(j, b.h.length - 1)],
+            u = q > 1e-5 ? clamp((want - d) / q) : 0;
+          b.sp2[i] = [lerp(A[0], B[0], u), lerp(A[1], B[1], u)];
         }
       }
       const c = b.core;
-      c.vf = damp(c.vf, (b.f - c.f) / b.dt, 8, b.dt);
-      c.vl = damp(c.vl, (b.l - c.l) / b.dt, 8, b.dt);
+      c.vf = cos(b.hd[2]);
+      c.vl = sin(b.hd[2]);
       c.f = b.f;
       c.l = b.l;
       for (const g of b.parts)
         if (g.tag === 'g') {
-          const q = b.h[min(b.h.length - 1, b.sp2[g.i])] || b.h[0],
-            q2 = b.h[min(b.h.length - 1, max(0, b.sp2[g.i] - 6))] || q;
+          const q = b.sp2[g.i],
+            a = b.sp2[g.i - 1],
+            z = b.sp2[g.i + 1];
           g.f = q[0];
           g.l = q[1];
-          g.vf = q2[0] - q[0] || -0.1;
-          g.vl = q2[1] - q[1];
+          g.vf = a[0] - z[0] || -0.1;
+          g.vl = a[1] - z[1];
         }
       const G = alive(b, 'g');
       tick(b, 'h', 1.7, (n) => {
@@ -580,8 +599,8 @@ const BOSS = [
     },
     draw(b, t) {
       drawP('b7', b.f, b.l, -1.6, b.sp * 0.35, 0, 0, b.s, WHITE, b.fl);
-      drawP('d_halo', b.f, b.l, -1, 0, PI / 2, 0, b.s * (6 + sin(t * 3) * 0.2), [1.6, 0.6, 0.4]);
-      drawP('d_halo', b.f, b.l, 0.4, t * 1.1, PI / 2 + 0.5 * sin(t * 0.9), 0, b.s * 3.2, [1.6, 0.7, 0.4]);
+      if (!b.open) drawP('d_halo', b.f, b.l, -1, 0, PI / 2, 0, b.s * (6 + sin(t * 3) * 0.2), [1.6, 0.6, 0.4]);
+      if (!b.open) drawP('d_halo', b.f, b.l, 0.4, t * 1.1, PI / 2 + 0.5 * sin(t * 0.9), 0, b.s * 3.2, [1.6, 0.7, 0.4]);
       {
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * TAU + PI / 8,
@@ -678,8 +697,9 @@ const BOSS = [
         b.p === 2 ? [1.7, 0.6, 1.2] : WHITE,
         c.fl,
       );
-      drawP('b8R', b.f, b.l, -0.8, t * 0.5, sin(t * 0.4) * 0.35, cos(t * 0.3) * 0.35, b.s);
-      drawP('b8R', b.f, b.l, -0.8, -t * 0.35, PI / 2 + sin(t * 0.3) * 0.3, t * 0.22, b.s * 1.35);
+      const [r1, r2, un] = b.join || [0, 0, 1];
+      drawP('b8R', b.f + r1 * 0.5, b.l - r1, -0.8, t * 0.5, sin(t * 0.4) * 0.35 + r1 * 0.09, cos(t * 0.3) * 0.35, b.s);
+      drawP('b8R', b.f + r2 * 0.5, b.l + r2, -0.8, -t * 0.35, PI / 2 + sin(t * 0.3) * 0.3 + r2 * 0.09, t * 0.22, b.s * 1.35);
       for (let i = 0; i < 6; i++) {
         let f = b.f + sin((i / 6) * TAU) * 2 * b.s,
           l = b.l + cos((i / 6) * TAU) * 2 * b.s,
@@ -687,7 +707,7 @@ const BOSS = [
         const a0 = (i / 6) * TAU;
         let a = a0;
         for (let j = 0; j < 7; j++) {
-          a += sin(t * 1.4 + j * 0.7 + i) * 0.28;
+          a += sin(t * 1.4 + j * 0.7 + i) * 0.28 * un + (1 - un) * 1.15;
           const n = [f + sin(a) * 1.9 * b.s, l + cos(a) * 1.9 * b.s, h - 1.1];
           drawLimb('tent', [f, l, h], n, (1.1 - j * 0.13) * b.s);
           [f, l, h] = n;
@@ -767,6 +787,8 @@ function stepBoss(b, dt) {
       b.rd = 1;
       b.s = b.s0;
       b.dl = 0;
+      b.join = null;
+      b.open = 0;
     }
   }
   for (const p of b.parts) p.inv = !ready || !!p.inv0 || (p === b.core && S.guard && alive(b, S.guard).length > 2);

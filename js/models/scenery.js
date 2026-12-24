@@ -1027,11 +1027,11 @@ function buildScenery() {
     const horn = (x, z, h, r, bx, bz) =>
       m.skin(
         '#7466c0',
-        Array.from({ length: 9 }, (_, i) => {
-          const t = i / 8,
+        Array.from({ length: 7 }, (_, i) => {
+          const t = i / 6,
             R = r * (1 - t) ** 0.8 * (1 + 0.22 * sin(t * 22));
-          return Array.from({ length: 12 }, (_, j) => {
-            const a = (j / 12) * TAU;
+          return Array.from({ length: 8 }, (_, j) => {
+            const a = (j / 8) * TAU;
             return [x + bx * t * t + cos(a) * R, h * t - 0.1, z + bz * t * t - sin(a) * R];
           });
         }),
@@ -1041,7 +1041,7 @@ function buildScenery() {
     horn(0.28, 0.1, 0.9, 0.15, 0.32, 0.12);
     horn(-0.22, 0.16, 0.75, 0.13, -0.26, 0.16);
     horn(-0.05, -0.26, 0.6, 0.12, -0.06, -0.26);
-    m.sph('#4affd0', 0.05, 0.1, 0.72, -0.2, { id: 1, n: 8, m: 6 }).sph('#4affd0', 0.035, -0.2, 0.42, 0.0, { id: 1, n: 8, m: 6 });
+    m.sph('#4affd0', 0.05, 0.1, 0.72, -0.2, { id: 1, n: 6, m: 4 }).sph('#4affd0', 0.035, -0.2, 0.42, 0.0, { id: 1, n: 6, m: 4 });
   });
   D('mono', 90, (m) => {
     m.box('#3a4058', 1, 1, 0.45, 0, 0.5, 0, { id: 8, b: 0.02 })

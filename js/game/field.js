@@ -34,12 +34,13 @@ const DIFF = [
   { n: 'NORMAL', sp: 1, rt: 1, hp: 1 },
   { n: 'HARD', sp: 1.22, rt: 0.72, hp: 1.1 },
 ];
-// V overhead, C pursuit, B high behind, Q quarter, H broadside
+// V overhead, C pursuit, B high behind, Q quarter, A approach (low behind, to see where we are going), H broadside
 const VIEW = {
   V: { th: 0, tilt: 0.24, el: 0, k: 1 },
   C: { th: 0, tilt: 0.8, el: 0, k: 1.12 },
   B: { th: 0, tilt: 1.55, el: 0, k: 1.05 },
   Q: { th: 0, tilt: 0.8, el: 0, az: 0.72, k: 0.96 },
+  A: { th: 0, tilt: 2.7, el: 0, k: 1.02 },
   H: { th: PI / 2, tilt: 0.2, el: 0.13, k: 1 },
 };
 const view = { th: 0, tilt: 0.24, el: 0, az: 0, k: 1, to: VIEW.V, from: VIEW.V, t: 1, F: 10, L: 16, D: 36, name: 'V', asp: 1 };

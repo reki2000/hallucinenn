@@ -313,8 +313,9 @@ const ARR = {
     f(e, n, u, tf, tl) {
       e.f = tf;
       e.l = tl;
-      e.h = lerp(-7, 0, 1 - (1 - u) ** 3);
-      e.scl = 0.02 + 0.98 * smooth(0, 0.8, u);
+      // full size from the start: it climbs up through the rift from far below
+      e.h = -34 * (1 - u) ** 2.4;
+      e.scl = 1;
     },
   },
   // a dark shape under the water, then the breach

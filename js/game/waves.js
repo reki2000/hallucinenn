@@ -11,9 +11,20 @@ const WAVES = [
   `1 dart 10 .12 side 1;3 dart 10 .12 side -1 P;6 mine 8 .25 drift 0;9 gun 3 .3 hold .6;14 frig 3 .9 deep .3 O;17 crys 7 .25 orbit 0;21 delta 9 .17 swoop -.7;25 turret 8 .4 deep 0 S;29 bomber 2 .6 hold .45;35 dart 12 .1 rear .4;38 mine 10 .22 chase 0 P;42 serpH 1 0 serp .5;43 serpH 1 0 serp -.5;48 gun 3 .3 hold .6 B;53 crys 9 .2 sine 0;57 delta 10 .15 side -1;61 frig 4 .7 deep 0;64 dart 14 .1 sine 0`,
   `1 jelly 8 .3 drift 0;4 crys 6 .25 swoop .6 P;8 idol 3 .3 hold .6;13 jelly 9 .25 sine 0 O;17 serpH 1 0 serp .5;18 serpH 1 0 serp -.5;23 crys 9 .2 side 1;26 frig 4 .8 deep 0 S;30 bomber 2 .6 hold .45;36 jelly 12 .2 drift 0;39 crys 8 .25 orbit 0 P;44 idol 4 .3 hold .7;49 serpH 1 0 serp 0;51 delta 10 .15 swoop -.7 B;55 bomber 2 .6 hold .5;60 jelly 12 .18 sine 0;63 crys 10 .18 sine .2`,
 ];
+// close formations on top of the script: vee, wall (halts, then charges), cross (two files weaving through each other)
+const SQUADS = [
+  `7 dart 7 0 vee -.4;15.5 dart 8 .14 cross 0;20 delta 5 0 vee .4;27 dart 7 0 wall 0;35 drone 8 .14 cross 0;39 delta 7 0 vee 0;46 dart 9 0 vee -.3;50 dart 8 0 wall .1;56 delta 7 0 vee .3;60 dart 10 .12 cross 0`,
+  `2 dart 5 0 vee .4;10 dart 7 0 vee -.3;16 delta 5 0 vee .3;24 dart 10 .13 cross 0;29 delta 7 0 vee 0;36 dart 7 0 wall 0;42 dart 9 0 vee .3;47 drone 10 .13 cross 0;50 dart 9 0 vee -.3;58 delta 7 0 wall 0`,
+  `5 dart 7 0 vee .3;10 dart 10 .12 cross 0;15.5 delta 5 0 vee -.4;19 dart 9 0 vee .2;24 delta 7 0 vee 0;30 dart 8 0 wall 0;36 dart 10 .12 cross 0;40 delta 7 0 vee .3;45 dart 9 0 vee -.3;50 dart 11 0 vee 0;55 drone 10 .12 cross 0`,
+  `3 drone 8 .13 cross 0;7 delta 5 0 vee .4;12 dart 7 0 vee -.3;19 crys 5 0 wall 0;23 delta 7 0 vee .2;30 dart 10 .12 cross 0;37 delta 7 0 vee -.3;42 dart 9 0 vee .3;46 drone 9 0 wall 0;51 delta 9 0 vee 0;55 dart 12 .11 cross 0`,
+  `2 delta 5 0 vee .3;5 dart 9 0 vee -.2;13 dart 10 .12 cross 0;17 delta 7 0 vee .3;21 dart 9 0 vee -.3;29 dart 9 0 wall 0;36 delta 9 0 vee 0;43 dart 12 .11 cross 0;48 delta 7 0 vee .3;53 dart 9 0 vee -.3;57 dart 11 0 vee .1`,
+  `2 dart 7 0 vee -.4;5 delta 7 0 vee .3;11 dart 9 0 vee 0;15 dart 10 .12 cross 0;19 delta 7 0 vee -.3;26 dart 9 0 vee .3;32 delta 7 0 wall 0;36 dart 12 .11 cross 0;40 dart 9 0 vee -.2;45 delta 9 0 vee .2;50 dart 9 0 wall 0;58 dart 11 0 vee 0`,
+  `4.5 dart 9 0 vee .3;7.5 delta 7 0 vee -.3;12 dart 12 .11 cross 0;19 dart 11 0 vee 0;23 delta 7 0 vee .3;28 dart 9 0 vee 0;32 dart 9 0 wall 0;36.5 delta 9 0 vee -.2;40 dart 12 .11 cross 0;46 dart 11 0 vee .2;51 delta 9 0 wall 0;55 dart 11 0 vee -.2;59 dart 14 .1 cross 0;63 delta 9 0 vee 0`,
+  `3 crys 5 0 vee .3;6 jelly 7 0 wall 0;11 crys 7 0 vee -.3;15 dart 12 .11 cross 0;20 crys 7 0 vee .2;24.5 delta 9 0 vee 0;28 jelly 9 0 wall 0;33 dart 12 .11 cross 0;38 crys 7 0 vee -.3;42 delta 9 0 vee .2;47 dart 11 0 vee 0;53 crys 8 0 wall 0;58 dart 14 .1 cross 0;62 delta 9 0 vee 0`,
+];
 function loadWaves(i) {
   gm.waves = [];
-  for (const w of WAVES[i].split(';')) {
+  for (const w of (WAVES[i] + ';' + SQUADS[i]).split(';')) {
     const [t, k, n, g, p, l, d] = w.trim().split(' ');
     const N = +n;
     for (let j = 0; j < N; j++) {

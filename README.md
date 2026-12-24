@@ -12,6 +12,7 @@ made by code: procedural materials, models described in text, synthesised music.
 ![The climb along the orbital tether](docs/tether.jpg)
 ![The colossus of the temple valley](docs/colossus.jpg)
 ![The Moon Walker on its foot jets](docs/moon-walker.jpg)
+![The first ring of the Ark, and the world inside it](docs/ring.jpg)
 
 ## Stages
 
@@ -23,8 +24,8 @@ made by code: procedural materials, models described in text, synthesised music.
 | 4 | Sanctum of Ahau | Ruins, toppling columns | AHAU, Stone Idol |
 | 5 | High Orbit | A climb along a space elevator, out of the atmosphere | BASTION, Dreadnought |
 | 6 | Mare Silentii | The whole moon ahead, then a descent to its foundry | SELENE, Moon Walker |
-| 7 | Iron Artery | Approach, a sixty-degree turn, the enemy spaceport | CORE ENGINE, Iron Heart |
-| 8 | The Last Ark | A landscape that assembles itself as you arrive | SINGULARITY, The Eye |
+| 7 | Iron Artery | A sixty-degree turn, through the gate and the lock, into the enemy spaceport | CORE ENGINE, Iron Heart |
+| 8 | The Last Ark | Through the first of its rings, into the world inside | SINGULARITY, The Eye |
 
 ## Controls
 

@@ -19,7 +19,8 @@ const JOURNEY = {
   5: { far: 510 },
   6: {
     gate: 1240,
-    turn: [800, 960, PI / 3],
+    lock: 132,
+    turn: [760, 930, PI / 3],
     from: {
       fog: [0.003, 0.004, 0.009],
       top: [0.004, 0.006, 0.014],
@@ -31,8 +32,10 @@ const JOURNEY = {
       hz: 0,
     },
   },
-  7: { gate: 1000, turn: [640, 790, -PI / 4] },
+  7: { gate: 1000, ring: 52, turn: [560, 705, -PI / 4] },
 };
+const RINGX = -5,
+  RINGY = 9;
 const trip = { asc: 1, out: 0, yaw: 0, gate: 0, turn: 0, cap: -1 };
 const travelled = () => gm.scroll - START;
 function updJourney(dt) {
@@ -52,15 +55,20 @@ function updJourney(dt) {
     if (J.far) {
       // the moon as a ball in the sky, until the ground under it is close enough to be real
       trip.asc = clamp(travelled() / J.far);
-      trip.out = max(1 - smooth(0.98, 1, trip.asc), smooth(3, 16, ALT));
-      U.uGrow.value = smooth(0.8, 1, trip.asc);
+      trip.out = 1 - smooth(590, 700, travelled());
+      U.uGrow.value = smooth(0.78, 1, trip.asc);
     }
     if (J.gate) {
       const d = J.gate - gm.scroll;
-      trip.out = 1 - smooth(6, -34, d);
-      U.uGate.value = -J.gate;
-      k = 1 - trip.out;
-      U.uGrow.value = gm.stage === 7 ? smooth(190, 20, d) : 1;
+      trip.d = d;
+      // everything changes at the moment the camera, not the ship, goes through
+      const past = d < -camera.position.z;
+      trip.out = past ? 0 : 1;
+      if (J.lock) {
+        // the port exists only once the lock has closed the view behind us
+        U.uGate.value = past ? -J.gate - J.lock : -1e7;
+        k = past ? smooth(-30, -95, d) : 0;
+      } else U.uGate.value = -J.gate;
     }
     if (J.turn) {
       const [a, b, y] = J.turn,
@@ -90,6 +98,11 @@ function updJourney(dt) {
   U.uAsc.value = trip.asc;
   U.uOut.value = trip.out;
   U.uYaw.value = trip.yaw;
+  if (J && J.ring && trip.out) {
+    const k = min(1, 300 / max(1, trip.d)),
+      p = bearing(RINGX * k, RINGY * k, -max(-60, trip.d) * k);
+    U.uPort.value.set(p[0], p[1], p[2], J.ring * 0.93 * k);
+  } else U.uPort.value.w = 0;
   gm.tilt = damp(gm.tilt || 0, trip.turn * 0.42, 3, dt);
   if (J && DRAWTRIP[gm.stage]) DRAWTRIP[gm.stage](dt);
 }
@@ -140,6 +153,14 @@ const DRAWTRIP = {
       pt(SP.STREAK, rnd(-24, 24), rnd(-16, 10), -90, 0, 0, rnd(60, 90), 0.04, 0, 1.2, 0.7, 0.4, 0.5, 1.4, 0, 0.06);
   },
   5() {
+    // a station drifting by over the horizon, and another one further round
+    const s = gm.scroll - START,
+      up = smooth(0.55, 0.95, trip.asc),
+      q = (s * 0.012 + gm.time * 0.5) % 150;
+    if (up > 0.01) {
+      drawE('d_station', -232, 70 + 60 * (1 - up) - ALT * 0.2, 62 - q, 0.35, gm.time * 0.03, 0.2, 1.7);
+      drawE('d_station', 70 - q * 0.3, 74 + 60 * (1 - up) - ALT * 0.2, -272, 1.1, 0.4 - gm.time * 0.025, 0.5, 1.2);
+    }
     say('d', 540, 'Moon dead ahead');
     say('d2', 800, 'Orbit reached. Going down');
     if (ALT > 12 && trip.asc > 0.7)
@@ -150,60 +171,105 @@ const DRAWTRIP = {
       }
   },
   6() {
-    const d = JOURNEY[6].gate - gm.scroll;
+    const { gate, lock } = JOURNEY[6],
+      d = gate - gm.scroll;
     say('e', 560, 'Enemy stronghold on the scope');
-    say('f', 790, 'Come left sixty degrees');
-    say('g', 1010, 'That is their spaceport. Going in');
-    say('h', 1250, 'Inside the port');
-    if (d < -30) return;
+    say('f', 750, 'Come left sixty degrees');
+    say('g', 985, 'That gate is the way in');
+    say('h', gate + 6, 'Inside the lock. Inner doors opening');
+    say('h2', gate + lock + 10, 'This is their port');
+    if (d < -lock - 50) return;
     const k = min(1, 300 / max(1, d)),
-      z = -max(1, d) * k,
-      dip = z * 0.4 * smooth(20, 240, d),
-      p = bearing(-10 * (1 - k), dip, z);
-    drawE('fort', p[0], p[1] - BASE * k, p[2], 0, trip.yaw, 0, k);
-    for (let i = 0; i < 8; i++) {
-      const a = bearing((i % 2 ? 17 : -37) * k, -20 * k + dip, z + (i >> 1) * 26 * k);
-      if (d > 20) S1.add(SP.GLOW, a[0], a[1], a[2], 3 * k, 1.5, 0.5, 0.15, 0.4 + 0.6 * max(0, sin(gm.time * 6 - (i >> 1) * 1.2)));
+      z = -max(-400, d) * k,
+      dip = z * 0.16 * smooth(20, 260, d),
+      at = (x, y, dz) => bearing(x * k, y * k + dip - (d < 40 ? BASE : BASE * k), z + dz * k),
+      p = at(0, 0, 0);
+    // the station: a gate in its bow, and the long hull behind it
+    if (d > -60) {
+      drawE('fort', ...p, 0, trip.yaw, 0, k);
+      drawE('fortB', ...p, 0, trip.yaw, 0, k);
+      for (let i = 0; i < 12; i++) {
+        const a = at(i % 2 ? 16 : -36, -19, 12 + (i >> 1) * 24);
+        S1.add(SP.GLOW, ...a, 2.4 * k, 1.5, 0.5, 0.15, 0.4 + 0.6 * max(0, sin(gm.time * 6 + (i >> 1) * 1.1)));
+      }
+      // traffic holding outside
+      for (let i = 0; i < 6; i++) {
+        const a = at(-150 + i * 58, -52 + (i % 3) * 46 + sin(gm.time * 0.3 + i) * 3, 50 + (i % 2) * 60);
+        if (d > 90) drawE(i % 2 ? 'd_ebs' : 'd_efr', ...a, 0, trip.yaw + PI / 2 + i, 0, (i % 2 ? 0.5 : 1.7) * k);
+      }
     }
-    // traffic holding outside the gate
-    for (let i = 0; i < 5; i++) {
-      const a = bearing(-90 + i * 44, -62 - i * 9 + sin(gm.time * 0.3 + i) * 2, -150 - i * 34 + min(60, d * 0.02));
-      if (d > 60) drawE(i % 2 ? 'd_ebs' : 'd_efr', a[0], a[1], a[2], 0, trip.yaw + PI / 2 + i, 0, i % 2 ? 0.5 : 1.6);
+    // the lock: a tunnel of frames ending in a pair of doors
+    if (d < 260) {
+      for (let i = 0; i < 12; i++) if (z - i * 11 * k < 60) drawE('lockR', ...at(0, 0, -6 - i * 11), 0, trip.yaw, 0, k);
+      const o = smooth(94, 46, d + lock) * 27.6;
+      if (d > -lock - 44) {
+        for (const s of [-1, 1]) drawE('lockD', ...at(-10 + s * (14 + o), 3, -lock), 0, trip.yaw + (s > 0 ? PI : 0), 0, k);
+        if (o > 0.5 && o < 27) {
+          const c = at(-10, 3, -lock);
+          S1.add(SP.GLOW, ...c, 10 + o, 1.2, 0.75, 0.45, 0.35 * sin((o / 27.6) * PI));
+          if (rnd() < 0.5)
+            pt(
+              SP.PUFF,
+              c[0] + (rnd() < 0.5 ? -o : o),
+              -18,
+              c[2] + 3,
+              rnd(-6, 6),
+              rnd(2, 5),
+              rnd(4, 12),
+              2,
+              4,
+              0.7,
+              0.65,
+              0.6,
+              0.3,
+              1.2,
+            );
+        }
+      }
     }
   },
-  7(dt) {
-    const d = JOURNEY[7].gate - gm.scroll;
+  7() {
+    const { gate, ring } = JOURNEY[7],
+      d = gate - gm.scroll,
+      t = gm.time;
     say('i', 540, 'The Ark. It is larger than the moon');
-    say('j', 650, 'Come right forty five');
-    say('k', 870, 'Space is folding. Hold your course');
-    const u = clamp((gm.scroll - START) / 500),
-      far = smooth(-60, -260, d),
-      s = lerp(5, 13, u * u),
-      p = bearing(0, lerp(-120, -92, u) + far * 230, -270);
-    if (far < 0.98) {
-      const t = gm.time;
-      drawE('b8', p[0], p[1], p[2], -0.5, trip.yaw, t * 0.05, s);
-      for (let i = 0; i < 3; i++) drawE('b8R', p[0], p[1], p[2], t * 0.12 * (i - 1) + i, t * 0.1, i * 1.1, s * (1.4 + i * 0.35));
-      S1.add(SP.GLOW, p[0], p[1], p[2] + 6, s * 9, 0.8, 0.15, 0.6, 0.5);
+    say('j', 580, 'Its rings are turning to face us');
+    say('k', 800, 'Go through the first ring. Hold your course');
+    say('l', gate + 8, 'We are inside the Ark');
+    // an avenue of rings leads up to the hub. They tumble at rest and swing into line one by one as we close in
+    const far = (q) => min(1, 300 / max(1, q));
+    for (let i = 0; i < 4; i++) {
+      const q = d + i * 190,
+        k = far(q);
+      if (q < -70) continue;
+      const w = (1 - smooth(620, 330, q)) * (trip.out ? 1 : 0),
+        p = bearing(RINGX * k, RINGY * k - (trip.out ? 0 : BASE), -q * k),
+        a = t * 0.35 + i * 1.9,
+        n = bearing(w * 1.6 * sin(a), w * 1.3 * cos(a * 0.8), -1);
+      if (trip.out || i < 3) drawDir('ringG', ...p, ...n, 0, 1, 0, t * (i % 2 ? 0.1 : -0.13), ring * k);
+      if (!i && d > 0)
+        for (let j = 0; j < 12; j++) {
+          const g = (j / 12) * TAU + t * 0.13,
+            e = bearing((RINGX + cos(g) * ring) * k, (RINGY + sin(g) * ring) * k, -q * k + 1);
+          if (w < 0.05) S1.add(SP.GLOW, ...e, 5 * k, 0.2, 1.3, 1, 0.35 + 0.35 * sin(t * 5 - j));
+        }
+    }
+    const q = d + 760,
+      k = 300 / q;
+    if (trip.out && k > 0) {
+      const p = bearing(RINGX * k, 26 * k, -q * k),
+        s = 22 * k;
+      drawE('b8', ...p, -0.5, trip.yaw, t * 0.05, s);
+      for (let i = 0; i < 3; i++) drawE('b8R', ...p, t * 0.12 * (i - 1) + i, t * 0.1, i * 1.1, s * (1.5 + i * 0.5));
+      S1.add(SP.GLOW, p[0], p[1], p[2] + 6, s * 8, 0.8, 0.15, 0.6, 0.4);
     }
     if (d > -10)
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 14; i++) {
         const L = 150,
           z = ((((AR[i * 4] * L + gm.scroll * 0.7) % L) + L) % L) - L + 30,
-          a = bearing(-34 + AR[i * 4 + 1] * 60, -22 + AR[i * 4 + 2] * 30, z);
-        drawE(
-          i % 4 ? 'jelly' : 'd_octa',
-          a[0],
-          a[1] + sin(gm.time + i) * 1.5,
-          a[2],
-          0.3,
-          gm.time * 0.3 + i,
-          0.2,
-          i % 4 ? 1.5 : 2,
-        );
+          a = bearing(-40 + AR[i * 4 + 1] * 72, -26 + AR[i * 4 + 2] * 34, z);
+        drawE(i % 4 ? 'jelly' : 'crys', a[0], a[1] + sin(t + i) * 1.5, a[2], 0.3, t * 0.3 + i, 0.2, i % 4 ? 1.5 : 1.1);
       }
-    if (d < 190 && d > 0 && rnd() < dt * 9)
-      bolt([rnd(-40, 30), GY + 2, -rnd(20, 130)], [rnd(-40, 30), rnd(-6, 26), -rnd(20, 130)], [0.6, 0.3, 1.4], 0.3, 0.3);
   },
 };
 // ---- a train that keeps pace with the fight, instead of one that belongs to a stretch of track

@@ -13,7 +13,9 @@ const _rd = (x, y) => {
   return s;
 };
 const AMP = [5, 0, 9, 6, 0, 7, 9, 7];
-const prof = (z) => AMP[env ? env.i : 4] * (sin(z * 0.0185 + 1) + 0.6 * sin(z * 0.0091 + 2.3));
+// the swell of the land, held flat (AMPK) while a stage passes through a gate
+let AMPK = 1;
+const prof = (z) => AMP[env ? env.i : 4] * AMPK * (sin(z * 0.0185 + 1) + 0.6 * sin(z * 0.0091 + 2.3));
 let BASE = 0,
   SLOPE = 0,
   ALT = 0;
@@ -97,6 +99,7 @@ function clouds(sc, t) {
 function updRelief(dt) {
   const s = gm.scroll,
     T = env.i;
+  AMPK = gm.state !== 'play' ? 1 : T === 6 ? smooth(1390, 1800, s) : T === 7 ? smooth(1010, 1400, s) : 1;
   let b, sl;
   const calm = gm.boss || gm.phase === 'warn' || gm.state !== 'play' ? 0 : 1;
   updRelief.k = damp(updRelief.k ?? 0, calm, 0.9, dt);
@@ -114,7 +117,7 @@ function updRelief(dt) {
   BASE = b;
   SLOPE = damp(SLOPE, sl + cl * 1.3, 3, dt);
   U.uBase.value = b;
-  U.uAmp.value = AMP[T];
+  U.uAmp.value = AMP[T] * AMPK;
   GY = T === 1 ? -18 - b : -18 + prof(-(s + 28)) - b;
 }
 function HT(T, x, z) {
@@ -125,7 +128,11 @@ function HT(T, x, z) {
     case 1:
       return H1(x, z);
     case 2:
-      return -29 + _rd(x * 0.018, z * 0.018) * lerp(20, 66, smooth(12, 75, sx)) - smooth(0, 30, x) * (1 - smooth(34, 60, x)) * 5;
+      // the last term is the cutting the railway runs through
+      return min(
+        -29 + _rd(x * 0.018, z * 0.018) * lerp(20, 66, smooth(12, 75, sx)) - smooth(0, 30, x) * (1 - smooth(34, 60, x)) * 5,
+        -14.5 + 80 * smooth(3.5, 26, abs(x + 31)),
+      );
     case 3: {
       const w = smooth(30, 62, sx);
       return (

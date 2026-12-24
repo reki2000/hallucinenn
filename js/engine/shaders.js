@@ -31,6 +31,7 @@ const U = {
   uYaw: { value: 0 },
   uGate: { value: 1e6 },
   uGrow: { value: 1 },
+  uPort: { value: new THREE.Vector4(0, 0, 0, 0) },
   uCurve: { value: 0 },
   uScar: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0.001, 0)) },
   uPit: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] },
@@ -47,6 +48,10 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 vec3 fogc(vec3 rd){float g=pow(max(dot(rd,uSun),0.),6.);return uFog+uGlow*g*.8;}
 vec3 fogit(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float f=1.-exp(-pow(max(l-uFogS,0.)*uFogD,1.35));float hz=uHz*(1.-exp(-max(l-uFogS*.72,0.)*.022))*smoothstep(8.,-20.,w.y);f=1.-(1.-f)*(1.-hz);return mix(c,fogc(d/l),f);}
+// a round window in space (centre, radius): what lies beyond is only there for a line of sight that passes through it.
+// >0 inside, in units of the radius; 1 when there is no window
+uniform vec4 uPort;
+float port(vec3 w){if(uPort.w<=0.)return 1.;vec3 n=vec3(sin(uYaw),0.,cos(uYaw)),d=w-cameraPosition;float t=dot(uPort.xyz-cameraPosition,n)/dot(d,n);if(t<0.||t>1.)return -1.;return 1.-length(cameraPosition+d*t-uPort.xyz)/uPort.w;}
 float vz(vec3 w){return -(viewMatrix*vec4(w,1.)).z;}
 vec3 dyn(vec3 w,vec3 n){vec3 s=vec3(0);for(int i=0;i<4;i++){vec3 d=uL[i].xyz-w;float r=dot(d,d);s+=uLC[i]*(.35+.65*max(dot(n,normalize(d)),0.))*uL[i].w/(uL[i].w+r);}return s;}
 `;
@@ -74,7 +79,7 @@ float H(vec2 p){float sx=walls(p.x,-p.y);
 #elif TYPE==1
  float n=fbm(p*.021+3.);float h=-21.+(n-.37)*46.+land(-p.y);h+=smoothstep(26.,90.,sx)*26.*fbm(p*.04);h-=smoothstep(4.,40.,p.x)*5.;h=min(h,mix(-9.,30.,smoothstep(24.,60.,sx)));h-=13.*(1.-smoothstep(7.,13.,abs(p.x)))+13.*(1.-smoothstep(6.,13.,abs(p.x+27.+5.*sin(p.y*.011))));for(int i=0;i<2;i++)h-=uPit[i].w*(1.-smoothstep(.45,1.,length(p-uPit[i].xy)/uPit[i].z));return h;
 #elif TYPE==2
- float r=ridge(p*.018);float l=smoothstep(12.,75.,sx);return -29.+r*mix(20.,66.,l)-smoothstep(0.,30.,p.x)*(1.-smoothstep(34.,60.,p.x))*5.;
+ float r=ridge(p*.018);float l=smoothstep(12.,75.,sx);float h=-29.+r*mix(20.,66.,l)-smoothstep(0.,30.,p.x)*(1.-smoothstep(34.,60.,p.x))*5.;return min(h,-14.5+80.*smoothstep(3.5,26.,abs(p.x+31.)));
 #elif TYPE==3
  float w=smoothstep(30.,62.,sx);float d=fbm(p*.05)*2.5;float st=floor(ridge(p*.02+9.)*7.)/7.;return -18.6+d*(1.-smoothstep(16.,9.,abs(p.x)))+w*st*42.;
 #elif TYPE==5
@@ -136,7 +141,7 @@ void facade(float curtain,vec2 uv,vec3 N,vec3 V,out vec3 em,out vec3 Ng){
 uniform float uCut;
 void main(){
 #ifdef GROUND
- {float z=1./gl_FragCoord.w;if(-vW.z>283.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(325.,283.,-vW.z))discard;if(uPass<.5&&z<uCut&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(uCut*.8,uCut,z)*.98)discard;}
+ {float z=1./gl_FragCoord.w;if(-vW.z>283.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(325.,283.,-vW.z))discard;if(uPass<.5&&uPort.w>0.&&port(vW)<0.)discard;if(uPass<.5&&z<uCut&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(uCut*.8,uCut,z)*.98)discard;}
 #endif
 
  float id=vC.a;

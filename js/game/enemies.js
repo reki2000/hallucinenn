@@ -87,6 +87,15 @@ function spawn(k, path, i, n, l0, o = {}) {
   if (path === 'rear') {
     e.f = -view.vb - 3;
   }
+  if (path === 'vee' || path === 'wall') {
+    const c = i - (n - 1) / 2,
+      gap = min(2.3, (view.L * 1.7) / n);
+    e.lg = c * gap;
+    e.l = clamp(l0 * view.L * 0.6, -view.L + ((n - 1) / 2) * gap, view.L - ((n - 1) / 2) * gap) + e.lg;
+    if (path === 'vee') e.f += abs(c) * 1.7;
+    e.lb = e.l;
+  }
+  if (path === 'cross') e.l = (i % 2 ? 1 : -1) * view.L * 0.86;
   if (o.lead) e.lead = o.lead;
   if (o.f !== undefined) e.f = o.f;
   e.of = e.f;
@@ -206,6 +215,23 @@ function updEnemy0(e, dt) {
     case 'drift':
       e.f -= s * (0.7 + e.seed * 0.7) * dt;
       e.l += sin(e.seed * 40) * 1.6 * dt;
+      break;
+    // a wedge that comes straight in, swaying as one, and opens up as it goes by
+    case 'vee': {
+      const u = smooth(1.6, 3, a);
+      e.f -= s * lerp(0.62, 1.05, u) * dt;
+      e.l = e.lb + sin(a * 1.5) * L * 0.1 + e.lg * u * 0.7;
+      break;
+    }
+    // a rank that takes up position, holds for a volley, then charges
+    case 'wall':
+      e.f =
+        a < 3 ? lerp(e.of, F * 0.58, 1 - (1 - min(1, a / 1.3)) ** 3) : e.f - s * 1.25 * smooth(3, 3.8, a - abs(e.lg) * 0.05) * dt;
+      e.l = e.lb + sin(a * 1.2) * L * 0.08;
+      break;
+    case 'cross':
+      e.f -= s * 0.6 * dt;
+      e.l = (e.i % 2 ? 1 : -1) * L * 0.86 * cos(a * 1.35);
       break;
     case 'chase': {
       e.f -= s * 0.55 * dt;

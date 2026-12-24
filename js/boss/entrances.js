@@ -8,6 +8,31 @@ const once = (b, k, f) => {
     f();
   }
 };
+// a part flies in on its own and locks on: called every step until it sits. dir = where it comes from (forward, lateral)
+const dock = (b, p, t0, dur, df, dl) => {
+  const u = clamp((b.t - t0) / dur),
+    q = (1 - u) ** 2.2;
+  if (q > 0) {
+    p.f += df * q;
+    p.l += dl * q;
+    if (p.pf !== undefined) {
+      p.pf += df * q;
+      p.pl += dl * q;
+    }
+  }
+  if (u >= 1)
+    once(b, 'k' + b.parts.indexOf(p), () => {
+      W3(p.f, p.l, 1);
+      clamped(wx, wy, wz, 1);
+    });
+};
+const clamped = (x, y, z, k) => {
+  sfx('boom');
+  shakeIt(0.25 * k);
+  ringFx(x, y, z, 2.4 * k, [1.4, 0.9, 0.5]);
+  for (let i = 0; i < 9 * k; i++)
+    pt(SP.STREAK, x, y, z, rnd(-16, 16), rnd(2, 14), rnd(-16, 16), 0.06, 0, 2, 1.1, 0.4, 1, rnd(0.2, 0.5), 18, 0.05);
+};
 const ENTER = [
   {
     E: 6.2,
@@ -83,6 +108,8 @@ const ENTER = [
           shakeIt(1);
           flash(0.12, [1, 0.8, 0.6]);
         });
+      // its gun mounts arrive separately and lock onto the hull
+      b.parts.forEach((p, i) => p.tag && dock(b, p, 2.6 + i * 0.42, 1.5, 16, (i % 2 ? 1 : -1) * 34));
       return [34 * (1 - k), 0, 46 * (1 - k) - sin(clamp((t - 4.4) / 1.4) * PI) * 1.5];
     },
   },
@@ -265,9 +292,16 @@ const ENTER = [
     E: 6,
     cam: [0.2, -1.3, 0.55, 0.95, 46, 44],
     f(b, t) {
-      const k = smooth(1.1, 4.4, t);
-      b.s = b.s0 * (0.55 + 0.45 * k);
-      b.sp = (1 - k) * 9;
+      // the bare core rises on its lift, then shields and guns come in from all sides and close round it
+      const k = smooth(0.7, 2.9, t);
+      b.open = 1;
+      b.sp = (1 - smooth(0.7, 5, t)) * 9;
+      b.parts.forEach((p, i) => {
+        if (!p.tag) return;
+        const a = i * 2.4,
+          g = p.tag === 't';
+        dock(b, p, g ? 3.7 + (i % 4) * 0.22 : 2.3 + p.i * 0.17, g ? 1 : 1.2, cos(a) * 30, sin(a) * 38);
+      });
       W3(b.f, b.l);
       const x = wx,
         z = wz;
@@ -284,7 +318,8 @@ const ENTER = [
         pt(SP.STREAK, x + cos(a) * 8, GY - 4, z + sin(a) * 8, 0, rnd(14, 34), 0, 0.09, 0, 2, 0.8, 0.25, 1, 0.8, 0.6, 0.05);
         dust(x + cos(a) * 9, GY - 3, z + sin(a) * 9, 0.8, [0.16, 0.1, 0.075], 12);
       }
-      if (t > 4.4)
+      if (t > 5.1) b.open = 0;
+      if (t > 5.1)
         once(b, 1, () => {
           shakeIt(1.4);
           sfx('bomb');
@@ -302,53 +337,21 @@ const ENTER = [
     E: 7.6,
     cam: [-0.8, 0.6, 0.45, 0.95, 40, 42],
     f(b, t) {
-      const k = smooth(2.4, 5.6, t);
-      b.s = b.s0 * max(0.02, k * (1 + 0.25 * sin(k * PI)));
+      // the eye comes down the length of the Ark, folded shut; the rings close on it from both sides, then the arms open
+      const k = 1 - (1 - clamp((t - 0.5) / 2.3)) ** 2.4,
+        r = (t0) => (1 - clamp((t - t0) / 1.3)) ** 2.2 * 46;
+      b.join = [r(2.4), r(3.1), smooth(4.7, 6.6, t)];
       W3(b.f, b.l, 0.5);
       const x = wx,
         y = wy,
         z = wz;
-      post.fade = min(post.fade, 1 - 0.45 * sin(clamp(t / 5.6) * PI));
+      post.fade = min(post.fade, 1 - 0.35 * sin(clamp(t / 5.6) * PI));
       once(b, 0, () => {
         sfx('rumble');
-        fx(6.6, (u, tt) => {
-          const g = sin(u * PI) ** 0.5,
-            R = 9 * g;
-          S1.add(SP.PUFF, x, y - 3, z, R * 1.5, 0.01, 0, 0.03, 0.95 * g, tt * 2, 0.4);
-          for (let i = 0; i < 6; i++)
-            ringXZ(
-              x,
-              y - 2 + i * 0.5,
-              z,
-              R * (1 + 0.16 * i + 0.07 * sin(tt * 7 + i * 1.7)),
-              0.3,
-              i % 2 ? [1.2, 0.2, 0.95] : [0.12, 1.2, 0.85],
-              g * 0.9,
-            );
-          for (let i = 0; i < 3; i++) {
-            const a = rnd(TAU),
-              r = R * rnd(1.6, 3.4);
-            pt(
-              SP.STREAK,
-              x + cos(a) * r,
-              y,
-              z + sin(a) * r,
-              -cos(a) * r * 1.6,
-              0,
-              -sin(a) * r * 1.6,
-              0.09,
-              0,
-              0.4,
-              1.2,
-              1.2,
-              1,
-              0.5,
-              0,
-              0.06,
-            );
-          }
-        });
+        sfx('charge');
       });
+      for (const [i, t0] of [2.4, 3.1].entries()) if (t > t0 + 1.28) once(b, 'r' + i, () => clamped(x, y, z, 2));
+      b.parts.forEach((p, i) => p.tag && dock(b, p, 3.6 + p.i * 0.14, 1.1, cos(i * 2.4) * 34, sin(i * 2.4) * 34));
       if (t < 5.8 && rnd() < b.dt * 12)
         bolt(
           [x + rnd(-26, 26), rnd(10, 26), z + rnd(-26, 26)],
@@ -359,7 +362,7 @@ const ENTER = [
         );
       if (t > 5.5)
         once(b, 1, () => {
-          flash(1, [0.9, 0.7, 1]);
+          flash(0.4, [0.9, 0.7, 1]);
           shock(x, y, z, 0.12);
           shakeIt(2.2);
           sfx('big');
@@ -367,7 +370,7 @@ const ENTER = [
           ringFx(x, 0, z, 7, [1.3, 0.4, 1.4]);
           later(0.25, () => ringFx(x, 0, z, 9, [0.2, 1.4, 1.1]));
         });
-      return [0, 0, 0];
+      return [150 * (1 - k), 0, 10 * (1 - k)];
     },
   },
 ];

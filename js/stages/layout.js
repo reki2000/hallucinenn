@@ -562,7 +562,7 @@ function cableway(K) {
     });
 }
 const STONE = [0.85, 0.8, 0.86];
-const mountains = districts([
+const heights = districts([
   // pine valley with a hamlet
   [
     6,
@@ -652,6 +652,13 @@ const mountains = districts([
     },
   ],
 ]);
+
+// the railway runs the whole length of the stage
+const mountains = (R, k, A) => {
+  // nothing grows on the line
+  heights(R, k, (n, x, ...r) => (abs(x + 31) > 4.5 || n === 'dam' ? A(n, x, ...r) : 0));
+  A('via', -31, -33, -10, 0, 0, 0, 1, 0.72, 1);
+};
 
 // ---------- 4: the temple valley ----------
 const brazier = (K, x, z, s = 1.3) => K.A('braz', x, -18.4, z, 0, 0, 0, s, s, s, WHITE, 0, 0, { f: flames(3.5 * s) });
@@ -830,11 +837,12 @@ function orbit(R, k, A) {
 // ---------- 6: the moon ----------
 const GREY = [0.95, 0.95, 1];
 const convoy = (K) => {
+  // two lanes of the haul road, each with its own speed
   for (const [x, v] of [
-    [-10.6, 5],
-    [-7.4, -7],
+    [-1.35, 5],
+    [1.35, -7],
   ])
-    K.A('rover', x, -18.2, -9 + v, 0, v > 0 ? PI : 0, 0, 1.1, 1.1, 1.1, WHITE, 0, 0, { mz: v });
+    K.A('rover', x, -18.2, -9 + v, 0, v > 0 ? PI : 0, 0, 0.82, 0.82, 0.82, WHITE, 0, 0, { mz: v, road: x });
 };
 const square = (R) => (((R() * 4) | 0) * PI) / 2;
 const moonbase = districts([
@@ -960,7 +968,7 @@ function melt(x, y, z, t) {
     pt(SP.GLOW, x + rnd(-4, 4), y + 2, z + rnd(-4, 4), rnd(-2, 2), rnd(5, 13), SCR(), 0.2, 0, 2.4, 0.9, 0.2, 1, rnd(0.6, 1.3), 6);
 }
 const fortress = districts([
-  [19, (K) => hull(K)],
+  [22, (K) => hull(K)],
   // the port: warships in their berths
   [
     8,

@@ -1,5 +1,12 @@
 // Ground and sky shaders
 
+const GLSL_MOON = `// the moon as a ball, from the map below: craters stand out only where the light rakes them
+vec4 moon(vec3 d,vec3 c,float rad){float ca=dot(d,c),sr=sin(rad);if(ca<0.)return vec4(0);float b2=max(0.,1.-ca*ca);if(b2>sr*sr)return vec4(0);float t=ca-sqrt(max(sr*sr-b2,0.));vec3 n=normalize(d*t-c);float cl=sqrt(max(1.-n.x*n.x,.05));vec2 uv=vec2(atan(n.y,n.z)/6.2831853+.1+uScroll*.00005,asin(clamp(n.x,-1.,1.))/3.1415927+.5);
+ vec2 e=vec2(.0011,.0022);vec4 m=textureLod(uMoon,uv,0.);float hx=textureLod(uMoon,uv+vec2(e.x,0.),0.).r-m.r,hy=textureLod(uMoon,uv+vec2(0.,e.y),0.).r-m.r;vec3 te=normalize(cross(vec3(1,0,0),n)),tn=cross(n,te);vec3 N=normalize(n-(te*hx/cl+tn*hy)*11.);
+ float l=max(dot(N,uSun),0.)*smoothstep(-.02,.10,dot(n,uSun));return vec4(m.g*vec3(.60,.59,.57)*(l*uSunC*.95+.010),1.);}
+// where the moon stands during the approach: ahead, then underneath, its horizon rising to meet the real one
+vec4 moonNow(vec3 d,float base){float u=uAsc;return moon(d,normalize(mix(vec3(-.02,-.52,-.86),vec3(0.,-1.,-.12),smoothstep(.35,1.,u))),mix(.10,1.36,pow(u,2.3))+.15*(1.-smoothstep(4.,70.,base))*smoothstep(.9,1.,u));}
+`;
 const VS_TER = `varying vec3 vW,vN;varying float vH;${GLSL_COMMON}${GLSL_HEIGHT}
 void main(){vec3 p=position;float cell=1.5;p.z+=mod(uScroll,cell);vec2 q=vec2(p.x,p.z-uScroll);float h=H(q);vH=h;float pf=prof(q.y);
 #if TYPE==1
@@ -8,19 +15,21 @@ void main(){vec3 p=position;float cell=1.5;p.z+=mod(uScroll,cell);vec2 q=vec2(p.
  float e=1.;vec3 n=normalize(vec3(H(q-vec2(e,0))-H(q+vec2(e,0)),2.*e,H(q-vec2(0,e))-H(q+vec2(0,e))+prof(q.y-e)-prof(q.y+e)));vN=n;p.y=h+pf-uBase-uCurve*dot(p.xz,p.xz);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
 const FS_TER = `precision highp float;varying vec3 vW,vN;varying float vH;${GLSL_COMMON}${GLSL_PBR}
 float line(float x,float w){float f=fwidth(x);return smoothstep(w+f,w,abs(x));}
-uniform vec4 uScar[8];uniform float uBase;
+uniform vec4 uScar[8];uniform float uBase;uniform sampler2D uMoon;
+${GLSL_MOON}
 float canal(float d){float c=mod(d,960.);return smoothstep(800.,808.,c)*(1.-smoothstep(952.,960.,c));}
 struct Sf{vec3 c;float ao,ro,me;vec3 n;};
 Sf plan(float l,vec2 q,float k){vec4 a=texture(tA,vec3(q,l)),n=texture(tN,vec3(q,l));vec2 e=n.xy*2.-1.;return Sf(a.rgb*a.rgb,a.a,n.z,n.w,vec3(e.x,0.,e.y)*k);}
 Sf trip(float l,vec3 p,vec3 N,float k){vec3 b=pow(abs(N),vec3(5.));b/=b.x+b.y+b.z;vec4 a=texture(tA,vec3(p.xz,l))*b.y+texture(tA,vec3(p.zy,l))*b.x+texture(tA,vec3(p.xy,l))*b.z;vec4 n=texture(tN,vec3(p.xz,l));vec2 e=(n.xy*2.-1.)*b.y;vec4 nx=texture(tN,vec3(p.zy,l)),nz=texture(tN,vec3(p.xy,l));vec2 ex=(nx.xy*2.-1.)*b.x,ez=(nz.xy*2.-1.)*b.z;return Sf(a.rgb*a.rgb,a.a,dot(vec3(nx.z,n.z,nz.z),b),0.,(vec3(e.x,0.,e.y)+vec3(0.,ex.y,ex.x)+vec3(ez.x,ez.y,0.))*k);}
 Sf mx(Sf a,Sf b,float t){return Sf(mix(a.c,b.c,t),mix(a.ao,b.ao,t),mix(a.ro,b.ro,t),mix(a.me,b.me,t),mix(a.n,b.n,t));}
 void main(){if(vW.z-uScroll>uGate)discard;
-#if TYPE==7||TYPE==5
- if(uGrow<1.&&h21(floor((vW.xz-vec2(0.,uScroll))*.42))+smoothstep(30.,160.,-vW.z)*.35>uGrow*1.4)discard;
+#if TYPE==7
+ float win=port(vW);if(win<0.)discard;
 #endif
 #if TYPE==5
- // from high up the mesh must not show its rim: thin it out towards the edges, into the globe drawn behind
- if(uBase>18.){float rim=min(min((172.-abs(vW.x+8.))/80.,(41.-vW.z)/34.),(vW.z+336.)/120.);if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>mix(1.,smoothstep(0.,1.,rim),smoothstep(18.,40.,uBase)))discard;}
+ // from high up the ground is painted over the globe behind it and gives way to it towards the rim of the mesh
+ float solid=1.;vec4 far=vec4(0.);
+ if(uOut>.001){float rim=min(min((172.-abs(vW.x+8.))/110.,(41.-vW.z)/40.),(vW.z+336.)/190.);solid=mix(1.,smoothstep(0.,1.,rim)*uGrow,uOut);far=moonNow(normalize(vW-cameraPosition),uBase);if(solid<.004||(far.a<.5&&solid<.5))discard;}
 #endif
 if(uPass>.5){gl_FragColor=vec4(1.);return;}
  vec2 q=vec2(vW.x,vW.z-uScroll);vec3 p=vec3(q.x,vH,q.y);vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vW);vec3 em=vec3(0),add=vec3(0);Sf s;
@@ -70,7 +79,14 @@ if(uPass>.5){gl_FragColor=vec4(1.);return;}
 #endif
  for(int i=0;i<8;i++){float r=uScar[i].z;vec2 v=q-uScar[i].xy;float d=length(v)/r;if(d<1.6){float n=fbm(q*1.1+uScar[i].x);float a=atan(v.y,v.x);float k=(1.-smoothstep(.35,1.25,d+(n-.45)*.9+.12*sin(a*9.+n*8.)))*land;s.c=mix(s.c,vec3(.012,.011,.010),k*.93);s.ro=mix(s.ro,.96,k);s.n*=1.-k*.4;float cr=smoothstep(.30,.50,d+(n-.5)*.3)*(1.-smoothstep(.5,.75,d));add+=s.c*cr*.8;float em1=smoothstep(.05,.0,abs(fbm(q*2.3+uTime*.05)-.45))*k+k*(1.-smoothstep(.0,.4,d))*.5;em+=vec3(3.4,.75,.10)*em1*uScar[i].w*uScar[i].w;}}}
  N=normalize(N+s.n);float cav=.72+.28*smoothstep(-1.,1.,N.y);
- vec3 o=lit(vW,N,V,s.c,s.ro,s.me,s.ao*cav)+add+em;gl_FragColor=vec4(fogit(o,vW)+em*.12,vz(vW));}`;
+ vec3 o=lit(vW,N,V,s.c,s.ro,s.me,s.ao*cav)+add+em;vec3 res=fogit(o,vW)+em*.12;
+#if TYPE==5
+ if(far.a>.5)res=mix(far.rgb,res,solid);
+#endif
+#if TYPE==7
+ if(uPort.w>0.)res+=vec3(.15,1.3,1.)*smoothstep(.07,0.,win);
+#endif
+ gl_FragColor=vec4(res,vz(vW));}`;
 // Earth, drawn once on the GPU as an equirectangular map: land height, cloud cover, city lights, dryness
 const FS_EARTH = `
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
@@ -110,7 +126,7 @@ function bakeSky(name, fs) {
   U[name].value = t.texture;
 }
 const FS_SKY = `precision highp float;varying vec3 vD;${GLSL_COMMON}
-uniform sampler2D uEarth,uMoon;
+uniform sampler2D uEarth,uMoon;uniform float uBase;
 float pin(vec3 d,float s,float k){vec3 a=abs(d);vec2 u=a.x>a.y&&a.x>a.z?d.yz/a.x:(a.y>a.z?d.xz/a.y:d.xy/a.z);u*=s;vec2 i=floor(u),f=fract(u)-.5;float r=h21(i+s);vec2 o=vec2(h21(i+1.3),h21(i+4.1))-.5;float g=length(f-o*.7);return step(k,r)*smoothstep(.055,.0,g)*pow((r-k)/(1.-k),2.);}
 vec3 space(vec3 d,float dust){float a=dot(d,normalize(vec3(.35,.5,.79)));float b=exp(-a*a*9.);float n=dust>0.?fbm(d.xy*2.2+d.z*1.7+3.):0.;vec3 c=vec3(.0010,.0013,.0026)+vec3(.010,.011,.018)*b*smoothstep(.3,.75,n)*dust;c*=1.-.8*smoothstep(.5,.7,fbm(d.zy*3.1-d.x*2.+8.))*b;return c+vec3(.8,.88,1.)*(pin(d,26.,.90)*.9+pin(d.yzx,48.,.93)*.35);}
 // ground colour, cloud and its shadow, ocean glint, city lights past the terminator, and the air in front of it all
@@ -126,11 +142,7 @@ vec4 globe(vec3 d,vec3 c,float rad,float spin){float ca=dot(d,c),sr=sin(rad);if(
  vec3 ct=mix(vec3(1.,.42,.20),vec3(.86,.89,.94),smoothstep(.02,.38,nl));o=mix(o,ct*day*.80*(.75+.35*cloud),smoothstep(.04,.9,cloud)*.93);
  o+=vec3(1.,.58,.22)*e.b*smoothstep(.06,-.14,nl)*(1.-cloud*.85)*.55;
  vec3 air=mix(vec3(.85,.28,.09),vec3(.13,.33,.85),smoothstep(-.02,.36,nl))*smoothstep(-.20,.35,nl);float f=pow(1.-nv,2.6);o=mix(o,air*.95,clamp(.07+f*.92,0.,1.)*smoothstep(-.25,.2,nl+.1));return vec4(o,1.);}
-// the moon as a ball, from the map below: craters stand out only where the light rakes them
-vec4 moon(vec3 d,vec3 c,float rad){float ca=dot(d,c),sr=sin(rad);if(ca<0.)return vec4(0);float b2=max(0.,1.-ca*ca);if(b2>sr*sr)return vec4(0);float t=ca-sqrt(max(sr*sr-b2,0.));vec3 n=normalize(d*t-c);float cl=sqrt(max(1.-n.x*n.x,.05));vec2 uv=vec2(atan(n.y,n.z)/6.2831853+.1,asin(clamp(n.x,-1.,1.))/3.1415927+.5);
- vec2 e=vec2(.0011,.0022);vec4 m=textureLod(uMoon,uv,0.);float hx=textureLod(uMoon,uv+vec2(e.x,0.),0.).r-m.r,hy=textureLod(uMoon,uv+vec2(0.,e.y),0.).r-m.r;vec3 te=normalize(cross(vec3(1,0,0),n)),tn=cross(n,te);vec3 N=normalize(n-(te*hx/cl+tn*hy)*11.);
- float l=max(dot(N,uSun),0.)*smoothstep(-.02,.10,dot(n,uSun));return vec4(m.g*vec3(.60,.59,.57)*(l*uSunC*.95+.010),1.);}
-float stars(vec3 d,float s){vec3 a=abs(d);vec2 u=a.x>a.y&&a.x>a.z?d.yz/a.x:(a.y>a.z?d.xz/a.y:d.xy/a.z);u*=s;vec2 i=floor(u);vec2 f=fract(u)-.5;float r=h21(i+s);vec2 o=vec2(h21(i+1.3),h21(i+4.1))-.5;float g=length(f-o*.7);return step(.86,r)*smoothstep(.09,.0,g)*(r-.8)*9.;}
+${GLSL_MOON}float stars(vec3 d,float s){vec3 a=abs(d);vec2 u=a.x>a.y&&a.x>a.z?d.yz/a.x:(a.y>a.z?d.xz/a.y:d.xy/a.z);u*=s;vec2 i=floor(u);vec2 f=fract(u)-.5;float r=h21(i+s);vec2 o=vec2(h21(i+1.3),h21(i+4.1))-.5;float g=length(f-o*.7);return step(.86,r)*smoothstep(.09,.0,g)*(r-.8)*9.;}
 vec4 planet(vec3 d,vec3 c,float rad,int kind){float ca=dot(d,c);float sr=sin(rad);float b2=1.-ca*ca;if(ca<0.)return vec4(0);float r=sqrt(b2)/sr;vec3 at=(kind==0?vec3(.25,.55,1.):vec3(.5,.35,1.));float halo=exp(-(r-1.)*9.)*step(1.,r);if(r>1.)return vec4(at*halo*.8,halo*.25);
  float t=ca-sqrt(max(sr*sr-b2,0.));vec3 n=normalize(d*t-c)*1.;float l=max(dot(n,uSun),0.);vec2 uv=vec2(atan(n.z,n.x)*1.7+uTime*.004,n.y*2.6);vec3 col;
  if(kind==0){float la=fbm(uv*2.3+4.);float cl=smoothstep(.48,.75,fbm(uv*vec2(3.,5.)+vec2(uTime*.01,9.)));col=mix(vec3(.01,.06,.17),mix(vec3(.05,.13,.04),vec3(.3,.23,.12),fbm(uv*6.)),smoothstep(.5,.54,la));col=mix(col,vec3(.8),cl);vec3 ci=vec3(1.,.6,.2)*step(.75,ns(uv*60.))*smoothstep(.5,.56,la)*smoothstep(.12,.0,l);col=col*(l*1.5+.012)+ci*.5;}
@@ -154,13 +166,14 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uTop,pow(clamp(y*1.
  p.rgb=mix(p.rgb,vec3(.46,.60,.76),p.a*thin*.80);c=c*(1.-p.a)+p.rgb;c=mix(c,air+uSunC*pow(sd,60.)*.4,(1.-p.a)*clamp(thin*mix(1.,dens*1.4,smoothstep(.0,.6,A)),0.,1.));
 #elif TYPE==5
  c=space(d,0.);c+=uSunC*(pow(sd,2600.)*22.+pow(sd,90.)*.18);vec4 p=globe(d,normalize(vec3(-.88,.27,-.42)),.17,.31+uTime*.0004);c=mix(c,vec3(0),p.a)+p.rgb;
- if(uOut>.001){float u=uAsc;vec4 mo=moon(d,normalize(mix(vec3(-.02,-.52,-.86),vec3(0.,-1.,-.12),smoothstep(.35,1.,u))),mix(.10,1.36,pow(u,2.3)));c=mix(c,mo.rgb,mo.a*uOut);}
+ if(uOut>.001){vec4 mo=moonNow(d,uBase);c=mix(c,mo.rgb,mo.a*uOut);}
 #elif TYPE==6
  c=uFog*.55+vec3(2.6,.8,.2)*smoothstep(.05,.0,abs(fract(atan(d.y,d.x)*1.9)-.5)-.02)*step(.0,sin(d.z*26.))*.55+vec3(.35,.8,1.5)*smoothstep(.97,.99,sin(d.z*11.+3.))*step(.2,d.y)*.7;
  if(uOut>.001){float cy=cos(uYaw),sy=sin(uYaw);vec3 q=vec3(d.x*cy-d.z*sy,d.y,d.x*sy+d.z*cy);vec3 o=space(q,1.);o+=vec3(1.7,1.3,1.)*(pow(max(dot(q,normalize(vec3(-.5,.35,-.8))),0.),1800.)*18.+pow(max(dot(q,normalize(vec3(-.5,.35,-.8))),0.),40.)*.05);float nb=fbm(q.xy*3.+q.z*2.);o+=vec3(.16,.035,.02)*smoothstep(.45,.9,nb)*smoothstep(.5,-.2,abs(q.y-.1));c=mix(c,o,uOut);}
 #elif TYPE==7
  {float cy=cos(uYaw),sy=sin(uYaw);d=vec3(d.x*cy-d.z*sy,d.y,d.x*sy+d.z*cy);}
  float n=fbm(d.xy*2.4+d.z*2.+uTime*.01),m=fbm(d.zy*2.7-d.x+4.);c+=mix(vec3(.0,.35,.25),vec3(.4,.03,.45),m)*smoothstep(.35,.85,n)*1.1;c+=vec3(.8,1.,.95)*stars(d,34.)*smoothstep(-.1,.3,y);vec3 bh=normalize(vec3(-.85,.36,-.45));float a=acos(clamp(dot(d,bh),-1.,1.));float an=atan(d.y-bh.y,d.z-bh.z);c*=smoothstep(.12,.17,a);c+=vec3(1.,.55,.95)*exp(-abs(a-.17)*48.)*2.4+mix(vec3(.2,1.,.8),vec3(1.,.3,.8),.5+.5*sin(an*2.+uTime*.3))*exp(-abs(a-.26)*13.)*(.45+.35*sin(an*3.+a*40.-uTime*1.2));
- c*=mix(1.,.38,uOut);
+ // outside the ring there is only space; inside it, the sky of the Ark
+ if(uOut>.001){float w=port(cameraPosition+normalize(vD)*2000.);if(uPort.w>0.&&w>0.){vec2 g=d.xz/max(.04,-d.y);float r=fbm(g*3.);c=mix(c,vec3(.030,.016,.055)*(.5+r)+vec3(.05,.9,.7)*smoothstep(.03,0.,abs(r-.47))*.35,smoothstep(.0,-.05,d.y));}float o=uOut*(1.-smoothstep(-.004,.004,w));c=mix(c,c*.20+space(d,1.)*1.5,o);if(uPort.w>0.)c+=vec3(.15,1.3,1.)*(smoothstep(.07,0.,w)*step(0.,w)+.35*smoothstep(-.10,0.,w)*step(w,0.));}
 #endif
  gl_FragColor=vec4(c,500.);}`;

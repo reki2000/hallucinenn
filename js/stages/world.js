@@ -187,6 +187,12 @@ function animItem(o, z, t, n) {
     if (q > 0) q -= CH;
     z += q - o.z;
   }
+  // keep to the haul road on the moon
+  if (a.road) {
+    const q = (z - gm.scroll) * 0.02;
+    x = -9 - 4 * sin(q) + a.road;
+    ry += atan2(-0.08 * cos(q), 1);
+  }
   if (a.mx) x += ((t * a.mx + o.o * 20) % (a.len || 80)) - (a.len || 80) / 2;
   if (a.bob) {
     y += a.bob * sin(t * 1.2 + o.o);
@@ -217,7 +223,7 @@ function drawWorld(scroll, time) {
     const base = scroll - k * CH;
     for (const o of chunk(env, k)) {
       const z = o.z + base;
-      if (z > 50 || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && o.o / 6 > U.uGrow.value)) continue;
+      if (z > 50 || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value)) continue;
       if (!o.br) {
         const g = models[o.n];
         if (!g.boundingSphere) g.computeBoundingSphere();
