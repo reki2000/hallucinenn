@@ -1,0 +1,337 @@
+// Environments: build, switch, cull and draw
+
+const envs = [];
+let env = null;
+function buildEnv(i) {
+  if (i === 4 || i === 5) earthMap();
+  const st = STAGES[i],
+    d = { TYPE: st.type };
+  const terG =
+    buildEnv.tg ||
+    (buildEnv.tg = (() => {
+      const g = new THREE.PlaneGeometry(2, 252, 150, 168);
+      g.rotateX(-PI / 2);
+      g.translate(0, 0, -85);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const t = p.getX(i);
+        p.setX(i, -8 + t * 62 + Math.sign(t) * Math.max(0, abs(t) - 0.62) ** 1.6 * 560);
+      }
+      return g;
+    })());
+  const ter = new THREE.Mesh(
+    terG,
+    new THREE.ShaderMaterial({ uniforms: U, defines: d, vertexShader: VS_TER, fragmentShader: FS_TER }),
+  );
+  ter.frustumCulled = false;
+  ter.renderOrder = 5;
+  ter.visible = false;
+  if (st.type === 4) ter.userData.off = true;
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(400, 24, 16),
+    new THREE.ShaderMaterial({
+      uniforms: U,
+      defines: d,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader:
+        'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}',
+      fragmentShader: FS_SKY,
+    }),
+  );
+  sky.material.depthFunc = THREE.LessEqualDepth;
+  sky.frustumCulled = false;
+  sky.renderOrder = 10;
+  sky.visible = false;
+  const dm = mechMat();
+  dm.defines = { ...d, GROUND: 1 };
+  scene.add(ter, sky);
+  return (envs[i] = { i, st, ter, sky, dm, chunks: new Map() });
+}
+const HAZE = [0.42, 0.3, 0.5, 0.46, 0, 0.1, 0.5, 0.5];
+function setEnv(i) {
+  if (env) {
+    env.ter.visible = env.sky.visible = false;
+  }
+  env = envs[i] || buildEnv(i);
+  const s = env.st;
+  env.ter.visible = !env.ter.userData.off;
+  env.sky.visible = true;
+  for (const n in batches) if (n.startsWith('d_')) batches[n].mesh.material = env.dm;
+  const c = (u, v) => U[u].value.set(...v);
+  U.uSun.value.copy(s.sun);
+  c('uSunC', s.sunC);
+  c('uAmbT', s.aT);
+  c('uAmbB', s.aB);
+  c('uFog', s.fog);
+  c('uGlow', s.glow);
+  c('uTop', s.top);
+  c('uLow', s.low);
+  U.uFogD.value = s.fd;
+  post.out.uniforms.expo.value = s.expo;
+  post.out.uniforms.tint.value.set(...s.tint);
+  U.uCity.value = s.type === 0 ? 1 : 0;
+  U.uHz.value = HAZE[s.type];
+  updEnvMap(env.sky);
+}
+const NOMIR = new Set(['wallp', 'rib', 'pipe', 'turb2', 'station', 'ebs']);
+function chunk(e, k) {
+  let c = e.chunks.get(k);
+  if (c) return c;
+  c = [];
+  const R = rng(k * 7919 + e.i * 104729 + 11);
+  decorGen[e.i](R, k, (n, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, t = WHITE, g = 0.5, spin = 0, an = null) => {
+    if (!batches['d_' + n]) return;
+    _eu.set(rx, ry, rz, 'XYZ');
+    _q.setFromEuler(_eu);
+    _p.set(x, y, z);
+    _s.set(sx, sy, sz);
+    _m.compose(_p, _q, _s);
+    g = g || 0.5;
+    const it = {
+      n: 'd_' + n,
+      m: new Float32Array(_m.elements),
+      z,
+      t,
+      g,
+      spin,
+      an,
+      x,
+      y,
+      rx,
+      ry,
+      rz,
+      s: [sx, sy, sz],
+      o: R() * 6,
+      sd: R(),
+    };
+    c.push(it);
+    if (x < -44 && !an && !NOMIR.has(n))
+      c.push({
+        ...it,
+        m: (() => {
+          _eu.set(rx, -ry + PI, rz);
+          _q.setFromEuler(_eu);
+          _p.set(34 - x, y, z);
+          _m.compose(_p, _q, _s);
+          return new Float32Array(_m.elements);
+        })(),
+        x: 34 - x,
+        ry: -ry + PI,
+      });
+  });
+  e.chunks.set(k, c);
+  if (e.chunks.size > 24) e.chunks.delete(e.chunks.keys().next().value);
+  return c;
+}
+// moving scenery: rz/ry turn, sw swings, mz drives along the lane, mx crosses it, bob floats, br breathes, up pumps
+const _qa = new THREE.Quaternion();
+function animItem(o, z, t, n) {
+  const a = o.an;
+  let x = o.x,
+    y = o.y,
+    rx = o.rx,
+    ry = o.ry,
+    rz = o.rz,
+    k = 1;
+  if (a.fall) {
+    if (z < a.at - 8) o.ft = undefined;
+    else if (z > a.at && o.ft === undefined && gm.state === 'play') {
+      o.ft = t;
+      sfx('rumble');
+    }
+    if (o.ft !== undefined) {
+      const u = max(0, t - o.ft),
+        g = min(1.5, 0.05 * u + 0.55 * u * u);
+      const sw = min(u * 5, 1) * 0.0;
+      _qa.setFromAxisAngle(ZAX, a.fall * g);
+      _eu.set(0, ry, 0, 'XYZ');
+      _q.setFromEuler(_eu).premultiply(_qa);
+      _p.set(x, y + sin(g) * 1.1, z);
+      _s.set(...o.s);
+      _m.compose(_p, _q, _s);
+      pushRaw(n, _m.elements, ...o.t, o.g, o.sd);
+      if (g >= 1.5 && o.hit !== o.ft) {
+        o.hit = o.ft;
+        shakeIt(0.35);
+        sfx('boom');
+        const yy = y + prof(z - gm.scroll) - BASE;
+        for (let i = 0; i < 4; i++) {
+          dust(x - a.fall * (2 + i * 2.8) * o.s[1], yy + 0.4, z, 1.3, DC.ruin, 5);
+          rubble(x - a.fall * (2 + i * 2.8) * o.s[1], yy + 1, z, 0.7, 3);
+        }
+      } else if (g < 1.5 && rnd() < 0.5)
+        pt(
+          SP.PUFF,
+          x + rnd(-1, 1),
+          y + prof(z - gm.scroll) - BASE + rnd(2),
+          z + rnd(-1, 1),
+          rnd(-2, 2),
+          rnd(1, 3),
+          SCR(),
+          0.9,
+          1.6,
+          ...DC.ruin,
+          0.4,
+          0.9,
+        );
+      return;
+    }
+  }
+  if (a.rz) rz += t * a.rz;
+  if (a.ry) ry += t * a.ry;
+  if (a.sw) ry += a.sw * sin(t * (a.w || 0.4) + o.o);
+  if (a.mz) {
+    let q = (o.z + t * a.mz) % CH;
+    if (q > 0) q -= CH;
+    z += q - o.z;
+  }
+  if (a.mx) x += ((t * a.mx + o.o * 20) % (a.len || 80)) - (a.len || 80) / 2;
+  if (a.bob) {
+    y += a.bob * sin(t * 1.2 + o.o);
+    rx += 0.07 * sin(t * 1.1 + o.o);
+    rz += 0.09 * sin(t * 0.9 + o.o * 2);
+  }
+  if (a.br) k = 1 + a.br * sin(t * 1.5 + o.o);
+  if (a.up) y += a.up * (0.5 + 0.5 * sin(t * (a.w || 1.3) + o.o)) ** 3;
+  _eu.set(rx, ry, rz, a.ord || 'XYZ');
+  _q.setFromEuler(_eu);
+  _p.set(x, y, z);
+  _s.set(o.s[0] * k, o.s[1] * (a.br ? 2 - k : 1), o.s[2] * k);
+  _m.compose(_p, _q, _s);
+  _eu.order = 'XYZ';
+  pushRaw(n, _m.elements, ...o.t, o.g, o.sd);
+  if (a.fall) return;
+  if (a.f) a.f(x, y + (AMP[env.i] ? prof(z - gm.scroll) : 0) - BASE, z, t, o);
+}
+const _fr = new THREE.Frustum(),
+  _pm = new THREE.Matrix4();
+function drawWorld(scroll, time) {
+  U.uBase.value = BASE;
+  _fr.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  U.uScroll.value = scroll;
+  const k0 = floor((scroll - 45) / CH),
+    k1 = floor((scroll + 205) / CH);
+  for (let k = k0; k <= k1; k++) {
+    const base = scroll - k * CH;
+    for (const o of chunk(env, k)) {
+      const z = o.z + base;
+      if (z > 50 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && o.o / 6 > U.uGrow.value)) continue;
+      if (!o.br) {
+        const g = models[o.n];
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        const b = g.boundingSphere;
+        o.br = (b.radius + b.center.length() * (o.s[1] > o.s[0] * 3 ? 0.2 : 0)) * max(...o.s) + (o.g >= 1 ? 9 : 0) + 9;
+        o.cy = o.y + b.center.y * o.s[1] - (o.g >= 1 ? 12 : 0);
+      }
+      const cy = o.cy + (AMP[env.i] ? prof(z - scroll) : 0) - BASE;
+      let vis = true;
+      for (const p of _fr.planes)
+        if (p.normal.x * o.x + p.normal.y * cy + p.normal.z * z + p.constant < -o.br) {
+          vis = false;
+          break;
+        }
+      if (!vis) continue;
+      const cx = o.x - camera.position.x,
+        cv = cy - camera.position.y,
+        cz = z - camera.position.z,
+        far = (o.br - 9) * (o.br - 9) < 0.0144 * (cx * cx + cv * cv + cz * cz),
+        n = far && batches[o.n + '~'] ? o.n + '~' : o.n;
+      if (o.an) {
+        animItem(o, z, time, n);
+        continue;
+      }
+      if (o.spin) {
+        _eu.set(o.rx + time * o.spin, o.ry + time * o.spin * 0.7, o.rz);
+        _q.setFromEuler(_eu);
+        _p.set(o.x, o.y + sin(time * 0.7 + o.o) * 0.8, z);
+        _s.set(...o.s);
+        _m.compose(_p, _q, _s);
+        pushRaw(n, _m.elements, o.t[0], o.t[1], o.t[2], o.g, o.sd);
+      } else {
+        o.m[14] = z;
+        pushRaw(n, o.m, o.t[0], o.t[1], o.t[2], o.g, o.sd);
+      }
+    }
+  }
+  runTrain(time);
+  if (gm.state !== 'play' || trip.out < 0.5) ambience(scroll, time);
+  clouds(scroll, time);
+}
+const AR = (() => {
+  const r = rng(5);
+  return Array.from({ length: 900 }, () => r());
+})();
+function ambience(sc, t) {
+  const wrap = (z, l, s = 1) => (((z + sc * s) % l) + l) % l,
+    T = env.st.type,
+    a = AR;
+  const each = (n, L, f) => {
+    for (let i = 0; i < n; i++) f(a[i * 4], a[i * 4 + 1], wrap(a[i * 4 + 2] * L, L) - L + 40, a[i * 4 + 3], i);
+  };
+  if (T === 0) {
+    each(70, 120, (x, y, z, r) => {
+      const h = ((((y * 60 - t * (46 + r * 20)) % 60) + 60) % 60) - 20;
+      S1.add(SP.STREAK, -40 + x * 70, h, z, 0.035, 0.5, 0.65, 1, 0.35, 0, 0, 0.12, -1.1, 0.5);
+    });
+    each(16, 200, (x, y, z, r) =>
+      S1.add(SP.PUFF, -90 + x * 110, -13 - ALT + y * 5, z, 11 + r * 9, 0.12, 0.07, 0.14, 0.35, r * 6, r),
+    );
+  } else if (T === 1) {
+    each(22, 220, (x, y, z, r) =>
+      S1.add(SP.PUFF, -80 + x * 96, -9 - ALT - y * 4 + (x < 0.35 ? 14 : 0), z, 6 + r * 9, 0.95, 1, 1.05, 0.26, r * 6, r),
+    );
+    each(26, 150, (x, y, z, r) => S1.add(SP.GLOW, -30 + x * 50, -10 + y * 18, z, 0.18, 1.2, 1.2, 0.7, 0.8));
+  } else if (T === 2) {
+    each(44, 220, (x, y, z, r) =>
+      S1.add(SP.PUFF, -96 + x * 118, -20 - ALT + y * (x < 0.5 ? 14 : 5), z, 9 + r * 13, 1.05, 0.56, 0.48, 0.26, r * 6, r),
+    );
+    each(90, 110, (x, y, z, r) => {
+      const h = ((((y * 44 - t * 4) % 44) + 44) % 44) - 20;
+      S1.add(SP.GLOW, -34 + x * 60 + sin(t + r * 9) * 2, h, z, 0.13 + r * 0.1, 1.2, 1, 1, 1);
+    });
+  } else if (T === 3) {
+    each(26, 220, (x, y, z, r) =>
+      S1.add(SP.PUFF, -80 + x * 100, -17 - ALT + y * 5, z, 9 + r * 9, 0.55, 0.47, 0.3, 0.26, r * 6, r),
+    );
+    each(70, 130, (x, y, z, r) => {
+      const h = ((y * 34 + t * 1.8) % 34) - 19;
+      S1.add(SP.GLOW, -38 + x * 60 + sin(t * 0.6 + r * 20) * 2, h, z, 0.22 + 0.14 * sin(t * 2 + r * 30), 0.3, 1.3, 1, 1);
+    });
+    each(9, 260, (x, y, z, r) => S1.add(SP.STREAK, -62 + x * 40, 8, z, 3 + r * 3, 0.55, 0.42, 0.2, 0.18, 0, 0, -14, 30, 0));
+  } else if (T === 4) {
+    each(60, 170, (x, y, z, r) =>
+      S1.add(SP.STREAK, -50 + x * 80, -26 + y * 40, z, 0.04, 0.6, 0.8, 1, 0.7, 0, 0, 0, 0, 1.6 + r * 2),
+    );
+    if (gm.state === 'play' && t > (ambience.n || 0)) {
+      ambience.n = t + 2.6;
+      fleetDuel(2);
+    }
+  } else if (T === 5) each(30, 140, (x, y, z, r) => S1.add(SP.GLOW, -40 + x * 60, -16 + y * 12, z, 0.1, 0.8, 0.8, 0.9, 0.8));
+  else if (T === 6) {
+    each(50, 120, (x, y, z, r) => {
+      const h = ((y * 40 + t * (5 + r * 6)) % 40) - 24;
+      S1.add(SP.GLOW, -34 + x * 56, h, z, 0.13, 2.4, 0.9, 0.3, 1);
+    });
+    each(18, 200, (x, y, z, r) => S1.add(SP.PUFF, -40 + x * 56, -24 - ALT + y * 4, z, 7 + r * 5, 0.5, 0.16, 0.06, 0.3, r * 6, r));
+  } else if (T === 7) {
+    each(80, 130, (x, y, z, r) => {
+      const h = ((y * 40 + t * 1.4) % 40) - 20;
+      const p = r < 0.5;
+      S1.add(
+        SP.GLOW,
+        -40 + x * 62 + sin(t * 0.5 + r * 20) * 2,
+        h,
+        z,
+        0.25 + 0.15 * sin(t * 2 + r * 40),
+        p ? 0.2 : 1.2,
+        p ? 1.3 : 0.2,
+        p ? 1 : 1.3,
+        1,
+      );
+    });
+    each(20, 220, (x, y, z, r) =>
+      S1.add(SP.PUFF, -90 + x * 110, -20 - ALT + y * 7, z, 10 + r * 9, 0.16, 0.06, 0.28, 0.4, r * 6, r),
+    );
+  }
+}

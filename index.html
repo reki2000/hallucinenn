@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hallucinenn</title>
+    <meta
+      name="claude:search"
+      content="Hallucinenn, a 3D WebGL shoot-em-up whose name is a wink at being made with AI. The player flies a grey stealth-style fighter with trailing option pods and lock-on homing lasers through eight stages: night city, islands, mountains, ancient ruins, orbit, moon base, fortress interior and an alien ark, each ending in a large boss. Scrolling switches between vertical and horizontal mid-stage. Synthesised music, an opening movie, autoplay and a demo mode. All text is in English. Also: STG, shmup, arcade shooter, bullet hell."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body data-s="boot">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="124">
+          <stop offset="0" stop-color="#fbffff" />
+          <stop offset=".46" stop-color="#9fdfe4" />
+          <stop offset=".5" stop-color="#1c6f80" />
+          <stop offset=".8" stop-color="#58c9cf" />
+          <stop offset="1" stop-color="#e8fbfb" />
+        </linearGradient>
+        <g id="logo1">
+          <g transform="translate(44 0) skewX(-12)">
+            <g fill="none" stroke="#02141c" stroke-opacity=".6" stroke-width="25"><use href="#ltr" /></g>
+            <g id="ltr" fill="none" stroke="url(#lg)" stroke-width="15" stroke-miterlimit="3">
+              <path transform="translate(0 0)" d="M0 22V122M46 22V122M0 72H46" />
+              <path transform="translate(72 0)" d="M0 122V44L14 30H32L46 44V122M0 86H46" />
+              <path transform="translate(144 0)" d="M0 22V114H45" />
+              <path transform="translate(206 0)" d="M0 22V114H45" />
+              <path transform="translate(268 0)" d="M0 22V100L14 114H32L46 100V22" />
+              <path transform="translate(340 0)" d="M46 30H14L0 44V100L14 114H46" />
+              <path transform="translate(412 0)" d="M0 22V122" />
+              <path transform="translate(438 0)" d="M0 122V30L46 114V22" />
+              <path transform="translate(510 0)" d="M46 30H0V114H46M0 72H40" />
+              <path transform="translate(582 0)" d="M0 122V30L46 114V22" />
+              <path transform="translate(654 0)" d="M0 122V30L46 114V22" />
+            </g>
+            <path d="M-6 139H708L690 145H8Z" fill="#ff9a3d" />
+          </g>
+          <text
+            x="372"
+            y="172"
+            text-anchor="middle"
+            fill="#f2feff"
+            font-family="Chakra Petch,sans-serif"
+            font-weight="600"
+            font-size="20"
+            letter-spacing="5"
+          >
+            GENERATED WITH CONFIDENCE
+          </text>
+        </g>
+      </defs>
+    </svg>
+    <canvas id="gl"></canvas>
+    <div id="surf"></div>
+
+    <div id="hud">
+      <div id="tl">
+        <div id="sc">00000000</div>
+        <div id="hi"></div>
+        <div id="ch"></div>
+      </div>
+      <div id="tr">
+        <div id="stg"></div>
+        <div id="sh"></div>
+        <span id="pw"></span><span id="op"></span><span id="bm"></span>
+      </div>
+      <div id="boss" hidden>
+        <span id="bossn"></span>
+        <div><i id="bossb"></i></div>
+      </div>
+      <div id="toast" role="status"></div>
+      <div id="radio"></div>
+      <div id="demo">DEMO / TAP TO RETURN</div>
+    </div>
+    <button id="bp" aria-label="Pause"></button>
+    <div id="pad">
+      <button id="b1">LOCK</button><button id="b2">BOMB</button><button id="b3">SHOT</button><button id="b4">TRAIL</button>
+    </div>
+    <div id="card">
+      <div id="cardn"></div>
+      <div id="cardj"></div>
+      <div id="carde"></div>
+    </div>
+    <div id="warn"><b>WARNING</b><span id="warnb"></span></div>
+    <div id="cap"></div>
+
+    <div id="boot" class="menu">
+      <svg class="logo" viewBox="0 0 752 180" role="img" aria-label="Hallucinenn"><use href="#logo1" /></svg>
+      <div class="bt">
+        <div id="bootm">Loading</div>
+        <div class="bar"><i id="bootb"></i></div>
+      </div>
+    </div>
+    <div id="title" class="menu" hidden>
+      <svg class="logo" viewBox="0 0 752 180" role="img" aria-label="Hallucinenn"><use href="#logo1" /></svg>
+      <div class="list">
+        <button id="m-go">Launch</button><button id="m-sel">Stage select</button><button id="m-auto">Watch autopilot</button
+        ><button id="m-op">Opening movie</button><button id="m-diff"></button><button id="m-snd"></button>
+      </div>
+      <div id="thi"></div>
+    </div>
+    <div id="sel" class="menu" hidden>
+      <h2>Stage select</h2>
+      <div id="sgrid"></div>
+      <div class="list" style="margin: 0"><button id="s-back">Back</button></div>
+    </div>
+    <div id="pause" class="menu" hidden>
+      <h2>Paused</h2>
+      <div class="list">
+        <button id="p-res">Resume</button><button id="p-auto"></button><button id="p-snd"></button
+        ><button id="p-quit">Quit to title</button>
+      </div>
+      <p class="help">
+        Touch: drag to fly. Shots fire on their own.<br />Keys: arrows or WASD to fly, Space or Z for lock-on lasers, X to switch
+        weapon, C for option formation, V for bomb, P to pause.<br />Release lock-on lasers once enemies are marked. More locks at
+        once raise the multiplier, and only lasers reach craft flying below you.
+      </p>
+    </div>
+    <div id="over" class="menu" hidden>
+      <h2>Shot down</h2>
+      <div id="ovs"></div>
+      <div class="list"><button id="o-con">Retry this stage</button><button id="o-quit">Quit to title</button></div>
+    </div>
+    <div id="end" class="menu" hidden>
+      <h2>Blockade lifted</h2>
+      <p>The Ark has gone silent.<br />One pair of wings turns for home.<br />Sources could not be verified.</p>
+      <div id="ends"></div>
+      <div class="list" style="margin: 0"><button id="e-back">Quit to title</button></div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="js/engine/base.js"></script>
+    <script src="js/engine/shaders.js"></script>
+    <script src="js/engine/batches.js"></script>
+    <script src="js/engine/sprites.js"></script>
+    <script src="js/engine/post.js"></script>
+    <script src="js/engine/textures.js"></script>
+    <script src="js/models/baked.js"></script>
+    <script src="js/models/kit.js"></script>
+    <script src="js/models/hulls.js"></script>
+    <script src="js/models/scenery.js"></script>
+    <script src="js/stages/shaders.js"></script>
+    <script src="js/stages/stages.js"></script>
+    <script src="js/stages/layout.js"></script>
+    <script src="js/stages/world.js"></script>
+    <script src="js/engine/audio.js"></script>
+    <script src="js/game/field.js"></script>
+    <script src="js/fx/particles.js"></script>
+    <script src="js/game/player.js"></script>
+    <script src="js/game/enemies.js"></script>
+    <script src="js/game/waves.js"></script>
+    <script src="js/game/play.js"></script>
+    <script src="js/boss/bosses.js"></script>
+    <script src="js/fx/effects.js"></script>
+    <script src="js/game/arrivals.js"></script>
+    <script src="js/stages/events.js"></script>
+    <script src="js/boss/entrances.js"></script>
+    <script src="js/stages/height.js"></script>
+    <script src="js/game/craft.js"></script>
+    <script src="js/fx/wreckage.js"></script>
+    <script src="js/boss/attitude.js"></script>
+    <script src="js/fx/avalanche.js"></script>
+    <script src="js/stages/journey.js"></script>
+    <script src="js/app/screens.js"></script>
+    <script src="js/game/draw.js"></script>
+    <script src="js/app/films.js"></script>
+    <script src="js/app/flow.js"></script>
+    <script src="js/app/hud.js"></script>
+    <script src="js/app/input.js"></script>
+    <script src="js/app/main.js"></script>
+  </body>
+</html>

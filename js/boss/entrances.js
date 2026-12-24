@@ -1,0 +1,393 @@
+// Boss entrances
+
+// ---------- boss entrances: return [forward, lateral, depth] offsets; cam = camera orbit during the scene ----------
+const once = (b, k, f) => {
+  b.on = b.on || {};
+  if (!b.on[k]) {
+    b.on[k] = 1;
+    f();
+  }
+};
+const ENTER = [
+  {
+    E: 6.2,
+    cam: [0.9, -0.35, -0.05, 0.55, 34, 40],
+    f(b, t) {
+      const k = smooth(0.6, 4.7, t);
+      W3(b.f, b.l);
+      const x = wx,
+        z = wz;
+      once(b, 0, () => {
+        sfx('rumble');
+        for (let i = 0; i < 4; i++) {
+          const sx = i < 2 ? -1 : 1;
+          fx(5.4, (u, tt) => {
+            const a = tt * 1.3 + i * 1.7,
+              w = smooth(1.6, 3.4, tt);
+            RW.line(
+              x + sx * (12 + i * 3),
+              GY,
+              z + (i % 2 ? 6 : -6),
+              lerp(x + sx * 8 + sin(a) * 26, x + sx * 2, w),
+              lerp(70, 6, w),
+              lerp(z + cos(a) * 26 - 10, z, w),
+              1.1,
+              0.55,
+              0.7,
+              1,
+              0.28 * sin(u * PI),
+            );
+          });
+        }
+      });
+      for (let i = 0; i < 3; i++)
+        if (rnd() < b.dt * 20)
+          pt(
+            SP.PUFF,
+            x + rnd(-11, 11),
+            b.oh + rnd(-3, 1),
+            z + rnd(-7, 7) - 34 * (1 - k),
+            rnd(-3, 3),
+            rnd(2, 6),
+            4,
+            3,
+            3,
+            ...CLC[0],
+            0.5,
+            1.1,
+          );
+      if (t > 3.6 && t < 6 && rnd() < b.dt * 30) {
+        const a = rnd(TAU);
+        pt(
+          SP.PUFF,
+          x + cos(a) * 6,
+          GY + 1,
+          z + sin(a) * 6,
+          cos(a) * 17,
+          rnd(0, 2),
+          sin(a) * 17,
+          1.4,
+          3,
+          0.42,
+          0.38,
+          0.44,
+          0.25,
+          1.1,
+        );
+      }
+      if (t > 4.6)
+        once(b, 'w', () => {
+          ringFx(x, GY, z, 6, [0.7, 0.8, 1]);
+          shock(x, 0, z, 0.05);
+          sfx('warp');
+          shakeIt(1);
+          flash(0.12, [1, 0.8, 0.6]);
+        });
+      return [34 * (1 - k), 0, 46 * (1 - k) - sin(clamp((t - 4.4) / 1.4) * PI) * 1.5];
+    },
+  },
+  {
+    E: 7.4,
+    cam: [1.15, 1.75, 0.02, 0.12, 40, 46],
+    own: 1,
+    f(b, t) {
+      once(b, 0, () => {
+        sfx('rumble');
+        boil(0, -view.F * 0.8, 6, 1.1);
+      });
+      if (t > 0.9) once(b, 1, () => shakeIt(0.8));
+      return [0, 0, 0];
+    },
+  },
+  {
+    E: 5.8,
+    cam: [1.2, 1.9, 0.25, -0.05, 44, 40],
+    f(b, t) {
+      const k = smooth(0.7, 4.1, t);
+      W3(b.f, b.l);
+      const x = wx,
+        z = wz;
+      once(b, 0, () => {
+        sfx('fly');
+        for (let i = 0; i < 14; i++) later(i * 0.12, () => dust(rnd(-14, 4), 26 + rnd(8), z + rnd(-20, 14), 5, DC.snow, 2));
+      });
+      if (t > 1.6)
+        once(b, 1, () => {
+          sfx('warp');
+          shock(x, 20, z, 0.05);
+        });
+      if (t > 3.7)
+        once(b, 2, () => {
+          shakeIt(1.2);
+          sfx('big');
+          flash(0.25);
+          for (let i = 0; i < 10; i++) dust(rnd(-14, 6), GY + 2, z + rnd(-26, 20), 4, DC.snow, 14);
+          ringFx(x, -10, z, 6, [1, 0.9, 1]);
+        });
+      return [(1 - k) * 46 - sin(k * PI) * 12, -(1 - k) * 44 + sin(k * PI) * 15, sin(k * PI) * 13];
+    },
+  },
+  {
+    E: 6.8,
+    cam: [0.5, -0.5, 0.35, 0.8, 38, 42],
+    f(b, t) {
+      const k = smooth(2, 5.2, t);
+      b.rx = 1 + (1 - smooth(3.2, 6.2, t)) ** 2 * 5;
+      W3(b.f, b.l);
+      const x = wx,
+        z = wz;
+      once(b, 0, () => {
+        sfx('rumble');
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          later(0.25 * i, () => {
+            pillar(x + cos(a) * 11, z + sin(a) * 11, 80, 1.2, [0.1, 0.95, 0.75], 5 - 0.25 * i);
+            erupt('ruin', x + cos(a) * 11, z + sin(a) * 11, 1.6);
+          });
+        }
+      });
+      if (t < 5 && rnd() < b.dt * 9)
+        bolt([x + rnd(-11, 11), 30, z + rnd(-11, 11)], [x + rnd(-5, 5), GY, z + rnd(-5, 5)], [0.2, 1.2, 0.95], 0.22, 0.25);
+      if (t > 2.1)
+        once(b, 1, () => {
+          for (let i = 0; i < 4; i++) erupt('ruin', x + rnd(-6, 6), z + rnd(-6, 6), 4);
+          shakeIt(1.3);
+          sfx('big');
+        });
+      if (t > 5.2)
+        once(b, 2, () => {
+          shock(x, 0, z, 0.07);
+          flash(0.3, [0.4, 1, 0.85]);
+          ringFx(x, 0, z, 5, [0.2, 1.3, 1]);
+          shakeIt(0.8);
+          sfx('bomb');
+        });
+      return [0, 0, -30 * (1 - k)];
+    },
+  },
+  {
+    E: 6.4,
+    cam: [0.55, 1.5, -0.12, 0.1, 46, 52],
+    f(b, t) {
+      const k = 1 - (1 - clamp((t - 1.6) / 1.5)) ** 4;
+      W3(view.F * 0.4, 0, -2);
+      const x = wx,
+        y = wy,
+        z = wz;
+      once(b, 0, () => {
+        fx(1.6, (u, tt) => {
+          S1.add(SP.FLARE, x, y, z - 26, 22 * u, 0.4, 0.9, 1.7, u, tt * 3);
+          for (let i = 0; i < 4; i++) ringUp(x, y, z - 26, 20 * (1.1 - u) * (1 + i * 0.3) + 2, 0.25, [0.4, 0.9, 1.7], u);
+          if (rnd() < 0.4)
+            bolt(
+              [x + rnd(-14, 14), y + rnd(-9, 9), z - 26],
+              [x + rnd(-14, 14), y + rnd(-9, 9), z - 26],
+              [0.4, 0.8, 1.7],
+              0.2,
+              0.2,
+            );
+        });
+        sfx('charge');
+      });
+      if (t > 1.6)
+        once(b, 1, () => {
+          flash(0.9, [0.7, 0.9, 1]);
+          shock(x, y, z, 0.1);
+          shakeIt(1.8);
+          sfx('warp');
+          sfx('big');
+          fx(1, (u) => {
+            for (let i = 0; i < 9; i++)
+              RW.line(
+                x + (i - 4) * 2.4,
+                y + sin(i * 3) * 3,
+                z - 240,
+                x + (i - 4) * 2.4,
+                y + sin(i * 3) * 3,
+                z + 20,
+                0.9 * (1 - u),
+                0.35,
+                0.8,
+                1.5,
+                0.8 * (1 - u),
+              );
+          });
+        });
+      if (t > 2.4)
+        once(b, 2, () => {
+          for (let i = 0; i < 5; i++)
+            cannon([x - 6 + i * 3, y + 2, z - 10], [x - 60 + i * 10, y - 30 + i * 9, z + 70], {
+              c: [1.4, 0.4, 0.25],
+              w: 0.7,
+              ch: 0.4,
+              dl: i * 0.25,
+              hit: 0,
+            });
+        });
+      return [t < 1.6 ? 500 : (1 - k) * 190, 0, -2 * (1 - k)];
+    },
+  },
+  {
+    E: 5.6,
+    cam: [1.3, 1.85, 0.02, 0.22, 42, 44],
+    f(b, t) {
+      W3(b.f, 0);
+      const x = wx - 6,
+        z = wz;
+      once(b, 0, () => {
+        sfx('rumble');
+        fx(1.5, (u, tt) => {
+          ringXZ(x, GY + 0.4, z, 12 - 6 * u, 0.4, [1.4, 0.5, 0.2], u * (0.6 + 0.4 * sin(tt * 24)));
+          if (rnd() < 0.5) dust(x + rnd(-6, 6), GY, z + rnd(-6, 6), 1.6, DC.moon, 6);
+        });
+      });
+      if (t > 1.5)
+        once(b, 1, () => {
+          for (let i = 0; i < 8; i++) erupt('moon', x + rnd(-8, 8), z + rnd(-8, 8), 3.6);
+          mega(x, GY + 2, z, 4.5);
+          shakeIt(1.6);
+        });
+      const u = clamp((t - 1.5) / 1.5),
+        d = clamp((t - 3) / 0.7);
+      const l = t < 1.5 ? 40 : t < 3 ? lerp(34, -view.L * 0.75, 1 - (1 - u) ** 2.2) : lerp(-view.L * 0.75, 0, d * d);
+      if (t > 3.68)
+        once(b, 2, () => {
+          shakeIt(1.8);
+          sfx('big');
+          ringFx(x, GY, z, 9, [0.9, 0.9, 1]);
+          shock(x, -4, z, 0.08);
+          for (let i = 0; i < 7; i++) dust(x + rnd(-14, 14), GY + 1, z + rnd(-12, 12), 4.5, DC.moon, 10);
+        });
+      return [0, l, 0];
+    },
+  },
+  {
+    E: 6,
+    cam: [0.2, -1.3, 0.55, 0.95, 46, 44],
+    f(b, t) {
+      const k = smooth(1.1, 4.4, t);
+      b.s = b.s0 * (0.55 + 0.45 * k);
+      b.sp = (1 - k) * 9;
+      W3(b.f, b.l);
+      const x = wx,
+        z = wz;
+      once(b, 0, () => {
+        sfx('rumble');
+        for (let i = 0; i < 9; i++)
+          later(i * 0.18, () => {
+            ringFx(x, GY - 6 + i * 1.5, z, 7, [1.5, 0.55, 0.15]);
+            sfx('ui');
+          });
+      });
+      if (t < 4.6 && rnd() < b.dt * 16) {
+        const a = rnd(TAU);
+        pt(SP.STREAK, x + cos(a) * 8, GY - 4, z + sin(a) * 8, 0, rnd(14, 34), 0, 0.09, 0, 2, 0.8, 0.25, 1, 0.8, 0.6, 0.05);
+        dust(x + cos(a) * 9, GY - 3, z + sin(a) * 9, 0.8, [0.16, 0.1, 0.075], 12);
+      }
+      if (t > 4.4)
+        once(b, 1, () => {
+          shakeIt(1.4);
+          sfx('bomb');
+          flash(0.45, [1, 0.7, 0.4]);
+          ringFx(x, 0, z, 8, [1.6, 0.7, 0.25]);
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * TAU;
+            bolt([x, 1, z], [x + cos(a) * 15, rnd(-4, 4), z + sin(a) * 15], [1.6, 0.7, 0.25], 0.3, 0.5);
+          }
+        });
+      return [0, 0, -48 * (1 - k)];
+    },
+  },
+  {
+    E: 7.6,
+    cam: [-0.8, 0.6, 0.45, 0.95, 40, 42],
+    f(b, t) {
+      const k = smooth(2.4, 5.6, t);
+      b.s = b.s0 * max(0.02, k * (1 + 0.25 * sin(k * PI)));
+      W3(b.f, b.l, 0.5);
+      const x = wx,
+        y = wy,
+        z = wz;
+      post.fade = min(post.fade, 1 - 0.45 * sin(clamp(t / 5.6) * PI));
+      once(b, 0, () => {
+        sfx('rumble');
+        fx(6.6, (u, tt) => {
+          const g = sin(u * PI) ** 0.5,
+            R = 9 * g;
+          S1.add(SP.PUFF, x, y - 3, z, R * 1.5, 0.01, 0, 0.03, 0.95 * g, tt * 2, 0.4);
+          for (let i = 0; i < 6; i++)
+            ringXZ(
+              x,
+              y - 2 + i * 0.5,
+              z,
+              R * (1 + 0.16 * i + 0.07 * sin(tt * 7 + i * 1.7)),
+              0.3,
+              i % 2 ? [1.2, 0.2, 0.95] : [0.12, 1.2, 0.85],
+              g * 0.9,
+            );
+          for (let i = 0; i < 3; i++) {
+            const a = rnd(TAU),
+              r = R * rnd(1.6, 3.4);
+            pt(
+              SP.STREAK,
+              x + cos(a) * r,
+              y,
+              z + sin(a) * r,
+              -cos(a) * r * 1.6,
+              0,
+              -sin(a) * r * 1.6,
+              0.09,
+              0,
+              0.4,
+              1.2,
+              1.2,
+              1,
+              0.5,
+              0,
+              0.06,
+            );
+          }
+        });
+      });
+      if (t < 5.8 && rnd() < b.dt * 12)
+        bolt(
+          [x + rnd(-26, 26), rnd(10, 26), z + rnd(-26, 26)],
+          [x + rnd(-4, 4), y, z + rnd(-4, 4)],
+          rnd() < 0.5 ? [1, 0.3, 1.4] : [0.2, 1.2, 0.95],
+          0.26,
+          0.28,
+        );
+      if (t > 5.5)
+        once(b, 1, () => {
+          flash(1, [0.9, 0.7, 1]);
+          shock(x, y, z, 0.12);
+          shakeIt(2.2);
+          sfx('big');
+          sfx('warp');
+          ringFx(x, 0, z, 7, [1.3, 0.4, 1.4]);
+          later(0.25, () => ringFx(x, 0, z, 9, [0.2, 1.4, 1.1]));
+        });
+      return [0, 0, 0];
+    },
+  },
+];
+// Leviathan breaches twice before the fight; lateral 18 is the sea surface in the side view
+function levPath(t, F, L) {
+  const arcL = (a, b, u, h) => [lerp(a, b, u), 27 - sin(u * PI) * (27 + h)];
+  if (t < 1) return [F * 0.9, 27];
+  if (t < 3.5) return arcL(F * 1.15, -F * 0.55, (t - 1) / 2.5, L * 0.62);
+  if (t < 3.9) return [lerp(-F * 0.55, -F * 0.75, (t - 3.5) / 0.4), 27];
+  return arcL(-F * 0.75, F * 0.95, clamp((t - 3.9) / 3.4) * 0.62, L * 0.4);
+}
+function levWater(b) {
+  for (const e of b.parts) {
+    if (e.dead || view.th < 1) continue;
+    const un = e.l > 18;
+    if (e.un !== undefined && un !== e.un) {
+      W3(e.f, 18);
+      splash(wx, wz, e === b.core ? 3.2 : 1.3);
+      if (e === b.core) shakeIt(0.6);
+    }
+    e.un = un;
+  }
+}

@@ -1,0 +1,65 @@
+# How it fits together
+
+## The field
+
+The game is played on a flat field with two axes: `f` (forward) and `l` (lateral), plus a height `h` that only affects
+drawing. `W3(f, l, h)` in `js/game/field.js` maps it into the 3D world. `view.th` rolls the field around the forward
+axis: at 0 it lies flat and is seen from above, at π/2 it stands upright and is seen from the side. Vertical and
+horizontal scrolling are therefore the same game, and a view change is an interpolation.
+
+`VIEW` holds the four cameras: `V` overhead, `C` pursuit, `B` high behind, `H` broadside. Input is mapped through the
+camera (`screenAxes`), so a drag always moves the ship the way the finger went.
+
+Craft are always drawn with their belly towards the ground. In the side view you see their flank.
+
+## A frame
+
+`frame` (`js/app/main.js`) runs the simulation in fixed 1/60 s steps (`simFrame`), then `draw` once:
+
+1. `updRelief` and `updJourney` set ground height, altitude and how far a stage has got on its way.
+2. Player, enemies, boss, effects and scenery push matrices into instanced batches (`pushRaw`).
+3. `renderFrame` draws shadows, the scene, bloom, ambient occlusion, depth of field and the final grade.
+
+`SIM.on` switches off everything visual. The autopilot test relies on it.
+
+## Drawing
+
+- **Models** are vertex lists with a colour and a material number per vertex. `js/models/kit.js` builds them from
+  primitives; `js/models/baked.js` holds meshes exported from sculta. One shader (`js/engine/shaders.js`) draws every
+  material.
+- **Batches** (`js/engine/batches.js`): one instanced draw call per model. Shared vertices are welded at load, and large
+  scenery gets a coarse copy (`name~`) used when it is small on screen.
+- **Damage** is one number per instance. Between 0 and 1 the shader burns holes into the hull; from 2 to 3 it draws the
+  teleport build-up.
+- **Quality** steps down through `quality.steps` when the average frame is over 19.5 ms.
+
+## Stages
+
+`STAGES` (`js/stages/stages.js`) lists palette, light, view changes and altitude plan. `layout.js` places scenery in
+40-unit chunks from a seeded generator, so a stage is the same every time. The ground is a height function written twice,
+in GLSL (`GLSL_HEIGHT`) and in JavaScript (`HT`, `H1`); **change both together**, or wreckage will land in mid-air.
+
+`journey.js` handles stages that begin somewhere else: the climb to orbit, the descent to the moon, and the two
+approaches. They are driven by distance, so stopping the scroll holds them too.
+
+## Enemies
+
+Waves are one string per stage in `js/game/waves.js`: `time kind count interval path lateral drop`. Medium craft go
+through `js/game/arrivals.js`, which picks a way to come on stage: a silo in the ground, a fly-past, a drop, the horizon,
+a teleport, the sea. `craft.js` poses each craft and its moving parts. When one is destroyed, `wreckage.js` throws its
+pieces, which fall to the ground, explode there and leave a scar.
+
+Bosses (`js/boss/bosses.js`) are sets of destructible parts. `put` places a part on the hull, tilts it with the hull and
+projects it back onto the field, so what you see is what you hit. The scroll stops for a boss entrance and resumes for
+the fight.
+
+## Rebuilding the models
+
+```sh
+cd tools
+npm install
+npm run models
+```
+
+This evaluates `tools/models/*.sculta` and rewrites `js/models/baked.js`. After adding a model, use it through
+`m.bake('name')` in `js/models`.

@@ -1,0 +1,13 @@
+{
+  "name": "hallucinenn-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "models": "node build-models.mjs",
+    "format": "prettier --print-width 130 --single-quote --write \"../js/**/*.js\" \"!../js/models/baked.js\" \"../css/*.css\" ../index.html"
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "sculta-3d": "^0.5.0"
+  }
+}

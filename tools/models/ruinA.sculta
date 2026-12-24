@@ -1,0 +1,8 @@
+SA = (.60,.55,.45)
+SB = (.48,.44,.36)
+def dr(r,h,y,x=0,z=0) = cyl(r,h,segs=22,axis="y",at=(x,y,z))
+base = S(union([box(3.4,.7,3.4,at=(0,.35,0)), dr(1.35,.5,.9)]), SB)
+stump = S(union([dr(1.1,2,2.1), dr(1.08,1.9,4.1,.06,.03), dr(1.05,1.7,5.9,.16,.02)]) | cut(box(4,2,4,at=(.4,7.1,0),rot=(14,0,24))), SA)
+drums = S(union([cyl(1.05,2,segs=22,axis="z",at=(3.2,1,1.6)) | rot(0,18,0), cyl(1.05,1.7,segs=22,axis="z",at=(3.4,1,4.4)) | rot(0,-14,0), cyl(1.05,1.5,segs=22,axis="y",at=(-3,.5,2.8)) | rot(12,0,16)]) | cut(box(.6,3,.6,at=(3.6,2,2))), SA)
+cap = S(box(2.8,1,2.8,at=(-3.4,.5,-2.6),rot=(18,30,9)) | bevel(all,.12), SB)
+bits = S(union([box(.4+rr(i)*.7,.3+rr(i+7)*.5,.4+rr(i+3)*.7,at=(-4+rr(i+1)*8.6,.15,-4+rr(i+5)*8.6),rot=(rr(i)*60,rr(i+2)*90,0)) for i in range(16)]), SB)

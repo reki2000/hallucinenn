@@ -1,0 +1,7 @@
+base = C(union([cyl(9,1.2,segs=8,axis="y",at=(0,.6,0)), box(5,.9,16,at=(0,.45,12))]) | cut([cyl(3,3,segs=32,axis="y",at=(0,1,0)), box(3,2,10,at=(-7,1.2,0))]), (.55,.55,.56))
+rocket = P(revolve([(0,1.5),(1.5,1.5),(1.55,3),(1.55,15),(1.4,16),(1.4,20),(1.1,22.4),(.55,24.4),(0,25.4)],segs=40) | rot(-90,0,0) | cut([torus(1.56,.05,segs=40) | rot(90,0,0) | move(0,h,0) for h in (5,8.4,11.8,15)]), WH)
+band = P(union([revolve([(1.4,0),(1.585,0),(1.585,.5),(1.4,.5)],segs=40) | rot(-90,0,0) | move(0,h,0) for h in (6,13)]), OG)
+boost = P(union([revolve([(0,1.4),(.75,1.4),(.75,10),(.4,11.6),(0,12)],segs=24) | rot(-90,0,0) | move(2.2*cos(pi/4+a*pi/2),0,2.2*sin(pi/4+a*pi/2)) for a in range(4)]), (.6,.63,.66))
+noz = T(union([cone(.8,.5,1.2,segs=20) | rot(-90,0,0) | move(2.2*cos(pi/4+a*pi/2),1,2.2*sin(pi/4+a*pi/2)) for a in range(4)]))
+gantry = K(union([tube([(5+x,1,z),(5+x,26,z)],r=.14) for x in (-1,1) for z in (-1,1)] + [box(2.5,.2,2.5,at=(5,3+i*3,0)) for i in range(8)] + [tube([(4,3+i*3,z),(6,6+i*3,z)],r=.07) for i in range(7) for z in (-1,1)] + [tube([(5+x,3+i*3,-1),(5+x,6+i*3,1)],r=.07) for i in range(7) for x in (-1,1)] + [box(2.4,.4,.8,at=(2.8,h,0)) for h in (10,16,21)]))
+lamp = E(union([box(.3,.5,.3,at=(5+x,26.4,z)) for x in (-1,1) for z in (-1,1)] + [box(.4,.3,.4,at=(8*cos(a*pi/4),1.35,8*sin(a*pi/4))) for a in range(8)]),(1,.75,.4))

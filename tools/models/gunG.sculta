@@ -1,0 +1,4 @@
+_g = pipe(.1,.065,1.7) | add(pipe(.14,.065,.3,at=(0,0,-.75))) | add(pipe(.13,.065,.14,at=(0,0,.1)))
+guns = K(union([_g | move(x,0,-1.1) for x in (-.15,.15)]))
+pod = P(box(.78,.4,1.2) | bevel(all,.08,2) | cut(box(.5,.2,.1),at=[(0,.2,-.35+i*.2) for i in range(4)]), ED)
+band = P(box(.8,.12,.2,at=(0,.0,.42)), RD)

@@ -1,0 +1,8 @@
+_s = pipe(6,4.9,5,segs=64)
+shell = P(_s | bevel(outer_rim,.4,2) | cut([box(1.4,1.2,3) | move(5.9*cos(a*pi/8),5.9*sin(a*pi/8),0) for a in range(16)]), (.3,.32,.37))
+guts = T(pipe(5.5,4.8,4.6,segs=48))
+_bl = loft([(.9,af(-.5,1,.2)),(4.75,af(-.35,.9,.08))])
+blade = K(union([_bl | rot(0,90,0) | rot(28,0,0) | rot(0,0,a*18) for a in range(20)]))
+hub = P(revolve([(0,-2.4),(.6,-2),(1.2,-1),(1.3,.8),(0,.8)],segs=36), RD)
+strut = P(union([box(10,.5,.5,at=(0,0,1.8),rot=(0,0,a*60)) for a in range(3)]), (.3,.32,.37))
+ringl = E(union([torus(5.45,.08,at=(0,0,-2.52),segs=64)]),(1,.45,.15))

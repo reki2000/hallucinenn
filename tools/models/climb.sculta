@@ -1,0 +1,8 @@
+HA = (.46,.47,.48)
+_b = loft([(-6,sq(1.3,1.1)),(-5,sq(2.1,1.7)),(5,sq(2.1,1.7)),(6,sq(1.5,1.2))])
+body = P(_b | cut([box(6,5,.08,at=(0,0,-4+i*1.6)) for i in range(6)] + [box(.5,1,1.1,at=(x*2.1,.4,-3.2+i*1.6)) for x in (-1,1) for i in range(5)]), HA)
+inner = T(loft([(-5,sq(1.8,1.4)),(5,sq(1.8,1.4))]))
+win = E(union([box(3.8,.7,.8,at=(0,.4,-3.2+i*1.6)) for i in range(5)]), (1,.82,.55))
+clamp_ = K(union([box(.7,1.6,1.4,at=(x*2.3,-.9,z)) for x in (-1,1) for z in (-4.4,4.4)]))
+stripe = P(union([box(4.24,.3,1.1,at=(0,1.45,z)) for z in (-4.4,4.4)]), (.62,.36,.12))
+lamp = E(union([box(.5,.3,.1,at=(x*.7,.3,-6.02)) for x in (-1,1)]), (1,.95,.8))

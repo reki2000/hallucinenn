@@ -1,0 +1,220 @@
+// Moving between title, stages and endings
+
+function startOpening() {
+  gm.state = 'opening';
+  gm.demo = false;
+  gm.si = -1;
+  gm.st = 0;
+  clearAll();
+  show();
+  document.body.dataset.s = 'cine';
+  playSong('title');
+  nextShot();
+}
+function nextShot() {
+  gm.si++;
+  gm.st = 0;
+  gm.cs = {};
+  FX.length = 0;
+  wrecks.length = scars.length = 0;
+  pits.forEach((p) => {
+    p.to = p.d = 0;
+    p.fol = 0;
+    p.h = 0;
+  });
+  parts.length = 0;
+  debris.length = 0;
+  const E = gm.state === 'end',
+    L = E ? ENDS : SHOTS;
+  if (gm.si >= L.length) return E ? creditScene() : toTitle(true);
+  setEnv(L[gm.si].env);
+  gm.scroll = 300 + gm.si * 517 + (!E && L[gm.si].env === 4 ? 1600 : 0);
+  cap(L[gm.si].c);
+  sfx('fly');
+}
+// the last picture stays up behind the score
+function creditScene() {
+  gm.si = ENDS.length;
+  cap('');
+  setEnv(4);
+  gm.scroll = 900;
+  gm.st = 0;
+  show('end');
+  $('ends').textContent = floor(gm.score).toLocaleString('en-US');
+}
+function clearAll() {
+  ens.length = ebs.length = pshots.length = homs.length = items.length = beams.length = parts.length = debris.length = 0;
+  gm.boss = null;
+  P.locks = [];
+  gm.fly = gm.roll = 0;
+  gm.bombT = 0;
+  post.shocks.length = 0;
+  view.th = 0;
+  FX.length = 0;
+  HO = 0;
+  BT = null;
+  wrecks.length = scars.length = 0;
+  ALT = 0;
+  gm.up = undefined;
+  gm.hold = gm.ec = 0;
+  pits.forEach((p) => {
+    p.to = p.d = 0;
+    p.fol = 0;
+    p.h = 0;
+  });
+}
+function toTitle(fl) {
+  gm.guard = performance.now() + 450;
+  gm.state = 'title';
+  gm.demo = false;
+  gm.idle = 0;
+  gm.st = 0;
+  gm.paused = false;
+  clearAll();
+  cap('');
+  setEnv(2);
+  gm.scroll = 2000;
+  show('title');
+  document.body.dataset.s = 'title';
+  if (fl) {
+    flash(1);
+    sfx('bomb');
+  }
+  playSong('title');
+  paintMenu();
+}
+function titleScene(t) {
+  drawShip(0, 0.2 + sin(t * 0.8) * 0.25, 0, 0, 0, -1, 0, 1, 0, sin(t * 0.55) * 0.22, 1.35, 1);
+  for (let i = 0; i < 4; i++) {
+    const a = t * 1.3 + (i * PI) / 2;
+    const x = cos(a) * 3.6,
+      y = 0.2 + sin(a) * 1.6,
+      z = 2 + sin(a) * 1.4;
+    drawE('option', x, y, z, t * 3, t * 4, 0, 0.9);
+    S1.add(SP.GLOW, x, y, z, 1.4, 1.4, 0.6, 0.15, 0.9);
+  }
+  trail(-3.3, 0.2, 0.4);
+  trail(3.3, 0.2, 0.4);
+  const a = 2.5 + sin(t * 0.13) * 0.55,
+    p = view.asp < 1;
+  setPose(sin(a) * (p ? 15 : 9.5), 2.3 + sin(t * 0.2), -cos(a) * (p ? 15 : 9.5), p ? 0 : 2.4, p ? -2.6 : 0.6, 0);
+}
+
+// ---------- stage flow ----------
+function startStage(i, full = true) {
+  clearAll();
+  gm.state = 'play';
+  gm.stage = i;
+  gm.phase = 'intro';
+  gm.pt = 0;
+  gm.vi = 0;
+  gm.slow = 1;
+  gm.slowT = 0;
+  gm.shake = 0;
+  setEnv(i);
+  gm.scroll = 500;
+  gm.spd = gm.spdT = STAGES[i].spd;
+  setView(STAGES[i].views[0][1], true);
+  updView(0);
+  resetPlayer(full);
+  P.inv = 4.5;
+  loadWaves(i);
+  gm.ei = 0;
+  gm.said = {};
+  trip.cap = -1;
+  ALT = STAGES[i].alt[0][1];
+  show();
+  document.body.dataset.s = gm.demo ? 'demo' : 'play';
+  cap('');
+  $('stg').innerHTML = '';
+  const s = STAGES[i];
+  $('cardn').textContent = 'STAGE ' + (i + 1);
+  $('cardj').textContent = s.jp;
+  $('carde').textContent = s.en;
+  $('card').className = 'on';
+  setTimeout(() => ($('card').className = ''), 3400);
+  $('stg').textContent = 'STAGE ' + (i + 1);
+  playSong('s' + i);
+  sfx('fly');
+  gm.next = 0;
+  flash(0.6, [0, 0, 0]);
+}
+function newGame(i) {
+  gm.score = 0;
+  gm.chain = 1;
+  gm.cont = 0;
+  gm.demo = false;
+  startStage(i, true);
+}
+function startDemo() {
+  gm.demo = true;
+  gm.score = 0;
+  gm.chain = 1;
+  const l = (gm.dl = ((gm.dl ?? -1) + 1) % 8);
+  startStage([0, 3, 1, 4, 2, 7, 5, 6][l], true);
+  P.pow = 4;
+  P.opt = 4;
+  gm.dt = 0;
+  const skip = [8, 20, 18, 8, 24, 22, 20, 22][l];
+  gm.phase = 'run';
+  gm.pt = skip;
+  while (gm.wi < gm.waves.length && gm.waves[gm.wi].t < skip) gm.wi++;
+  while (gm.ei < EVENTS[gm.stage].length && EVENTS[gm.stage][gm.ei][0] < skip) gm.ei++;
+  gm.vi = -1;
+  const v = STAGES[gm.stage].views;
+  for (let k = 0; k < v.length; k++) if (skip >= v[k][0]) gm.vi = k;
+  setView(v[gm.vi][1], true);
+}
+function startWarn() {
+  gm.phase = 'warn';
+  gm.pt = 0;
+  $('warn').className = 'on';
+  $('warnb').textContent = STAGES[gm.stage].boss;
+  playSong(null);
+  for (let i = 0; i < 4; i++) setTimeout(() => gm.state === 'play' && sfx('warn'), i * 800);
+  setTimeout(() => ($('warn').className = ''), 3300);
+  gm.spdT = STAGES[gm.stage].spd * 1.35;
+}
+function startClear() {
+  gm.phase = 'clear';
+  gm.pt = 0;
+  gm.spdT = STAGES[gm.stage].spd;
+  P.inv = 99;
+  const b = P.sh * 3000 + P.bomb * 2000 + max(0, 3 - gm.cont) * 5000;
+  gm.score += b;
+  $('cardn').textContent = 'STAGE ' + (gm.stage + 1);
+  $('cardj').textContent = 'Sector clear';
+  $('carde').textContent = 'Bonus ' + b.toLocaleString('en-US');
+  setTimeout(() => {
+    if (gm.phase === 'clear') $('card').className = 'on';
+  }, 900);
+  setTimeout(() => ($('card').className = ''), 4600);
+  saveHi();
+}
+function saveHi() {
+  if (gm.demo) return;
+  if (gm.score > gm.hi) {
+    gm.hi = gm.score;
+    store.set({ hi: gm.hi });
+  }
+}
+function gameOver() {
+  if (gm.demo) return toTitle();
+  saveHi();
+  gm.state = 'over';
+  playSong(null);
+  $('ovs').textContent = floor(gm.score).toLocaleString('en-US');
+  show('over');
+  document.body.dataset.s = 'menu';
+}
+function startEnd() {
+  gm.state = 'end';
+  clearAll();
+  saveHi();
+  show();
+  document.body.dataset.s = 'cine';
+  playSong('end');
+  gm.guard = performance.now() + 900;
+  gm.si = -1;
+  nextShot();
+}

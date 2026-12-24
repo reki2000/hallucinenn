@@ -1,0 +1,554 @@
+:root {
+  color-scheme: dark;
+  --te: #5fe6e8;
+  --or: #ff9a3d;
+  --ink: #eef7f8;
+  --dp: #04141b;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--dp);
+  color: var(--ink);
+  font:
+    500 16px/1.5 'Chakra Petch',
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+canvas,
+#surf {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#bossn {
+  white-space: nowrap;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: 10px 14px;
+  text-shadow: 0 1px 4px #000a;
+  opacity: 0;
+  transition: opacity 0.4s;
+  font-variant-numeric: tabular-nums;
+}
+[data-s='play'] #hud,
+[data-s='demo'] #hud {
+  opacity: 1;
+}
+#tl {
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  line-height: 1.15;
+}
+#sc {
+  font-size: 28px;
+  font-weight: 700;
+}
+#hi {
+  font-size: 14px;
+  opacity: 0.75;
+}
+#ch {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--or);
+  min-height: 30px;
+}
+#tr {
+  position: absolute;
+  right: 66px;
+  top: 12px;
+  text-align: right;
+  line-height: 1.25;
+  font-size: 15px;
+}
+#sh {
+  display: flex;
+  gap: 3px;
+  justify-content: flex-end;
+  margin: 3px 0;
+}
+#sh i {
+  width: 15px;
+  height: 9px;
+  background: #ffffff2b;
+  transform: skewX(-20deg);
+}
+#sh i.on {
+  background: var(--te);
+  box-shadow: 0 0 8px #2fd;
+}
+#sh.low i.on {
+  background: #ff4a4a;
+  box-shadow: 0 0 10px #f33;
+}
+#tr span {
+  margin-left: 9px;
+}
+#boss {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 84px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#boss div {
+  height: 5px;
+  background: #0008;
+  margin-top: 3px;
+}
+#bossb {
+  display: block;
+  height: 5px;
+  background: linear-gradient(90deg, #ff3d7f, var(--or));
+  width: 100%;
+}
+#toast,
+#radio {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.25s;
+  font-weight: 700;
+}
+#toast.on,
+#radio.on {
+  opacity: 1;
+}
+#toast {
+  top: 132px;
+  color: var(--or);
+  font-size: 18px;
+}
+#radio {
+  top: 160px;
+  font-size: 15px;
+  color: #c9f6f5;
+}
+#demo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  display: none;
+  animation: bl 1.6s infinite;
+}
+[data-s='demo'] #demo {
+  display: block;
+}
+@keyframes bl {
+  50% {
+    opacity: 0.25;
+  }
+}
+#bp {
+  position: fixed;
+  right: 10px;
+  top: 8px;
+  width: 46px;
+  height: 46px;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-s='play'] #bp {
+  opacity: 0.9;
+  pointer-events: auto;
+}
+#bp::before,
+#bp::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  width: 5px;
+  height: 18px;
+  background: var(--ink);
+}
+#bp::before {
+  left: 15px;
+}
+#bp::after {
+  left: 26px;
+}
+#pad {
+  display: none;
+}
+.touch[data-s='play'] #pad {
+  display: block;
+}
+#pad button {
+  position: fixed;
+  border: 1.5px solid #5fe6e8a0;
+  background: #04202a80;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.1;
+  touch-action: none;
+  white-space: nowrap;
+  padding: 0;
+}
+#b1 {
+  right: 14px;
+  bottom: 22px;
+  width: 92px;
+  height: 92px;
+  font-size: 17px !important;
+}
+#b1.hot {
+  background: #12b5b8c0;
+  border-color: #bff;
+}
+#b2 {
+  right: 112px;
+  bottom: 16px;
+  width: 62px;
+  height: 62px;
+  border-color: #ff9a3da0 !important;
+}
+#b3 {
+  left: 14px;
+  bottom: 22px;
+  width: 68px;
+  height: 68px;
+}
+#b4 {
+  left: 90px;
+  bottom: 16px;
+  width: 58px;
+  height: 58px;
+}
+#card,
+#warn {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 34%;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s;
+  text-shadow: 0 2px 18px #000c;
+}
+#card.on {
+  opacity: 1;
+}
+#cardn {
+  font-size: 20px;
+  color: var(--or);
+  font-weight: 700;
+}
+#cardj {
+  font:
+    700 clamp(36px, 10vw, 64px)/1.15 'Chakra Petch',
+    sans-serif;
+}
+#carde {
+  font-size: 21px;
+  color: #c9f6f5;
+}
+#warn {
+  top: 38%;
+  padding: 14px 0;
+  background: linear-gradient(#0000, #a00a2ab0 25%, #a00a2ab0 75%, #0000);
+}
+#warn.on {
+  opacity: 1;
+  animation: wa 0.8s 4;
+}
+#warn b {
+  display: block;
+  font:
+    800 clamp(48px, 15vw, 92px)/1 'Chakra Petch',
+    sans-serif;
+  color: #ffe9e2;
+}
+#warnb {
+  font-size: 20px;
+  font-weight: 700;
+}
+@keyframes wa {
+  50% {
+    opacity: 0.45;
+  }
+}
+#cap {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: 4.5%;
+  text-align: center;
+  font:
+    700 clamp(15px, 4vw, 22px)/1.5 'Chakra Petch',
+    sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  text-wrap: balance;
+}
+#cap.on {
+  animation: cp 5.5s both;
+}
+@keyframes cp {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cap.on {
+    opacity: 1;
+  }
+}
+@media (max-height: 480px) {
+  #boss {
+    top: 10px;
+    left: 210px;
+    right: 260px;
+  }
+  #toast {
+    top: 60px;
+  }
+  #radio {
+    top: 84px;
+  }
+}
+
+.menu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7vh 20px 3vh;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.logo {
+  display: block;
+  flex: none;
+  width: min(94vw, 620px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 3px 12px #021a);
+}
+.list {
+  margin-top: auto;
+  display: grid;
+  gap: 7px;
+  width: min(330px, 100%);
+}
+.list button,
+.go {
+  min-height: 46px;
+  padding: 6px 18px;
+  font-weight: 700;
+  font-size: 18px;
+  background: #04202ab8;
+  border-left: 4px solid var(--te);
+  text-align: left;
+  transform: skewX(-9deg);
+  transition: background 0.15s;
+}
+.list button:first-child {
+  background: var(--or);
+  color: #1c0d00;
+  border-color: #fff;
+}
+.list button:hover,
+.list button:focus-visible {
+  background: #0f8d99;
+  color: #fff;
+  outline: 2px solid #fff;
+}
+#thi {
+  margin-top: 10px;
+  font-size: 15px;
+}
+#sel,
+#pause,
+#over {
+  background: #03121acc;
+}
+h2 {
+  font:
+    700 30px/1.3 'Chakra Petch',
+    sans-serif;
+  margin: 0 0 14px;
+}
+#sgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  width: min(620px, 100%);
+  margin-bottom: 16px;
+}
+#sgrid button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 68px;
+  padding: 8px 12px;
+  background: #0a3340cc;
+  text-align: left;
+  border-bottom: 3px solid var(--te);
+}
+#sgrid button:hover,
+#sgrid button:focus-visible {
+  background: #0f8d99;
+  outline: 2px solid #fff;
+}
+#sgrid b {
+  font:
+    800 38px/1 'Chakra Petch',
+    sans-serif;
+  color: var(--or);
+}
+#sgrid span {
+  font-weight: 700;
+  line-height: 1.25;
+}
+#sgrid small {
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+  opacity: 0.8;
+}
+#pause,
+#over {
+  justify-content: center;
+}
+#pause .list,
+#over .list {
+  margin-top: 0;
+}
+.help {
+  margin: 18px 0 0;
+  font-size: 15px;
+  line-height: 1.7;
+  width: min(400px, 100%);
+}
+#boot {
+  cursor: pointer;
+}
+#boot .bt {
+  margin-top: auto;
+  text-align: center;
+  width: min(300px, 80%);
+  margin-bottom: 8vh;
+}
+#bootm {
+  font-size: 21px;
+  font-weight: 700;
+  text-shadow: 0 1px 8px #000;
+}
+#boot .bar {
+  height: 4px;
+  background: #fff3;
+  margin-top: 12px;
+}
+#bootb {
+  display: block;
+  height: 4px;
+  width: 4%;
+  background: var(--te);
+  transition: width 0.3s;
+}
+#boot.ready .bar {
+  visibility: hidden;
+}
+#boot.ready #bootm {
+  animation: bl 1.6s infinite;
+}
+#end {
+  text-align: center;
+  justify-content: center;
+  text-shadow: 0 1px 10px #000;
+}
+#end p {
+  text-wrap: balance;
+  font:
+    500 16px/2 'Chakra Petch',
+    sans-serif;
+  margin: 0 0 18px;
+}
+#ends,
+#ovs {
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--or);
+  line-height: 1.2;
+  margin-bottom: 18px;
+}
+@media (max-height: 480px) {
+  .menu {
+    padding: 10px 20px;
+  }
+  #title .logo {
+    width: calc(100% - 28px);
+    max-width: 440px;
+  }
+  #title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(330px, 42vw);
+    align-items: center;
+    justify-items: center;
+  }
+  #title .list {
+    margin: 0;
+    gap: 4px;
+  }
+  .list button {
+    min-height: 42px;
+    font-size: 16px;
+  }
+  #sgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+}

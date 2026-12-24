@@ -1,0 +1,11 @@
+_a = [box(13,44,13,at=(0,22,0)) | bevel(vertical,1.6,2), box(9,60,9,at=(0,30,0)) | bevel(vertical,1.2,2), box(17,14,17,at=(0,7,0)) | bevel(vertical,1.2,2)]
+_cut = [box(3,30,3,at=(x*6.5,26,z*6.5),rot=(0,45,0)) for x in (-1,1) for z in (-1,1)] + [box(20,2.6,5,at=(0,15.8,0)), box(5,2.6,20,at=(0,15.8,0)), box(3.4,8,20,at=(0,49,0)), box(20,8,3.4,at=(0,49,0))]
+tower = union(_a) | cut(_cut) | smooth(35) | mat("w_7",color=(.45,.52,.6))
+belts = P(union([box(13.5,.5,13.5,at=(0,20+i*4.8,0)) | bevel(vertical,1.7,2) for i in range(5)] + [box(17.5,.6,17.5,at=(0,3+i*5.4,0)) | bevel(vertical,1.3,2) for i in range(3)] + [box(9.5,.5,9.5,at=(0,46.5+i*4.4,0)) | bevel(vertical,1.3,2) for i in range(4)]) | cut(box(3,30,3),at=[(x*6.5,26,z*6.5) for x in (-1,1) for z in (-1,1)]), (.55,.57,.6))
+fins = P(union([box(.35,42,.9,at=(x,22,z*6.7)) for x in (-3.8,-1.9,1.9,3.8) for z in (-1,1)] + [box(.9,42,.35,at=(z*6.7,22,x)) for x in (-3.8,-1.9,1.9,3.8) for z in (-1,1)]), (.5,.53,.58))
+crown = P(union([box(7,3,7,at=(0,61.5,0)) | bevel(vertical,1), box(4,3,4,at=(0,64.4,0)) | bevel(vertical,.7)]) | cut([box(9,.5,9,at=(0,62,0))]), (.4,.42,.47))
+neon = E(union([box(6.6,.4,6.6,at=(0,62,0)),box(16.6,.3,4.6,at=(0,15,0)),box(4.6,.3,16.6,at=(0,15,0)),box(3.2,.2,8.7,at=(0,45.4,0)),box(8.7,.2,3.2,at=(0,45.4,0))]),(.35,.85,1))
+spire = K(union([cone(.5,.06,14,segs=12) | rot(-90,0,0) | move(0,72.8,0)] + [torus(1.2-i*.3,.08) | rot(90,0,0) | move(0,68+i*3,0) for i in range(3)]))
+beac = E(union([sphere(.3,at=(0,80,0)),sphere(.24,at=(0,73,0))]),(1,.2,.25))
+bridge = P(union([box(12,2,3,at=(12,24,0)) | bevel(all,.3), box(3,2,12,at=(0,33,12)) | bevel(all,.3)]) | cut([box(14,.7,4,at=(12,24.2,0)),box(4,.7,14,at=(0,33.2,12))]), (.5,.53,.58))
+bglow = E(union([box(11.6,.66,2.6,at=(12,24.2,0)),box(2.6,.66,11.6,at=(0,33.2,12))]),(1,.8,.5))

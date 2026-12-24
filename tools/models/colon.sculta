@@ -1,0 +1,9 @@
+SA = (.62,.57,.46)
+SB = (.50,.46,.37)
+def flute(r,n=16) = [(cos(2*pi*i/(n*4))*r*(1-.075*max(0,sin(pi*i/2-pi/4))), sin(2*pi*i/(n*4))*r*(1-.075*max(0,sin(pi*i/2-pi/4)))) for i in range(n*4)]
+_col = extrude2d(flute(.95),0,9.6) | rot(-90,0,0)
+shaft = S(union([_col | move(0,1.2,-7.5+i*5) for i in (0,1,2,3)]) | cut([box(3,.08,3,at=(0,3.5+j*2.4,-7.5+i*5)) for i in (0,1,2,3) for j in (0,1,2)]), SA)
+base = S(union([box(2.9,.6,2.9,at=(0,.3,-7.5+i*5)) for i in (0,1,2,3)] + [cyl(1.25,.6,segs=24,axis="y",at=(0,.9,-7.5+i*5)) for i in (0,1,2,3)]), SB)
+cap = S(union([cyl(1.3,.5,segs=24,axis="y",at=(0,11,-7.5+i*5)) for i in (0,1,2,3)] + [box(3,.6,3,at=(0,11.5,-7.5+i*5)) for i in (0,1,2,3)]), SB)
+beam = R(union([box(2.4,1.7,19,at=(0,12.7,0)) | bevel(all,.12), box(3.1,.5,20,at=(0,13.8,0)) | bevel(all,.12)]) | cut([box(4,3,.1,at=(0,13,-5+i*5)) for i in range(3)] + [box(3,4,3,at=(1.4,14.2,8.6),rot=(20,30,12))]), SA)
+gold = S(union([box(2.55,.34,18.4,at=(0,12.1,0))]), (.74,.52,.2)) | mat("g_17", color=(.74,.52,.2))

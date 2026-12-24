@@ -1,0 +1,20 @@
+def sg(v) = 1 if v >= 0 else -1
+def sq(w,h,y=0,x=0,n=28) = [(x + w*sqrt(abs(cos(2*pi*(i+.5)/n)))*sg(cos(2*pi*(i+.5)/n)), y + h*sqrt(abs(sin(2*pi*(i+.5)/n)))*sg(sin(2*pi*(i+.5)/n))) for i in range(n)]
+def el(w,h,y=0,x=0,n=28) = [(x + w*cos(2*pi*(i+.5)/n), y + h*sin(2*pi*(i+.5)/n)) for i in range(n)]
+def rr(i) = abs(sin(i*12.9898+4.1)*4375.5453) % 1
+def af(s,c,t,y=0,n=20) = [(-(s + c*(.5-.5*cos(2*pi*(i+.5)/n))), y + t*.62*sin(2*pi*(i+.5)/n)*sqrt(1.02-(.5-.5*cos(2*pi*(i+.5)/n)))*(1 if i < n/2 else .7)) for i in range(n)]
+def P(m,c,r=.4) = m | smooth(38) | mat("c_0", color=c)
+def T(m,c=(.36,.38,.43)) = m | smooth(38) | mat("t_9", color=c)
+def G(m) = m | smooth(38) | mat("g_8", color=(.1,.13,.16))
+def K(m) = m | smooth(38) | mat("k_17", color=(.55,.58,.62))
+def E(m,c=(1,.6,.36)) = m | mat("e_e9", color=c)
+def C(m,c=(.56,.56,.55)) = m | smooth(38) | mat("s_10", color=c)
+def S(m,c=(.70,.65,.55)) = m | smooth(38) | mat("s_3", color=c)
+def R(m,c=(.70,.65,.55)) = m | smooth(38) | mat("s_11", color=c)
+WH = (.72,.76,.79)
+TE = (.06,.52,.59)
+DP = (.05,.27,.42)
+OG = (.93,.48,.12)
+EN = (.34,.36,.42)
+ED = (.2,.215,.29)
+RD = (.49,.12,.17)
