@@ -29,7 +29,34 @@ function pause(v) {
   document.body.dataset.s = v ? 'menu' : 'play';
   if (v) $('p-res').focus({ preventScroll: true });
 }
+const tracks = [
+  ['title', 'Opening'],
+  ...STAGES.map((stage, i) => ['s' + i, stage.jp]),
+  ['boss', 'Boss battle'],
+  ['last', 'Singularity'],
+  ['end', 'Ending'],
+];
+let savedBgm;
+function listen(key, name) {
+  playSong(key);
+  $('now-playing').textContent = name + ' · ' + SONGS[key].bpm + ' BPM';
+  for (const button of $('tracks').children) button.setAttribute('aria-pressed', button.dataset.song === key);
+}
 const ACT = {
+  'm-music': () => {
+    savedBgm = AU.bgm;
+    AU.bgm = true;
+    show('music');
+    listen(...tracks[0]);
+    $('tracks').firstElementChild.focus();
+  },
+  'music-back': () => {
+    AU.bgm = savedBgm;
+    gm.idle = 0;
+    playSong('title');
+    show('title');
+    $('m-music').focus();
+  },
   'm-go': () => {
     gm.auto = false;
     newGame(0);
@@ -92,6 +119,17 @@ addEventListener(
   true,
 );
 function initUI() {
+  tracks.forEach(([key, name], i) => {
+    const button = document.createElement('button');
+    button.dataset.song = key;
+    button.textContent = String(i + 1).padStart(2, '0') + '  ' + name;
+    button.onclick = (event) => {
+      if (event.detail && downOn !== button) return;
+      wake();
+      listen(key, name);
+    };
+    $('tracks').append(button);
+  });
   $('sgrid').innerHTML = STAGES.map(
     (s, i) => `<button id="st${i}" data-i="${i}"><b>${i + 1}</b><span>${s.jp}<small>${s.en}</small></span></button>`,
   ).join('');
@@ -192,13 +230,15 @@ function initUI() {
     if (gm.state !== 'play' || gm.paused) {
       if (c === 'Escape' || c === 'KeyP') {
         if (gm.paused) pause(false);
+        else if (!$('music').hidden) ACT['music-back']();
         else if (!$('sel').hidden) show('title');
       }
       if (K[c]) {
         e.preventDefault();
         const vis = [...document.querySelectorAll('.menu:not([hidden]) button')];
         const i = vis.indexOf(document.activeElement);
-        const st = 'ud'.includes(K[c]) && !$('sel').hidden ? 2 : 1;
+        const grid = !$('sel').hidden ? $('sgrid') : !$('music').hidden ? $('tracks') : null;
+        const st = grid && 'ud'.includes(K[c]) ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1;
         const n = 'rd'.includes(K[c]) ? i + st : i - st;
         vis[(n + vis.length) % vis.length]?.focus();
         sfx('ui');
@@ -298,6 +338,16 @@ function pad() {
     once(2, ACT.b3);
     once(3, ACT.b4);
     once(1, useBomb);
+  }
+  if (!$('music').hidden) {
+    const buttons = [...$('tracks').children];
+    const move = (step) => buttons[(buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length].focus();
+    once(12, () => move(-1));
+    once(13, () => move(1));
+    once(0, () => document.activeElement.closest('#music button')?.click());
+    once(1, ACT['music-back']);
+    once(9, ACT['music-back']);
+    return;
   }
   once(9, () => (gm.state === 'play' ? pause(!gm.paused) : gm.state === 'title' ? ACT['m-go']() : advance()));
 }

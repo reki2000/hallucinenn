@@ -12,7 +12,7 @@ const SHOTS = [
   {
     d: 8.2,
     env: 4,
-    c: '2471. The machine swarm Nemea has sealed off Earth.',
+    c: '2471. An AI hallucination gave birth to Singularity.',
     spd: 10,
     f(t, k, dt) {
       const A = (i) => [-3 - i * 7, -8 - i * 2.2 + sin(t + i) * 0.3, -30 - i * 19 - t * 1.6],
@@ -84,7 +84,7 @@ const SHOTS = [
   {
     d: 5.5,
     env: 7,
-    c: 'Its source: an Ark from beyond the stars.',
+    c: 'Now its fleet is invading Earth.',
     spd: 9,
     f(t, k) {
       drawP('b8', 30, -10, 8, PI, 0, 0, 2.2);
@@ -104,7 +104,7 @@ const SHOTS = [
   {
     d: 4.8,
     env: 6,
-    c: 'Lone interceptor Hallucinenn, launch.',
+    c: 'Interceptor Hallucinenn, launch.',
     spd: 60,
     shake: 0.12,
     f(t, k) {
@@ -138,7 +138,7 @@ const SHOTS = [
   {
     d: 6,
     env: 2,
-    c: 'One pair of wings crosses the ridge at dawn.',
+    c: 'Beyond the Moon lies the Ark.',
     spd: 34,
     f(t, k) {
       drawShip(0, 1, 0, 0, 0, -1, 0, 1, 0, sin(t * 0.9) * 0.25, 1.1, 1);
@@ -154,7 +154,7 @@ const SHOTS = [
   {
     d: 6,
     env: 0,
-    c: 'Break the blockade.',
+    c: 'Break through the blockade.',
     spd: 44,
     shake: 0.05,
     f(t, k, dt) {
@@ -196,7 +196,7 @@ const SHOTS = [
   {
     d: 5.4,
     env: 3,
-    c: 'What slept below begins to wake.',
+    c: 'Destroy Singularity at the heart of the Ark.',
     spd: 9,
     shake: 0.06,
     f(t, k) {
@@ -271,7 +271,7 @@ const ENDS = [
   {
     d: 7,
     env: 7,
-    c: 'The Ark folds in on itself.',
+    c: 'Singularity falls. The Ark folds in on itself.',
     spd: 46,
     shake: 0.16,
     f(t, k, dt) {

@@ -552,3 +552,31 @@ h2 {
     width: 100%;
   }
 }
+
+#music {
+  background: #001421b8;
+}
+#now-playing {
+  color: var(--te);
+  font-size: 18px;
+  margin: 0 0 18px;
+}
+#tracks {
+  margin: 0;
+  width: min(600px, 100%);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#tracks button {
+  font-size: clamp(13px, 3vw, 17px);
+  padding: 6px 10px;
+}
+#tracks [aria-pressed="true"] {
+  background: var(--te);
+  color: #021823;
+}
+@media (max-width: 430px) {
+  #tracks button {
+    padding: 5px;
+    text-transform: none;
+  }
+}

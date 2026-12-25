@@ -2,6 +2,13 @@
 
 *Generated with confidence.*
 
+In 2471, an AI reported a fleet closing in on Earth. The first report was a hallucination.
+By the time the telescopes turned, the ships were there.
+
+**Singularity**, born of that hallucination, now commands the invasion of Earth.
+Fly the lone interceptor Hallucinenn through the blockade, past the Moon and into the Ark.
+Destroy Singularity before the fleet reaches the surface.
+
 A 3D shoot-'em-up for the browser, in the spirit of RayStorm, Ikaruga, Gradius V and Silpheed. Eight stages, eight
 bosses, and a play field that rolls between overhead, chase and side views while you fly. Everything you see and hear is
 made by code: procedural materials, models described in text, synthesised music.
@@ -26,6 +33,17 @@ made by code: procedural materials, models described in text, synthesised music.
 | 6 | Mare Silentii | The whole moon ahead, then a descent to its foundry | SELENE, Moon Walker |
 | 7 | Iron Artery | A sixty-degree turn, through the gate and the lock, into the enemy spaceport | CORE ENGINE, Iron Heart |
 | 8 | The Last Ark | Through the first of its rings, into the world inside | SINGULARITY, The Eye |
+
+## Soundtrack
+
+Choose **Music Mode** on the title screen to play all 12 tracks. Select a track with a tap or
+the arrow keys and Enter. Back or Escape restores your music setting.
+
+The city opens with syncopated electric piano and slap bass. Over the islands, a flute picks out
+the outline of the drowned temple. The mountain riff cuts a beat short every other bar,
+then gives way to toms and voices among the ruins. A climbing guitar line follows the tether
+into orbit. On the Moon, a bell answers across long gaps. The spaceport machinery ticks in 7/8.
+Inside the Ark, the opening signal returns in the choir, then breaks into a guitar duel with Singularity.
 
 ## Controls
 
