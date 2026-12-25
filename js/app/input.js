@@ -32,10 +32,11 @@ function pause(v) {
 }
 const tracks = [
   ['title', 'Opening'],
-  ...STAGES.map((stage, i) => ['s' + i, stage.jp]),
+  ...STAGES.map((stage, i) => ['s' + i, i === 1 ? stage.jp + ' · Bass' : stage.jp]),
   ['boss', 'Boss battle'],
   ['last', 'Singularity'],
   ['end', 'Ending'],
+  ['emerald-flute', 'Emerald Drift · Flute'],
 ];
 let savedBgm;
 function listen(key, name) {

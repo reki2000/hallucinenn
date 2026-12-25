@@ -570,6 +570,9 @@ h2 {
   font-size: clamp(13px, 3vw, 17px);
   padding: 6px 10px;
 }
+#tracks [data-song="emerald-flute"] {
+  grid-column: 1 / -1;
+}
 #tracks [aria-pressed="true"] {
   background: var(--te);
   color: #021823;

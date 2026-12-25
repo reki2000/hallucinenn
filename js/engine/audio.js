@@ -45,6 +45,12 @@ function initAudio() {
   playSong(AU.want);
   for (const key in effects) effectBuffer(key);
 }
+// One-shot intro lengths in frames at the 48 kHz mastering rate.
+// Stages 3, 4 and 7 have eight bars. The other stages have four.
+const introFrames = {
+  s0: 365714, s1: 410880, s2: 590769, s3: 677647,
+  s4: 333913, s5: 590769, s6: 544865, s7: 390508,
+};
 function playSong(key) {
   AU.want = key;
   const c = AU.ctx;
@@ -67,8 +73,8 @@ function playSong(key) {
     if (request !== AU.request) return;
     const source = c.createBufferSource(), gain = c.createGain();
     source.buffer = buffer;
-    // The last second crossfades into the first second of the recording.
-    source.loopStart = 1;
+    // The tail already includes the first second of the main section.
+    source.loopStart = (introFrames[target] || 0) / 48000 + 1;
     source.loop = true;
     gain.gain.setValueAtTime(0, c.currentTime);
     gain.gain.linearRampToValueAtTime(0.68, c.currentTime + 0.07);
