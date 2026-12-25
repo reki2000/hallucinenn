@@ -30,13 +30,13 @@ function initPost() {
     `uniform sampler2D t;uniform vec2 tf,px;uniform float k;float Z(vec2 p){return texture2D(t,p).a;}
    vec3 P(vec2 p){float z=Z(p);return vec3((p*2.-1.)*tf*z,z);}
    void main(){float z=Z(u);if(z>150.){gl_FragColor=vec4(1.);return;}vec3 p=P(u);vec3 a=P(u+vec2(px.x,0.))-p,a2=p-P(u-vec2(px.x,0.)),b=P(u+vec2(0.,px.y))-p,b2=p-P(u-vec2(0.,px.y));a=abs(a.z)<abs(a2.z)?a:a2;b=abs(b.z)<abs(b2.z)?b:b2;vec3 n=normalize(cross(a,b));if(n.z>0.)n=-n;
-    float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.;for(int i=0;i<12;i++){float f=(float(i)+.5)/12.;float an=r+float(i)*2.4;float R=mix(.25,2.6,f);vec2 q=u+vec2(cos(an),sin(an))*R/(z*tf*2.);vec3 v=P(q)-p;float d=dot(v,v);o+=max(0.,dot(v,n)/sqrt(d+1e-4)-.12)*(1.-smoothstep(4.,12.,d));}
-    gl_FragColor=vec4(clamp(1.-o/12.*2.1*k,0.,1.));}`,
+    float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.;for(int i=0;i<8;i++){float f=(float(i)+.5)/8.;float an=r+float(i)*2.4;float R=mix(.25,2.6,f);vec2 q=u+vec2(cos(an),sin(an))*R/(z*tf*2.);vec3 v=P(q)-p;float d=dot(v,v);o+=max(0.,dot(v,n)/sqrt(d+1e-4)-.12)*(1.-smoothstep(4.,12.,d));}
+    gl_FragColor=vec4(clamp(1.-o/8.*2.1*k,0.,1.));}`,
     { t: { value: null }, tf: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, k: { value: 1 } },
   );
   post.dof = mk(
     `uniform sampler2D t;uniform vec2 asp;uniform vec3 foc;float C(float z){return z>400.?.1:clamp((z-foc.x)/foc.y,0.,1.)+clamp((foc.z-z)/foc.z,0.,.8);}
-   void main(){vec4 c=texture2D(t,u);float k=C(c.a);vec3 s=min(c.rgb,vec3(6.));float w=1.;float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;for(int i=0;i<18;i++){float f=sqrt((float(i)+.5)/18.);float a=float(i)*2.39996+r*.25;vec4 q=texture2D(t,u+vec2(cos(a),sin(a))*f*asp*max(k,.12));float g=C(q.a);g=q.a<c.a-4.?g:1.;s+=min(q.rgb,vec3(6.))*g;w+=g;}gl_FragColor=vec4(s/w,k);}`,
+   void main(){vec4 c=texture2D(t,u);float k=C(c.a);vec3 s=min(c.rgb,vec3(6.));float w=1.;float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;for(int i=0;i<12;i++){float f=sqrt((float(i)+.5)/12.);float a=float(i)*2.39996+r*.25;vec4 q=texture2D(t,u+vec2(cos(a),sin(a))*f*asp*max(k,.12));float g=C(q.a);g=q.a<c.a-4.?g:1.;s+=min(q.rgb,vec3(6.))*g;w+=g;}gl_FragColor=vec4(s/w,k);}`,
     { t: { value: null }, asp: { value: new THREE.Vector2() }, foc: { value: V3(50, 70, 0) } },
   );
   post.out = mk(
@@ -85,6 +85,7 @@ function resizePost(w, h, ms) {
   post.rt = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: ms });
   post.mips = [];
   post.fine = !!hdr;
+  post.float = !!gl.getExtension('EXT_color_buffer_float');
   const hw = max(2, w >> 1),
     hh = max(2, h >> 1);
   post.aoT = new THREE.WebGLRenderTarget(hw, hh, { depthBuffer: false });

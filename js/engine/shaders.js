@@ -13,6 +13,9 @@ const U = {
   uFogD: { value: 0.01 },
   uFogS: { value: 26 },
   uPass: { value: 0 },
+  uLo: { value: 0 },
+  tH: { value: null },
+  uRow: { value: 0 },
   uShOn: { value: 0 },
   uShM: { value: new THREE.Matrix4() },
   uSh: { value: null },
@@ -41,11 +44,12 @@ const U = {
   uLC: { value: [0, 1, 2, 3].map(() => V3()) },
 };
 const GLSL_COMMON = `
-uniform float uPass;
+uniform float uPass,uLo;
 uniform float uAsc,uOut,uYaw,uGate,uGrow,uCurve;uniform float uTime,uScroll,uFogD,uFogS,uHz;uniform vec3 uSun,uSunC,uAmbT,uAmbB,uFog,uGlow,uTop,uLow;uniform vec4 uL[4];uniform vec3 uLC[4];
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+float fbm4(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+float fbm(vec2 p){return uLo>.5?.67*ns(p)+.2675*ns(mat2(1.6,1.2,-1.2,1.6)*p):fbm4(p);}
 vec3 fogc(vec3 rd){float g=pow(max(dot(rd,uSun),0.),6.);return uFog+uGlow*g*.8;}
 vec3 fogit(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);float f=1.-exp(-pow(max(l-uFogS,0.)*uFogD,1.35));float hz=uHz*(1.-exp(-max(l-uFogS*.72,0.)*.022))*smoothstep(8.,-20.,w.y);f=1.-(1.-f)*(1.-hz);return mix(c,fogc(d/l),f);}
 // a round window in space (centre, radius): what lies beyond is only there for a line of sight that passes through it.
@@ -58,6 +62,8 @@ vec3 dyn(vec3 w,vec3 n){vec3 s=vec3(0);for(int i=0;i<4;i++){vec3 d=uL[i].xyz-w;f
 // ground height, shared by the terrain mesh and by everything that stands on it
 const GLSL_HEIGHT = `
 uniform vec4 uPit[2];uniform float uBase,uAmp;
+// silo pits open and close, so they stay out of the height map
+float pit(vec2 p){float s=0.;for(int i=0;i<2;i++)s+=uPit[i].w*(1.-smoothstep(.45,1.,length(p-uPit[i].xy)/uPit[i].z));return s;}
 float prof(float z){return uAmp*(sin(z*.0185+1.)+.6*sin(z*.0091+2.3));}
 float canal(float d){float c=mod(d,960.);return smoothstep(800.,808.,c)*(1.-smoothstep(952.,960.,c));}
 float ridge(vec2 p){float a=.55,s=0.;for(int i=0;i<4;i++){float n=1.-abs(2.*ns(p)-1.);s+=a*n*n;p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.45;}return s;}
@@ -77,13 +83,13 @@ float H(vec2 p){float sx=walls(p.x,-p.y);
 #if TYPE==0
  return -18.-canal(-p.y)*smoothstep(9.6,8.6,abs(p.x))*1.4;
 #elif TYPE==1
- float n=fbm(p*.021+3.);float h=-21.+(n-.37)*46.+land(-p.y);h+=smoothstep(26.,90.,sx)*26.*fbm(p*.04);h-=smoothstep(4.,40.,p.x)*5.;h=min(h,mix(-9.,30.,smoothstep(24.,60.,sx)));h-=13.*(1.-smoothstep(7.,13.,abs(p.x)))+13.*(1.-smoothstep(6.,13.,abs(p.x+27.+5.*sin(p.y*.011))));for(int i=0;i<2;i++)h-=uPit[i].w*(1.-smoothstep(.45,1.,length(p-uPit[i].xy)/uPit[i].z));return h;
+ float n=fbm4(p*.021+3.);float h=-21.+(n-.37)*46.+land(-p.y);h+=smoothstep(26.,90.,sx)*26.*fbm4(p*.04);h-=smoothstep(4.,40.,p.x)*5.;h=min(h,mix(-9.,30.,smoothstep(24.,60.,sx)));h-=13.*(1.-smoothstep(7.,13.,abs(p.x)))+13.*(1.-smoothstep(6.,13.,abs(p.x+27.+5.*sin(p.y*.011))));return h;
 #elif TYPE==2
  float r=ridge(p*.018);float l=smoothstep(12.,75.,sx);float h=-29.+r*mix(20.,66.,l)-smoothstep(0.,30.,p.x)*(1.-smoothstep(34.,60.,p.x))*5.;return min(h,-14.5+80.*smoothstep(3.5,26.,abs(p.x+31.)));
 #elif TYPE==3
- float w=smoothstep(30.,62.,sx);float d=fbm(p*.05)*2.5;float st=floor(ridge(p*.02+9.)*7.)/7.;return -18.6+d*(1.-smoothstep(16.,9.,abs(p.x)))+w*st*42.;
+ float w=smoothstep(30.,62.,sx);float d=fbm4(p*.05)*2.5;float st=floor(ridge(p*.02+9.)*7.)/7.;return -18.6+d*(1.-smoothstep(16.,9.,abs(p.x)))+w*st*42.;
 #elif TYPE==5
- return -19.+crater(p,46.,.55)+crater(p+17.,17.,.5)+fbm(p*.08)*1.6+smoothstep(50.,120.,sx)*34.*ridge(p*.014);
+ return -19.+crater(p,46.,.55)+crater(p+17.,17.,.5)+fbm4(p*.08)*1.6+smoothstep(50.,120.,sx)*34.*ridge(p*.014);
 #elif TYPE==6
  float t=smoothstep(8.,11.,abs(p.x));return -27.+t*(8.+floor(h21(floor(p/8.))*4.)*1.1)+smoothstep(38.,42.,-p.x)*10.;
 #elif TYPE==7
@@ -96,8 +102,9 @@ float H(vec2 p){float sx=walls(p.x,-p.y);
 const GLSL_PBR = `
 precision highp sampler2DArray;precision highp samplerCube;precision highp sampler2D;
 uniform sampler2DArray tA,tN;uniform samplerCube uEnv;uniform sampler2D uSh;uniform mat4 uShM;uniform float uShOn,uCity;
-float shadowAt(vec3 w,vec3 n){if(uShOn<.5)return 1.;vec3 s=(uShM*vec4(w+n*.22,1.)).xyz;vec2 e=min(s.xy,1.-s.xy);float ed=min(e.x,e.y);if(ed<0.||s.z>1.)return 1.;float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;float o=0.;float z=s.z-.0011;
- for(int i=0;i<6;i++){float a=r+float(i)*2.4;float d=sqrt((float(i)+.5)/6.)*.00115;o+=step(z,texture(uSh,s.xy+vec2(cos(a),sin(a))*d).r);}return mix(1.,o/6.,smoothstep(0.,.05,ed));}
+float shadowAt(vec3 w,vec3 n){if(uShOn<.5)return .8;vec3 s=(uShM*vec4(w+n*.22,1.)).xyz;vec2 e=min(s.xy,1.-s.xy);float ed=min(e.x,e.y);if(ed<0.||s.z>1.)return 1.;float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;float o=0.;float z=s.z-.0011;
+ if(uLo>.5){for(int i=0;i<2;i++){float a=r+float(i)*3.1416;o+=step(z,texture(uSh,s.xy+vec2(cos(a),sin(a))*.0008).r);}return mix(1.,o*.5,smoothstep(0.,.05,ed));}
+ for(int i=0;i<4;i++){float a=r+float(i)*2.4;float d=sqrt((float(i)+.5)/4.)*.00115;o+=step(z,texture(uSh,s.xy+vec2(cos(a),sin(a))*d).r);}return mix(1.,o/4.,smoothstep(0.,.05,ed));}
 vec3 lit(vec3 w,vec3 N,vec3 V,vec3 c,float rough,float metal,float ao){
  vec3 nx=dFdx(N),ny=dFdy(N);rough=sqrt(min(1.,rough*rough+min(.32,.55*(dot(nx,nx)+dot(ny,ny)))));float nv=max(dot(N,V),.02),nl=max(dot(N,uSun),0.);vec3 h=normalize(uSun+V);float nh=max(dot(N,h),0.),vh=max(dot(V,h),0.);
  float a=max(rough*rough,.012),a2=a*a;float d=nh*nh*(a2-1.)+1.;float D=a2/(d*d);float k=(rough+1.)*(rough+1.)*.125;float G=.25/((nl*(1.-k)+k)*(nv*(1.-k)+k));
@@ -127,8 +134,8 @@ void facade(float curtain,vec2 uv,vec3 N,vec3 V,out vec3 em,out vec3 Ng){
  vec2 w1=smoothstep(lo-fw,lo+fw,f)*(1.-smoothstep(hi-fw,hi+fw,f));float win=w1.x*w1.y;
  // mullions split wide panes
  float mu=smoothstep(.018+fw.x,.018-fw.x*.2,abs(f.x-.5))*(1.-far);if(curtain<.5)win*=1.-mu;
- vec3 up=vec3(0,1,0),tg=normalize(cross(up,N));vec3 rd=vec3(-dot(V,tg),-dot(V,up),-max(dot(V,N),.08));vec2 q=clamp((f-lo)/(hi-lo),0.,1.);float on;vec3 rm=room(q,id+floor(sd*400.),normalize(rd*vec3(1.,1.,.8)),sd,on);
- vec3 avg=mix(vec3(1.,.70,.38),vec3(.7,.85,1.),step(.62,h21(vec2(id.y,sd*31.))))*.30;rm=mix(rm,avg,far);on=mix(on,.42,far);
+ vec3 up=vec3(0,1,0),tg=normalize(cross(up,N));vec3 rd=vec3(-dot(V,tg),-dot(V,up),-max(dot(V,N),.08));vec2 q=clamp((f-lo)/(hi-lo),0.,1.);float on=0.;vec3 rm=vec3(0);if(uLo>.5)on=step(mix(.62,.3,step(.8,h21(vec2(id.y,sd*31.)))),h21(id+floor(sd*400.)+sd*57.));else if(far<1.)rm=room(q,id+floor(sd*400.),normalize(rd*vec3(1.,1.,.8)),sd,on);
+ vec3 avg=mix(vec3(1.,.70,.38),vec3(.7,.85,1.),step(.62,h21(vec2(id.y,sd*31.))))*.30;rm=mix(rm,avg,max(far,uLo));on=mix(on,.42,far);
  tex(2.,uv*.16+sd*7.);vec3 wall=c*vT.rgb*vC.rgb*1.6;if(curtain>.5){wall=vC.rgb*vT.rgb*.35;ro=.38;me=.8;}
  // recess: the reveal shades the pane from above and at the side
  float rv=smoothstep(.0,.16,1.-q.y)*smoothstep(0.,.09,q.x);float sill=smoothstep(lo.y,lo.y-.03,f.y)*smoothstep(lo.y-.10,lo.y-.06,f.y)*step(lo.x-.03,f.x)*step(f.x,hi.x+.03)*(1.-far);if(curtain<.5){wall*=1.+sill*.6;nr.y+=sill*.5;wall*=1.-.30*smoothstep(lo.y-.06,lo.y-.5,f.y)*0.-.25*ps2(vec2(uv.x*3.,sd));}
@@ -195,7 +202,15 @@ void main(){
  vSeed=iS.x;vDm=iS.y;
 #ifdef GROUND
  vT.a=0.;
- if(iC.a>.5){float h=H(vec2(o.x,o.z-uScroll));m[3].y+=h;if(iC.a>1.5&&(h<-16.6||h>-1.))p*=0.;}
+ if(iC.a>.7){float h=H(vec2(o.x,o.z-uScroll));
+#if TYPE==1
+  h-=pit(vec2(o.x,o.z-uScroll));
+#endif
+  m[3].y+=h;if(iC.a>1.5&&(h<-16.6||h>-1.))p*=0.;}
+#if TYPE==1
+ // height already in the matrix (see askHeights)
+ else if(iC.a>.52){float d=pit(vec2(o.x,o.z-uScroll));m[3].y-=d;if(iC.a>.58&&d>.5)p*=0.;}
+#endif
 #endif
  vec4 w=m*vec4(p,1.);
 #ifdef GROUND

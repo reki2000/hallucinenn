@@ -194,6 +194,8 @@ let lastT = 0,
 function frame(now) {
   requestAnimationFrame(frame);
   if (gm.manual) return;
+  // on fast displays draw every second or third refresh: 60 to 80 frames a second are enough
+  if (now - lastT < 9.5) return;
   let dt = min(0.05, (now - lastT) / 1000);
   const raw = now - lastT;
   lastT = now;
@@ -226,7 +228,9 @@ function frame(now) {
 function resize() {
   const w = innerWidth,
     h = innerHeight,
-    r = min(devicePixelRatio || 1, TOUCH ? 1.6 : 1.75) * post.scale;
+    d = devicePixelRatio || 1,
+    // the best step stays legible on screens with large pixels
+    r = max(min(d, TOUCH ? 1.6 : 1.75) * post.scale, quality.lv ? 0 : min(d, 0.75));
   renderer.setPixelRatio(1);
   renderer.setSize(max(2, (w * r) | 0), max(2, (h * r) | 0), false);
   camera.aspect = w / h;
@@ -245,7 +249,8 @@ async function boot() {
   gm.diff = s.diff ?? 1;
   AU.bgm = s.bgm ?? true;
   AU.sfx = s.sfx ?? true;
-  post.ms = quality.steps[0].ms;
+  // start one step above where this device ended up last time
+  useStep(clamp((s.lv || 0) - 1, 0, quality.steps.length - 1));
   const bar = (v) => ($('bootb').style.width = v + '%'),
     yieldF = () => new Promise((r) => setTimeout(r, 16));
   initUI();
@@ -282,6 +287,8 @@ async function boot() {
       new THREE.Mesh(e.ter.geometry, e.ter.material),
       new THREE.Mesh(e.sky.geometry, e.sky.material),
       new THREE.InstancedMesh(models.d_rock, e.dm, 1),
+      new THREE.Mesh(post.mesh.geometry, e.hm),
+      new THREE.Mesh(post.mesh.geometry, e.stand),
     );
     renderer.setRenderTarget(post.rt);
     const p = renderer.compileAsync ? renderer.compileAsync(sc, camera) : renderer.compile(sc, camera);

@@ -34,7 +34,10 @@ Craft are always drawn with their belly towards the ground. In the side view you
   teleport build-up.
 - **Shadows** come from one orthographic pass over the same batches (`uPass` = 1). Anything that discards by distance to
   the camera must skip that pass, or the object loses its shadow as well.
-- **Quality** steps down through `quality.steps` when the average frame is over 19.5 ms.
+- **Quality** steps down through `quality.steps` when the median frame is over 19.5 ms, skipping steps that would not be
+  enough. `uLo` switches the shaders to cheaper surfaces. The step reached is stored; the next visit starts one above it.
+- **Ground height** is worked out once per point. `updHeightMap` keeps the rows of the ground mesh in a texture and adds
+  only those that scroll into view; `askHeights` reads back the height under each piece of scenery for a new chunk.
 
 ## Stages
 

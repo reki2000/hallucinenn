@@ -7,12 +7,29 @@ vec4 moon(vec3 d,vec3 c,float rad){float ca=dot(d,c),sr=sin(rad);if(ca<0.)return
 // where the moon stands during the approach: ahead, then underneath, its horizon rising to meet the real one
 vec4 moonNow(vec3 d,float base){float u=uAsc;return moon(d,normalize(mix(vec3(-.02,-.52,-.86),vec3(0.,-1.,-.12),smoothstep(.35,1.,u))),mix(.10,1.36,pow(u,2.3))+.15*(1.-smoothstep(4.,70.,base))*smoothstep(.9,1.,u));}
 `;
-const VS_TER = `varying vec3 vW,vN;varying float vH;${GLSL_COMMON}${GLSL_HEIGHT}
-void main(){vec3 p=position;float cell=1.5;p.z+=mod(uScroll,cell);vec2 q=vec2(p.x,p.z-uScroll);float h=H(q);vH=h;float pf=prof(q.y);
+// height and slope of the ground at one point
+const GLSL_HMAP = `vec4 hmap(vec2 q){return vec4(H(q),H(q-vec2(1,0))-H(q+vec2(1,0)),H(q-vec2(0,1))-H(q+vec2(0,1)),1.);}`;
+// fills rows of the height map, one texel per vertex of the ground mesh; uRow is the lattice row of texel row 0
+const FS_HMAP = `precision highp float;varying vec2 u;uniform float uFirst;${GLSL_COMMON}${GLSL_HEIGHT}${GLSL_HMAP}
+void main(){float t=floor(gl_FragCoord.x)/66.-1.;gl_FragColor=hmap(vec2(-8.+t*62.+sign(t)*pow(max(0.,abs(t)-.62),1.6)*560.,-340.+1.5*(floor(gl_FragCoord.y)+uFirst)));}`;
+// the same for a list of points
+const FS_STAND = `precision highp float;varying vec2 u;uniform vec2 uAt[N];${GLSL_COMMON}${GLSL_HEIGHT}
+void main(){gl_FragColor=vec4(H(uAt[int(gl_FragCoord.x)]),0.,0.,1.);}`;
+const VS_TER = `varying vec3 vW,vN;varying float vH;uniform highp sampler2D tH;uniform float uRow;${GLSL_COMMON}${GLSL_HEIGHT}${GLSL_HMAP}
+void main(){vec3 p=position;p.z+=mod(uScroll,1.5);vec2 q=vec2(p.x,p.z-uScroll);
+#ifdef BAKED
+ vec4 hm=texelFetch(tH,ivec2(gl_VertexID%133,int(mod(float(gl_VertexID/133)-uRow,256.))),0);
+#else
+ vec4 hm=hmap(q);
+#endif
+#if TYPE==1
+ hm.x-=pit(q);hm.yz-=vec2(pit(q-vec2(1,0))-pit(q+vec2(1,0)),pit(q-vec2(0,1))-pit(q+vec2(0,1)));
+#endif
+ float h=hm.x;vH=h;float pf=prof(q.y);
 #if TYPE==1
  float sea=-18.+.25*sin(q.x*.35+uTime*1.3)+.2*sin(q.y*.5-uTime);h=max(h,sea);
 #endif
- float e=1.;vec3 n=normalize(vec3(H(q-vec2(e,0))-H(q+vec2(e,0)),2.*e,H(q-vec2(0,e))-H(q+vec2(0,e))+prof(q.y-e)-prof(q.y+e)));vN=n;p.y=h+pf-uBase-uCurve*dot(p.xz,p.xz);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
+ vec3 n=normalize(vec3(hm.y,2.,hm.z+prof(q.y-1.)-prof(q.y+1.)));vN=n;p.y=h+pf-uBase-uCurve*dot(p.xz,p.xz);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
 const FS_TER = `precision highp float;varying vec3 vW,vN;varying float vH;${GLSL_COMMON}${GLSL_PBR}
 float line(float x,float w){float f=fwidth(x);return smoothstep(w+f,w,abs(x));}
 uniform vec4 uScar[8];uniform float uBase;uniform sampler2D uMoon;
@@ -20,7 +37,14 @@ ${GLSL_MOON}
 float canal(float d){float c=mod(d,960.);return smoothstep(800.,808.,c)*(1.-smoothstep(952.,960.,c));}
 struct Sf{vec3 c;float ao,ro,me;vec3 n;};
 Sf plan(float l,vec2 q,float k){vec4 a=texture(tA,vec3(q,l)),n=texture(tN,vec3(q,l));vec2 e=n.xy*2.-1.;return Sf(a.rgb*a.rgb,a.a,n.z,n.w,vec3(e.x,0.,e.y)*k);}
-Sf trip(float l,vec3 p,vec3 N,float k){vec3 b=pow(abs(N),vec3(5.));b/=b.x+b.y+b.z;vec4 a=texture(tA,vec3(p.xz,l))*b.y+texture(tA,vec3(p.zy,l))*b.x+texture(tA,vec3(p.xy,l))*b.z;vec4 n=texture(tN,vec3(p.xz,l));vec2 e=(n.xy*2.-1.)*b.y;vec4 nx=texture(tN,vec3(p.zy,l)),nz=texture(tN,vec3(p.xy,l));vec2 ex=(nx.xy*2.-1.)*b.x,ez=(nz.xy*2.-1.)*b.z;return Sf(a.rgb*a.rgb,a.a,dot(vec3(nx.z,n.z,nz.z),b),0.,(vec3(e.x,0.,e.y)+vec3(0.,ex.y,ex.x)+vec3(ez.x,ez.y,0.))*k);}
+// mip level for a lookup inside a branch: between the long and the short side of the pixel's footprint
+float mip(vec2 a,vec2 b){return .25*log2(max(dot(a,a)*dot(b,b),1e-20))+9.;}
+// one projection per axis, read only where that axis counts; the cheap version takes the strongest alone
+Sf trip(float l,vec3 p,vec3 N,float k){vec3 b=pow(abs(N),vec3(5.));b/=b.x+b.y+b.z;float m=max(b.x,max(b.y,b.z));b=uLo>.5?step(m,b):max(b-.04,0.);b/=b.x+b.y+b.z;vec3 dx=dFdx(p),dy=dFdy(p);vec4 a=vec4(0);float ro=0.;vec3 nn=vec3(0);
+ if(b.y>0.){float o=mip(dx.xz,dy.xz);a+=textureLod(tA,vec3(p.xz,l),o)*b.y;vec4 n=textureLod(tN,vec3(p.xz,l),o);ro+=n.z*b.y;n=n*2.-1.;nn+=vec3(n.x,0.,n.y)*b.y;}
+ if(b.x>0.){float o=mip(dx.zy,dy.zy);a+=textureLod(tA,vec3(p.zy,l),o)*b.x;vec4 n=textureLod(tN,vec3(p.zy,l),o);ro+=n.z*b.x;n=n*2.-1.;nn+=vec3(0.,n.y,n.x)*b.x;}
+ if(b.z>0.){float o=mip(dx.xy,dy.xy);a+=textureLod(tA,vec3(p.xy,l),o)*b.z;vec4 n=textureLod(tN,vec3(p.xy,l),o);ro+=n.z*b.z;n=n*2.-1.;nn+=vec3(n.x,n.y,0.)*b.z;}
+ return Sf(a.rgb*a.rgb,a.a,ro,0.,nn*k);}
 Sf mx(Sf a,Sf b,float t){return Sf(mix(a.c,b.c,t),mix(a.ao,b.ao,t),mix(a.ro,b.ro,t),mix(a.me,b.me,t),mix(a.n,b.n,t));}
 void main(){if(vW.z-uScroll>uGate)discard;
 #if TYPE==7
