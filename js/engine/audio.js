@@ -46,9 +46,9 @@ function initAudio() {
   for (const key in effects) effectBuffer(key);
 }
 // One-shot intro lengths in frames at the 48 kHz mastering rate.
-// Stages 1, 3, 4 and 7 have eight bars. The other stages have four.
+// Stages 3, 4 and 7 have eight bars. The other stages have four.
 const introFrames = {
-  s0: 640000, s1: 365714, s2: 590769, s3: 677647,
+  s0: 320000, s1: 365714, s2: 590769, s3: 677647,
   s4: 333913, s5: 590769, s6: 544865, s7: 390508,
   'emerald-bass': 410880,
 };
@@ -74,8 +74,8 @@ function playSong(key) {
     if (request !== AU.request) return;
     const source = c.createBufferSource(), gain = c.createGain();
     source.buffer = buffer;
-    // Stage 1 ends on a pickup into its downbeat. Other tails include one second of the loop.
-    source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' ? 0 : 1);
+    // Stages 1 and 7 loop on the downbeat. Other tails include one second of the loop.
+    source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' || target === 's6' ? 0 : 1);
     source.loop = true;
     gain.gain.setValueAtTime(0, c.currentTime);
     gain.gain.linearRampToValueAtTime(0.68, c.currentTime + 0.07);
