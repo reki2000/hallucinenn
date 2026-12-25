@@ -53,7 +53,8 @@ function weld(g) {
   return g;
 }
 // a coarse copy for things that are small on screen: snap vertices to a grid, keeping faces that point apart separate
-function simplify(g) {
+// size makes the grid wider for models that have too much small detail to gain from the finest one
+function simplify(g, size = 1) {
   const P = g.attributes.position.array,
     N = g.attributes.normal.array,
     C = g.attributes.col.array,
@@ -63,7 +64,7 @@ function simplify(g) {
   g.computeBoundingBox();
   const b = g.boundingBox,
     d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z],
-    cell = min(max(...d) / 26, Math.cbrt(d[0] * d[1] * d[2]) / 12) || 0.1,
+    cell = size * min(max(...d) / 26, Math.cbrt(d[0] * d[1] * d[2]) / 12) || 0.1,
     map = new Map(),
     to = new Uint32Array(n),
     sum = [];
@@ -115,65 +116,89 @@ function simplify(g) {
   o.setIndex(new THREE.BufferAttribute(sum.length < 65536 ? Uint16Array.from(ix) : Uint32Array.from(ix), 1));
   return o;
 }
-const batches = {};
+const batches = {},
+  coarse = {}; // per model with a coarse copy: grid size, squared
 function buildBatches() {
   const mat = mechMat();
   for (const n in models) {
     batches[n] = new Batch(models[n], n.startsWith('d_') ? caps[n] * 2 : caps[n], mat);
-    if (n.startsWith('d_') && models[n].index.count > 1500) {
-      const lo = simplify(models[n]);
-      if (lo) batches[n + '~'] = new Batch(lo, caps[n], mat);
+    if (n.startsWith('d_') && models[n].index.count > 500) {
+      for (const k of [1, 1.6, 2.5]) {
+        const lo = simplify(models[n], k);
+        if (!lo) continue;
+        batches[n + '~'] = new Batch(lo, caps[n] * 2, mat);
+        coarse[n] = k * k;
+        break;
+      }
     }
   }
 }
-// ---------- quality: one step down whenever frames run long ----------
+// ---------- quality ----------
+// scale resolution, ms multisampling, sh shadow map (0 none), post ambient occlusion and depth of field, fx amount of
+// vapour, lo cheap surface shading, lod how readily coarse models stand in, cost relative to the first step
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const quality = {
   lv: 0,
   fx: 1,
+  lod: 1,
+  t: [],
   sum: 0,
-  n: 0,
   wait: 0,
   steps: [
-    { scale: 1, ms: TOUCH ? 2 : 4, sh: 2048, post: 1, fx: 1 },
-    { scale: 0.86, ms: TOUCH ? 0 : 2, sh: 1024, post: 1, fx: 0.8 },
-    { scale: 0.74, ms: 0, sh: 1024, post: 1, fx: 0.65 },
-    { scale: 0.64, ms: 0, sh: 1024, post: 0, fx: 0.5 },
-    { scale: 0.52, ms: 0, sh: 1024, post: 0, fx: 0.4 },
+    { scale: 0.56, ms: TOUCH ? 0 : 2, sh: 1024, post: 1, fx: 1, lo: 0, lod: 3, cost: 1 },
+    { scale: 0.52, ms: 0, sh: 1024, post: 1, fx: 0.8, lo: 0, lod: 4, cost: 0.85 },
+    { scale: 0.48, ms: 0, sh: 1024, post: 0, fx: 0.65, lo: 1, lod: 5, cost: 0.66 },
+    { scale: 0.44, ms: 0, sh: 512, post: 0, fx: 0.5, lo: 1, lod: 7, cost: 0.5 },
+    { scale: 0.36, ms: 0, sh: 0, post: 0, fx: 0.4, lo: 1, lod: 10, cost: 0.32 },
+    { scale: 0.29, ms: 0, sh: 0, post: 0, fx: 0.3, lo: 1, lod: 14, cost: 0.25 },
   ],
 };
-function setQuality(lv) {
-  const s = quality.steps[(quality.lv = lv)];
+// take over the settings of a step; true if the shadow map has to be made anew
+function useStep(lv) {
+  const s = quality.steps[(quality.lv = lv)],
+    z = shadow.size;
   quality.fx = s.fx;
+  quality.lod = s.lod;
+  U.uLo.value = s.lo;
   post.scale = s.scale;
   post.ms = s.ms;
   post.q = s.post;
   shadow.on = s.sh > 0;
-  if (s.sh && shadow.size !== s.sh) {
-    shadow.size = s.sh;
-    initShadow();
-  }
+  if (s.sh) shadow.size = s.sh;
+  return shadow.size !== z;
+}
+function setQuality(lv) {
+  if (useStep(lv)) initShadow();
   resize();
 }
+// step down whenever frames run long: at once to the step that should fit, judged by the median so that hitches do not count
 function watchFrames(raw) {
-  if (raw > 200 || document.hidden) return;
+  if (raw > 1500 || document.hidden) return;
   if (quality.wait > 0) {
     quality.wait--;
     return;
   }
+  quality.t.push(raw);
   quality.sum += raw;
-  if (++quality.n < 36) return;
-  const m = quality.sum / quality.n;
-  quality.sum = quality.n = 0;
-  if (m > 19.5 && quality.lv < quality.steps.length - 1) {
-    setQuality(quality.lv + 1);
-    quality.wait = 20;
-  }
+  if (quality.t.length < 36 && (quality.sum < 1200 || quality.t.length < 5)) return;
+  const m = quality.t.sort((a, b) => a - b)[quality.t.length >> 1],
+    S = quality.steps,
+    lv = quality.lv;
+  quality.t = [];
+  quality.sum = 0;
+  if (m <= 19.5 || lv >= S.length - 1) return;
+  let k = lv + 1;
+  while (k < S.length - 1 && S[k].cost / S[lv].cost > 17 / m) k++;
+  setQuality(k);
+  store.set({ lv: k });
+  quality.wait = 4;
 }
 class Batch {
   constructor(geo, cap, mat) {
     this.cap = cap;
     this.n = 0;
+    this.ns = 0; // instances up to here may throw a shadow into view
+    this.sn = 0;
     const g = weld(geo);
     this.mesh = new THREE.InstancedMesh(g, mat, cap);
     this.mesh.frustumCulled = false;
@@ -207,9 +232,21 @@ class Batch {
       this.is.needsUpdate = true;
     }
     this.n = 0;
+    this.sn = this.ns;
+    this.ns = 0;
+  }
+  // leave out what cannot reach the shadow map while it is drawn
+  cast(on) {
+    const m = this.mesh;
+    if (on) {
+      this.all = m.count;
+      m.count = this.sn;
+    } else m.count = this.all;
+    m.visible = m.count > 0;
   }
 }
-let DMG = 0;
+let DMG = 0,
+  CAST = true;
 const LM = new Float32Array(16);
 function pushRaw(name, e, r, g, b, a, sd = 0.37) {
   const B = batches[name];
@@ -225,6 +262,7 @@ function pushRaw(name, e, r, g, b, a, sd = 0.37) {
   c[k + 3] = a;
   B.is.array[B.n * 2] = sd;
   B.is.array[B.n * 2 + 1] = DMG;
+  if (CAST) B.ns = B.n + 1;
   return B.n++;
 }
 const _e = new Float32Array(16),

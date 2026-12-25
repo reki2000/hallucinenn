@@ -22,7 +22,12 @@ function buildEnv(i) {
     })());
   const ter = new THREE.Mesh(
     terG,
-    new THREE.ShaderMaterial({ uniforms: U, defines: d, vertexShader: VS_TER, fragmentShader: FS_TER }),
+    new THREE.ShaderMaterial({
+      uniforms: U,
+      defines: post.float ? { ...d, BAKED: 1 } : d,
+      vertexShader: VS_TER,
+      fragmentShader: FS_TER,
+    }),
   );
   ter.frustumCulled = false;
   ter.renderOrder = 5;
@@ -46,8 +51,109 @@ function buildEnv(i) {
   sky.visible = false;
   const dm = mechMat();
   dm.defines = { ...d, GROUND: 1 };
+  const hm = new THREE.ShaderMaterial({
+    uniforms: { ...U, uFirst: { value: 0 } },
+    defines: d,
+    vertexShader: post.out.vertexShader,
+    fragmentShader: FS_HMAP,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const stand = new THREE.ShaderMaterial({
+    uniforms: { ...U, uAt: { value: Array.from({ length: STAND.n }, () => new THREE.Vector2()) } },
+    defines: { ...d, N: STAND.n },
+    vertexShader: post.out.vertexShader,
+    fragmentShader: FS_STAND,
+    depthTest: false,
+    depthWrite: false,
+  });
   scene.add(ter, sky);
-  return (envs[i] = { i, st, ter, sky, dm, chunks: new Map() });
+  return (envs[i] = { i, st, ter, sky, dm, hm, stand, chunks: new Map() });
+}
+// The ground mesh slides over a fixed lattice, so each of its rows is worked out once, when it comes into view, and kept
+// in a texture used as a ring of 256 rows
+const HMAP = { w: 133, h: 255, rt: null, env: null, at: 0 };
+function updHeightMap(scroll) {
+  if (!post.float || env.ter.userData.off) return;
+  if (!HMAP.rt) {
+    HMAP.rt = new THREE.WebGLRenderTarget(HMAP.w, 256, {
+      type: THREE.FloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: false,
+    });
+    U.tH.value = HMAP.rt.texture;
+  }
+  const mod = (a) => ((a % 256) + 256) % 256,
+    at = -floor(scroll / 1.5);
+  U.uRow.value = mod(-at);
+  let a = at,
+    b = at + HMAP.h;
+  if (HMAP.env === env) {
+    if (at <= HMAP.at) b = min(b, HMAP.at);
+    else a = max(a, HMAP.at + HMAP.h);
+  }
+  HMAP.env = env;
+  HMAP.at = at;
+  renderer.autoClear = false;
+  while (a < b) {
+    const y = mod(a),
+      n = min(b - a, 256 - y);
+    HMAP.rt.viewport.set(0, y, HMAP.w, n);
+    env.hm.uniforms.uFirst.value = a - y;
+    pass(env.hm, HMAP.rt);
+    a += n;
+  }
+}
+// Scenery stands on the ground. The vertex shader can find the height, but does so for every vertex, so each new chunk asks
+// the GPU once per piece and reads the answers a few frames later. The CPU version of the formula is not exact enough.
+const STAND = { n: 128, rt: null, wait: [] };
+function askHeights(e, items) {
+  if (!post.float || e.ter.userData.off) return;
+  if (!STAND.rt)
+    STAND.rt = new THREE.WebGLRenderTarget(STAND.n, 1, {
+      type: THREE.FloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: false,
+    });
+  const gl = renderer.getContext(),
+    at = e.stand.uniforms.uAt.value;
+  renderer.autoClear = false;
+  for (let i = 0; i < items.length; i += STAND.n) {
+    const part = items.slice(i, i + STAND.n);
+    part.forEach((o, j) => at[j].set(o.x, o.w));
+    pass(e.stand, STAND.rt);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, STAND.n * 16, gl.STREAM_READ);
+    gl.readPixels(0, 0, STAND.n, 1, gl.RGBA, gl.FLOAT, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    STAND.wait.push({ part, buf, sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) });
+  }
+}
+function takeHeights() {
+  const gl = renderer.getContext();
+  while (STAND.wait.length) {
+    const { part, buf, sync } = STAND.wait[0];
+    if (gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    STAND.wait.shift();
+    const a = new Float32Array(STAND.n * 4);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.deleteBuffer(buf);
+    gl.deleteSync(sync);
+    part.forEach((o, j) => {
+      const h = a[j * 4];
+      o.y += h;
+      o.m[13] += h;
+      o.off = o.g > 1.5 && (h < -16.6 || h > -1);
+      // from now on it only follows the swell of the land, and the silo pits
+      o.g = o.g > 1.5 ? 0.6 : 0.55;
+      o.br = 0;
+    });
+  }
 }
 const HAZE = [0.42, 0.3, 0.5, 0.46, 0, 0.1, 0.5, 0.5];
 function setEnv(i) {
@@ -74,6 +180,7 @@ function setEnv(i) {
   U.uCity.value = s.type === 0 ? 1 : 0;
   U.uHz.value = HAZE[s.type];
   updEnvMap(env.sky);
+  aimShadow();
 }
 const NOMIR = new Set(['wallp', 'rib', 'pipe', 'turb2', 'station', 'ebs']);
 function chunk(e, k) {
@@ -121,6 +228,9 @@ function chunk(e, k) {
         ry: -ry + PI,
       });
   });
+  const still = c.filter((o) => o.g > 0.7 && !o.an);
+  still.forEach((o) => (o.w = o.z - k * CH));
+  askHeights(e, still);
   e.chunks.set(k, c);
   if (e.chunks.size > 32) e.chunks.delete(e.chunks.keys().next().value);
   return c;
@@ -217,6 +327,8 @@ function drawWorld(scroll, time) {
   U.uBase.value = BASE;
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   U.uScroll.value = scroll;
+  updHeightMap(scroll);
+  takeHeights();
   const k0 = floor((scroll - 45) / CH),
     k1 = floor((scroll + 325) / CH);
   for (let k = k0; k <= k1; k++) {
@@ -231,6 +343,7 @@ function drawWorld(scroll, time) {
         o.br = (b.radius + b.center.length() * (o.s[1] > o.s[0] * 3 ? 0.2 : 0)) * max(...o.s) + (o.g >= 1 ? 9 : 0) + 9;
         o.cy = o.y + b.center.y * o.s[1] - (o.g >= 1 ? 12 : 0);
       }
+      if (o.off) continue;
       const cy = o.cy + (AMP[env.i] ? prof(z - scroll) : 0) - BASE;
       let vis = true;
       for (const p of _fr.planes)
@@ -242,11 +355,11 @@ function drawWorld(scroll, time) {
       const cx = o.x - camera.position.x,
         cv = cy - camera.position.y,
         cz = z - camera.position.z,
-        far = (o.br - 9) * (o.br - 9) < 0.0144 * (cx * cx + cv * cv + cz * cz),
-        n = far && batches[o.n + '~'] ? o.n + '~' : o.n;
+        n = coarse[o.n] && (o.br - 9) ** 2 * coarse[o.n] < 0.0144 * quality.lod * (cx * cx + cv * cv + cz * cz) ? o.n + '~' : o.n;
       // too small to see out there
       if (z < -110 && (o.br - 9) ** 2 < 0.000016 * (cx * cx + cv * cv + cz * cz) + (z < -210 ? 1.2 * (1 - quality.fx) : 0))
         continue;
+      CAST = casts(o.x, cy, z, o.br);
       if (o.an) {
         animItem(o, z, time, n);
         continue;
@@ -264,6 +377,7 @@ function drawWorld(scroll, time) {
       }
     }
   }
+  CAST = true;
   runTrain(time);
   if (gm.state !== 'play' || trip.out < 0.5) ambience(scroll, time);
   clouds(scroll, time);

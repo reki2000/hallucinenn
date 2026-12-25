@@ -116,7 +116,7 @@ async function buildTextures(prog) {
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = min(6, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = min(TOUCH ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
     t.needsUpdate = true;
     return t;
   };
@@ -187,9 +187,8 @@ function initShadow() {
   });
 }
 const _sb = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-function renderShadow() {
-  U.uShOn.value = shadow.on ? 1 : 0;
-  if (!shadow.on) return;
+// point the shadow camera along the sun of the current stage
+function aimShadow() {
   const c = shadow.cam,
     s = U.uSun.value;
   const fx = -22,
@@ -201,14 +200,27 @@ function renderShadow() {
   c.updateMatrixWorld();
   c.updateProjectionMatrix();
   U.uShM.value.copy(_sb).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+}
+// can something of radius r throw a shadow into the shadow map?
+function casts(x, y, z, r) {
+  const e = shadow.cam.matrixWorldInverse.elements;
+  return (
+    shadow.on && abs(e[0] * x + e[4] * y + e[8] * z + e[12]) < 72 + r && abs(e[1] * x + e[5] * y + e[9] * z + e[13]) < 72 + r
+  );
+}
+function renderShadow() {
+  U.uShOn.value = shadow.on ? 1 : 0;
+  if (!shadow.on) return;
   const hide = [env.sky, S1.mesh, S2.mesh, RB.mesh, RW.mesh],
     v = hide.map((m) => m.visible);
   hide.forEach((m) => (m.visible = false));
+  for (const n in batches) batches[n].cast(true);
   U.uSh.value = TX.flat;
   U.uPass.value = 1;
   renderer.autoClear = true;
   renderer.setRenderTarget(shadow.rt);
-  renderer.render(scene, c);
+  renderer.render(scene, shadow.cam);
+  for (const n in batches) batches[n].cast(false);
   U.uPass.value = 0;
   U.uSh.value = shadow.rt.depthTexture;
   hide.forEach((m, i) => (m.visible = v[i]));
