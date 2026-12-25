@@ -35,20 +35,21 @@ bosses, and a play field that rolls between overhead, chase and side views while
 
 ## Soundtrack
 
-Choose **Music Mode** on the title screen to play all 13 tracks. Select a track with a tap or
+Choose **Music Mode** on the title screen to play all 14 tracks. Select a track with a tap or
 the arrow keys and Enter. Back or Escape restores your music setting.
 
-The city opens with a syncopated guitar groove. Electric bass takes the lead over the drowned temple,
+Cold piano chords and a ticking pulse hang over the city for eight bars before the drums
+launch the guitar theme. A syncopated fusion groove carries you over the drowned temple,
 and twin guitars race the avalanche. Deep toms echo through the Sanctum. The climb into orbit
 gives way to spacious chords on the Moon, a grinding industrial riff in the spaceport and a
 symphonic theme inside the Ark. Singularity has its own final battle track.
 
-The original flute version of Emerald Drift is track 13 in Music Mode.
+Music Mode keeps the earlier flute and bass versions of Emerald Drift as tracks 13 and 14.
 Each stage opens with four or eight bars of accompaniment. Web Audio plays this intro once,
-then loops the main section of the same MP3. The last second blends into the first second
-of the main section, so playback resumes one second past the intro.
+then loops the main section of the same MP3. Neon Meridian loops back to the first downbeat after a drum fill.
+The other tracks blend into the first second of the main section before looping.
 
-The thirteen tracks and twenty effects in `audio/` were generated with OpenAI Sound and
+The fourteen tracks and twenty effects in `audio/` were generated with OpenAI Sound and
 edited for the game. The short explosion for small enemies is synthesised in real time.
 
 ## Controls

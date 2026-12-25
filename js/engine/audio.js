@@ -3,10 +3,10 @@ const AU = { ctx: null, bgm: true, sfx: true, want: null, playing: null, request
 const SIM = { on: false };
 const effects = {
   // gain, minimum interval in seconds
-  shot: [0.19, 0.105], laser: [0.39, 0.13], lock: [0.25, 0.085], hit: [0.18, 0.1],
+  shot: [0.085, 0.12], laser: [0.39, 0.13], lock: [0.18, 0.085], hit: [0.14, 0.12],
   big: [0.86, 0.55], item: [0.55, 0.15], hurt: [0.65, 0.22],
   bomb: [0.88, 0.6], warn: [0.52, 0.7], charge: [0.42, 0.25], beam: [0.6, 0.32],
-  ui: [0.24, 0.06], ok: [0.32, 0.09], view: [0.35, 0.4], eshot: [0.18, 0.14],
+  ui: [0.24, 0.06], ok: [0.32, 0.09], view: [0.35, 0.4], eshot: [0.095, 0.18],
   splash: [0.54, 0.24], warp: [0.6, 0.5], rumble: [0.5, 1], fly: [0.54, 0.4],
   breach: [0.95, 1.5],
 };
@@ -46,10 +46,11 @@ function initAudio() {
   for (const key in effects) effectBuffer(key);
 }
 // One-shot intro lengths in frames at the 48 kHz mastering rate.
-// Stages 3, 4 and 7 have eight bars. The other stages have four.
+// Stages 1, 3, 4 and 7 have eight bars. The other stages have four.
 const introFrames = {
-  s0: 365714, s1: 410880, s2: 590769, s3: 677647,
+  s0: 640000, s1: 365714, s2: 590769, s3: 677647,
   s4: 333913, s5: 590769, s6: 544865, s7: 390508,
+  'emerald-bass': 410880,
 };
 function playSong(key) {
   AU.want = key;
@@ -73,8 +74,8 @@ function playSong(key) {
     if (request !== AU.request) return;
     const source = c.createBufferSource(), gain = c.createGain();
     source.buffer = buffer;
-    // The tail already includes the first second of the main section.
-    source.loopStart = (introFrames[target] || 0) / 48000 + 1;
+    // Stage 1 ends on a pickup into its downbeat. Other tails include one second of the loop.
+    source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' ? 0 : 1);
     source.loop = true;
     gain.gain.setValueAtTime(0, c.currentTime);
     gain.gain.linearRampToValueAtTime(0.68, c.currentTime + 0.07);
@@ -101,6 +102,11 @@ async function sfx(key, volume = 1) {
   if (!buffer || !AU.sfx || SIM.on || last[key] !== t || c.currentTime - t > 0.3) return;
   const source = c.createBufferSource(), gain = c.createGain();
   source.buffer = buffer;
+  // Lock count controls pitch, never the volume of a stack of overlapping pings.
+  if (key === 'lock') {
+    source.playbackRate.value = 2 ** (Math.min(7, volume - 1) / 12);
+    volume = 1;
+  }
   gain.gain.value = level * volume;
   source.connect(gain).connect(AU.master);
   source.start();
@@ -109,7 +115,7 @@ async function sfx(key, volume = 1) {
 // Original short explosion used for frequent small kills.
 function smallExplosion(c, volume) {
   const t = c.currentTime;
-  if (t - (last.boom ?? -Infinity) < 0.05) return;
+  if (t - (last.boom ?? -Infinity) < 0.10) return;
   last.boom = t;
   if (!AU.noise) {
     AU.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
@@ -127,16 +133,16 @@ function smallExplosion(c, volume) {
   osc.type = 'triangle';
   osc.frequency.setValueAtTime(210, t);
   osc.frequency.exponentialRampToValueAtTime(45, t + 0.26);
-  envelope(osc, 0.003, 0.36, 0.26);
+  envelope(osc, 0.018, 0.24, 0.28);
   osc.start(t);
   osc.stop(t + 0.31);
   const noise = c.createBufferSource(), filter = c.createBiquadFilter();
   noise.buffer = AU.noise;
   filter.type = 'bandpass';
   filter.Q.value = 0.55;
-  filter.frequency.setValueAtTime(1900, t);
+  filter.frequency.setValueAtTime(1100, t);
   filter.frequency.exponentialRampToValueAtTime(100, t + 0.55);
   noise.connect(filter);
-  envelope(filter, 0.002, 0.48, 0.55);
+  envelope(filter, 0.024, 0.23, 0.55);
   noise.start(t, Math.random(), 0.6);
 }
