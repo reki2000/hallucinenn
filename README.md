@@ -10,8 +10,7 @@ Fly the lone interceptor Hallucinenn through the blockade, past the Moon and int
 Destroy Singularity before the fleet reaches the surface.
 
 A 3D shoot-'em-up for the browser, in the spirit of RayStorm, Ikaruga, Gradius V and Silpheed. Eight stages, eight
-bosses, and a play field that rolls between overhead, chase and side views while you fly. Everything you see and hear is
-made by code: procedural materials, models described in text, synthesised music.
+bosses, and a play field that rolls between overhead, chase and side views while you fly. Procedural materials and models described in text share the stage with an instrumental fusion and progressive metal score.
 
 **Play: https://reki2000.github.io/hallucinenn/**
 
@@ -39,11 +38,14 @@ made by code: procedural materials, models described in text, synthesised music.
 Choose **Music Mode** on the title screen to play all 12 tracks. Select a track with a tap or
 the arrow keys and Enter. Back or Escape restores your music setting.
 
-The city opens with syncopated electric piano and slap bass. Over the islands, a flute picks out
-the outline of the drowned temple. The mountain riff cuts a beat short every other bar,
-then gives way to toms and voices among the ruins. A climbing guitar line follows the tether
-into orbit. On the Moon, a bell answers across long gaps. The spaceport machinery ticks in 7/8.
-Inside the Ark, the opening signal returns in the choir, then breaks into a guitar duel with Singularity.
+The city opens with a syncopated guitar groove. A flute takes the lead over the drowned temple,
+and twin guitars race the avalanche. Deep toms echo through the Sanctum. The climb into orbit
+gives way to spacious chords on the Moon, a grinding industrial riff in the spaceport and a
+symphonic theme inside the Ark. Singularity has its own final battle track.
+
+The twelve tracks and twenty effects in `audio/` were generated with OpenAI Sound and mastered
+for the game. Web Audio decodes tracks on demand and loops each one from the one-second mark
+after a crossfaded turnaround. The short explosion for small enemies is synthesised in real time.
 
 ## Controls
 

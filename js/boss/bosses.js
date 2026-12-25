@@ -103,7 +103,11 @@ const BOSS = [
     hf: 0.4,
     noP: 1,
     init(b) {
-      b.h = [];
+      // Give the entire tail a submerged trail before frame one.
+      const [f, l] = levPath(0, view.F, view.L);
+      const angle = atan2(-19, -0.56 * view.F);
+      b.hd = [f, l, angle];
+      b.h = Array.from({ length: 72 }, (_, i) => [f - i * 0.5 * cos(angle), l - i * 0.5 * sin(angle)]);
       bpart(b, 'b2H', 0, 0, 820, 1.9, { core: 1, own: 1 });
       for (let i = 1; i <= 12; i++) bpart(b, 'b2B', 0, 0, 95, 1.35, { tag: 'g', i, own: 1, s: 1.05 - i * 0.035 });
     },
@@ -118,7 +122,6 @@ const BOSS = [
         fast = 1;
       if (t < b.E) {
         [gf, gl] = levPath(t, F, L);
-        fast = 1.5;
       } else {
         const c = (t - b.E) % 19;
         if (c < 12.5) b.dv = 0;
@@ -142,23 +145,24 @@ const BOSS = [
         far = hypot(tx, ty),
         v = clamp(far * 1.7 + 5, 8, 24) * fast * sp,
         R = 4.6 * b.s;
-      let da = atan2(ty, tx) - h[2];
-      da = atan2(sin(da), cos(da));
-      b.om = damp(b.om || 0, clamp(da * 4, -v / R, v / R), 7, b.dt);
-      h[2] += b.om * b.dt;
       const l0 = h[1];
-      h[0] += cos(h[2]) * v * b.dt;
-      h[1] += sin(h[2]) * v * b.dt;
+      if (t < b.E) {
+        h[2] = atan2(ty, tx);
+        h[0] = gf;
+        h[1] = gl;
+      } else {
+        const da = atan2(ty, tx) - h[2];
+        b.om = damp(b.om || 0, clamp(atan2(sin(da), cos(da)) * 4, -v / R, v / R), 7, b.dt);
+        h[2] += b.om * b.dt;
+        h[0] += cos(h[2]) * v * b.dt;
+        h[1] += sin(h[2]) * v * b.dt;
+      }
       b.f = h[0];
       b.l = h[1];
       if (b.dv === 2 && l0 > 18 && h[1] <= 18) {
         b.dv = 3;
         ring(b.f, L + 1, 22, 8, 0, 0, OR);
-        W3(b.f, 18);
-        splash(wx, wz, 4.5);
-        shakeIt(1);
       }
-      levWater(b);
       b.h.unshift([b.f, b.l]);
       if (b.h.length > 420) b.h.pop();
       // points at even spacing along that track
@@ -194,6 +198,7 @@ const BOSS = [
           g.vf = a[0] - z[0] || -0.1;
           g.vl = a[1] - z[1];
         }
+      levWater(b);
       const G = alive(b, 'g');
       tick(b, 'h', 1.7, (n) => {
         const a = aimA(c.f, c.l);

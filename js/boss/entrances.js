@@ -122,7 +122,6 @@ const ENTER = [
         sfx('rumble');
         boil(0, -view.F * 0.8, 6, 1.1);
       });
-      if (t > 0.9) once(b, 1, () => shakeIt(0.8));
       return [0, 0, 0];
     },
   },
@@ -375,12 +374,19 @@ const ENTER = [
   },
 ];
 // Leviathan breaches twice before the fight; lateral 18 is the sea surface in the side view
+// Catmull-Rom knots at 0.925 s intervals. The two extra knots set entry/exit tangents.
 function levPath(t, F, L) {
-  const arcL = (a, b, u, h) => [lerp(a, b, u), 27 - sin(u * PI) * (27 + h)];
-  if (t < 1) return [F * 0.9, 27];
-  if (t < 3.5) return arcL(F * 1.15, -F * 0.55, (t - 1) / 2.5, L * 0.62);
-  if (t < 3.9) return [lerp(-F * 0.55, -F * 0.75, (t - 3.5) / 0.4), 27];
-  return arcL(-F * 0.75, F * 0.95, clamp((t - 3.9) / 3.4) * 0.62, L * 0.4);
+  const knots = [
+    [1.32 * F, 37], [1.06 * F, 29], [0.76 * F, 18], [0.31 * F, -0.48 * L],
+    [-0.32 * F, 0], [-0.78 * F, 18], [-0.52 * F, 26], [0, 18],
+    [0.28 * F, 0.18 * L], [0.58 * F, 0], [0.94 * F, 0.4 * L],
+  ];
+  const u = clamp(t / 7.4) * 8, i = min(7, floor(u)), a = u - i;
+  return [0, 1].map((axis) => {
+    const x = knots[i + 1][axis], y = knots[i + 2][axis];
+    const m = (y - knots[i][axis]) / 2, n = (knots[i + 3][axis] - x) / 2;
+    return lerp(x, y, a * a * (3 - 2 * a)) + a * (1 - a) * ((1 - a) * m - a * n);
+  });
 }
 function levWater(b) {
   for (const e of b.parts) {
@@ -389,7 +395,10 @@ function levWater(b) {
     if (e.un !== undefined && un !== e.un) {
       W3(e.f, 18);
       splash(wx, wz, e === b.core ? 3.2 : 1.3);
-      if (e === b.core) shakeIt(0.6);
+      if (e === b.core) {
+        shakeIt(un ? 0.45 : 0.9);
+        if (!un) sfx('breach');
+      }
     }
     e.un = un;
   }

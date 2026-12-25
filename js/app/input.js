@@ -17,6 +17,7 @@ function cycleSnd() {
   const n = ((AU.bgm ? 2 : 0) + (AU.sfx ? 1 : 0) + 3) % 4;
   AU.bgm = !!(n & 2);
   AU.sfx = !!(n & 1);
+  playSong(AU.want);
   store.set({ bgm: AU.bgm, sfx: AU.sfx });
   paintMenu();
 }
@@ -39,7 +40,7 @@ const tracks = [
 let savedBgm;
 function listen(key, name) {
   playSong(key);
-  $('now-playing').textContent = name + ' · ' + SONGS[key].bpm + ' BPM';
+  $('now-playing').textContent = name;
   for (const button of $('tracks').children) button.setAttribute('aria-pressed', button.dataset.song === key);
 }
 const ACT = {
