@@ -1,11 +1,8 @@
 // Jointed craft: moving parts, attitude, contact shadow
 
-// Each stage introduces a new hull or a new pairing of heavy and escort craft.
-const capitalTypes = [
-  [null, null], [0, 0], [1, 1], [2, 2], [3, 3], [0, 3], [1, 0], [3, 2],
-];
+// heavy and escort craft wear the hulls named in STAGES
 function capitalHull(bomber) {
-  const n = capitalTypes[gm.stage]?.[bomber ? 0 : 1];
+  const n = STAGES[gm.stage].hulls?.[bomber ? 0 : 1];
   return n == null ? (bomber ? 'bomB' : 'frig') : 'capital' + n;
 }
 // ---- joints: hang a child model on the matrix pushed last ----
@@ -559,8 +556,8 @@ function buildJoints() {
 function aimLocal(e) {
   const a = atan2(P.l - e.l, max(0.5, e.f - P.f));
   const v = clamp(a, -1.25, 1.25);
-  e.am = damp(e.am ?? 0, v * cos(view.th), 5, 1 / 60);
-  e.ap = damp(e.ap ?? 0, -v * sin(view.th), 5, 1 / 60);
+  e.am = damp(e.am ?? 0, v * cos(view.th), 5, frameDt);
+  e.ap = damp(e.ap ?? 0, -v * sin(view.th), 5, frameDt);
   return e.am;
 }
 const lost = (e, b) => (e.br || 0) & b;

@@ -1,11 +1,7 @@
 // Menus, touch, keyboard and gamepad
 
 // ---------- menus & input ----------
-let audioOn = false;
-function wake() {
-  initAudio();
-  audioOn = true;
-}
+const wake = () => initAudio();
 function paintMenu() {
   $('m-diff').textContent = 'Difficulty: ' + DIFF[gm.diff].n;
   $('m-snd').textContent = 'Music ' + (AU.bgm ? 'on' : 'off') + ', effects ' + (AU.sfx ? 'on' : 'off');
@@ -106,7 +102,7 @@ const ACT = {
   },
   'm-op': () => startOpening(),
   'm-diff': () => {
-    gm.diff = (gm.diff + 1) % 3;
+    gm.diff = (gm.diff + 1) % DIFF.length;
     store.set({ diff: gm.diff });
     paintMenu();
   },

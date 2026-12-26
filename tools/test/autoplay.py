@@ -18,7 +18,7 @@ RUN = """() => {
   const T = 1 / 60, out = [];
   let stage = 0, t = 0, hits = 0, last = 5;
   for (let i = 0; i < 60 * 60 * 30; i++) {
-    updView(T); simFrame(T); gm.slow = 1; t += T;
+    simFrame(T); gm.slow = 1; t += T;
     if (P.sh < last) hits++;
     if (P.sh < 3) P.sh = 5;
     last = P.sh;

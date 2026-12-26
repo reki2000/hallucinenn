@@ -3,10 +3,18 @@
 // ---------- particles ----------
 const parts = [],
   MAXP = 1500;
+// returns the new particle, or null when it was left out
 function pt(t, x, y, z, vx, vy, vz, s, ds, r, g, b, a, life, drag = 1.5, st = 0) {
-  if (parts.length < MAXP && !SIM.on && (t !== SP.PUFF || quality.fx === 1 || rnd() < quality.fx))
-    parts.push({ t, x, y, z, vx, vy, vz, s, ds, r, g, b, a, life, age: 0, drag, st, rot: rnd(6), sd: rnd() });
+  if (parts.length >= MAXP || SIM.on || (t === SP.PUFF && quality.fx !== 1 && rnd() >= quality.fx)) return null;
+  const p = { t, x, y, z, vx, vy, vz, s, ds, r, g, b, a, life, age: 0, drag, st, rot: rnd(6), sd: rnd() };
+  parts.push(p);
+  return p;
 }
+// Drawing code that throws out particles every frame goes through these two, so that the amount follows the time that
+// passed (frameDt, 0 while paused) and not the frame rate. p and n are per 1/60 s.
+let frameDt = 1 / 60;
+const often = (p) => rnd() < p * frameDt * 60;
+const times = (n) => floor(n * frameDt * 60 + rnd());
 const debris = [];
 function boom(x, y, z, k = 1, c = [1, 0.55, 0.2], quiet) {
   if (SIM.on) return;

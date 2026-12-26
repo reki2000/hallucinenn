@@ -1,10 +1,22 @@
 // Stage table: palettes, views, altitude plans
 
 const N3 = (x, y, z) => V3(x, y, z).normalize();
-// palettes; speeds in units/s; view script: [seconds, 'V' | 'H' | 'C']
+// One entry holds everything about a stage that is a plain value; waves, events, scenery and bosses have files of their own.
+//   ground  what an eruption, a splash or an impact throws up     haze  low mist over the ground
+//   amp     height of the swell of the land                       cloud height and colour of the deck, if there is one
+//   arrive  ways for medium craft to come on stage, in turn       hulls capital hulls of [bomber, frigate], if not the plain ones
+//   bossView  view for the second half of the boss fight          briefing  pilot's line at the start
+// palettes; speeds in units/s; view script: [seconds, view, scroll position to wait for]
 const STAGES = [
   {
     type: 0,
+    ground: 'street',
+    haze: 0.42,
+    amp: 5,
+    cloud: { y: 13, c: [0.2, 0.15, 0.25] },
+    arrive: ['gate', 'sweep', 'tele', 'drop'],
+    bossView: 'B',
+    briefing: 'City lights below. Follow the canal. Keep the fighting above the rooftops.',
     jp: 'Neon Meridian',
     en: 'Metropolis, 18:52',
     boss: 'GARGANTUA, Sky Fortress',
@@ -41,6 +53,13 @@ const STAGES = [
   },
   {
     type: 1,
+    ground: 'sea',
+    haze: 0.3,
+    amp: 0,
+    cloud: { y: 14, c: [1, 1.02, 1.05] },
+    arrive: ['sea', 'sweep', 'drop', 'sea'],
+    hulls: [0, 0],
+    briefing: 'Island chain ahead. Watch the water. That thing can strike from below.',
     jp: 'Emerald Drift',
     en: 'Southern archipelago',
     boss: 'LEVIATHAN, Abyssal Serpent',
@@ -74,6 +93,14 @@ const STAGES = [
   },
   {
     type: 2,
+    ground: 'snow',
+    haze: 0.5,
+    amp: 9,
+    cloud: { y: 14, c: [1.08, 0.8, 0.74] },
+    arrive: ['bg', 'gate', 'sweep', 'drop'],
+    hulls: [1, 1],
+    bossView: 'H',
+    briefing: 'Over the ridge at dawn. Follow the railway through the pass.',
     jp: 'Ridge of Embers',
     en: 'Alpine front, dawn',
     boss: 'ROC, Storm Raptor',
@@ -106,6 +133,13 @@ const STAGES = [
   },
   {
     type: 3,
+    ground: 'ruin',
+    haze: 0.46,
+    amp: 6,
+    cloud: { y: 12, c: [0.6, 0.55, 0.4] },
+    arrive: ['tele', 'sweep', 'bg', 'drop'],
+    hulls: [2, 2],
+    briefing: 'The temple lies in the valley. Stay clear of the falling pillars.',
     jp: 'Sanctum of Ahau',
     en: 'Buried temple valley',
     boss: 'AHAU, Stone Idol',
@@ -138,6 +172,12 @@ const STAGES = [
   },
   {
     type: 4,
+    ground: 'warp',
+    haze: 0,
+    amp: 0,
+    arrive: ['warp', 'bg', 'tele', 'sweep'],
+    hulls: [3, 3],
+    briefing: 'Ride the tether into orbit. Break through the blockade.',
     jp: 'High Orbit',
     en: 'Blockade line',
     boss: 'BASTION, Dreadnought',
@@ -165,6 +205,12 @@ const STAGES = [
   },
   {
     type: 5,
+    ground: 'moon',
+    haze: 0.1,
+    amp: 7,
+    arrive: ['gate', 'drop', 'sweep', 'tele'],
+    hulls: [0, 3],
+    briefing: 'Lunar foundry. Low gravity. Mind the walkers on the surface.',
     jp: 'Mare Silentii',
     en: 'Lunar foundry',
     boss: 'SELENE, Moon Walker',
@@ -198,6 +244,13 @@ const STAGES = [
   },
   {
     type: 6,
+    ground: 'fort',
+    haze: 0.5,
+    amp: 9,
+    arrive: ['gate', 'tele', 'bg', 'sweep'],
+    hulls: [1, 0],
+    bossView: 'C',
+    briefing: 'Fortress approach. Find the airlock, then follow the shaft to the core.',
     jp: 'Iron Artery',
     en: 'Fortress core shaft',
     boss: 'CORE ENGINE, Iron Heart',
@@ -231,6 +284,12 @@ const STAGES = [
   },
   {
     type: 7,
+    ground: 'portal',
+    haze: 0.5,
+    amp: 7,
+    cloud: { y: 11, c: [0.22, 0.12, 0.36] },
+    arrive: ['portal', 'tele', 'sweep', 'bg'],
+    hulls: [3, 2],
     jp: 'The Last Ark',
     en: 'Beyond the threshold',
     boss: 'SINGULARITY, The Eye',
@@ -262,4 +321,5 @@ const STAGES = [
     ],
   },
 ];
+const LAST = STAGES.length - 1;
 const CH = 40;

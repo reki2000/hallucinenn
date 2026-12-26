@@ -8,15 +8,18 @@ function simFrame(dt) {
   gm.spd = damp(gm.spd, gm.hold > 0 ? 0 : gm.spdT, gm.hold > 0 ? 2.6 : 1.2, dt);
   if (gm.state === 'play') {
     // Travel the same distance before control returns, including at the Ark gates.
-    const pace = gm.phase === 'intro' ? 3 / stageIntroDuration : gm.phase === 'boss' ? 0.8 : 1;
+    const pace = gm.phase === 'intro' ? 3 / stageIntroDuration : gm.phase === 'boss' ? BOSS_PACE : 1;
     gm.scroll += gm.spd * pace * dt;
+    // altitude and view decide where things are and what can be hit, so they belong to the step
+    updRelief(dt);
+    updView(dt);
     stepPlay(dt);
     if (gm.state !== 'play') return;
     if (gm.phase === 'intro') {
       stageTitle(gm.pt);
       gm.roll = (1 - smooth(0.3, 2.2, gm.pt)) * TAU;
       if (gm.pt > stageIntroDuration) {
-        if (gm.stage < 7) pilotRadio('radio' + gm.stage, briefings[gm.stage], 5.6);
+        if (STAGES[gm.stage].briefing) pilotRadio('radio' + gm.stage, STAGES[gm.stage].briefing, 5.6);
         sfx('fly', 0.4);
         gm.phase = 'run';
         gm.pt = 0;
@@ -36,7 +39,9 @@ function simFrame(dt) {
       if (gm.pt > 6.1) {
         gm.fly = gm.roll = 0;
         if (gm.demo) return toTitle();
-        (gm.stage >= 7 ? startEnd() : startStage(gm.stage + 1, false), (P.pow = min(5, P.pow + 1)));
+        if (gm.stage >= LAST) startEnd();
+        else startStage(gm.stage + 1, false);
+        P.pow = min(MAX.pow, P.pow + 1);
       }
     }
     if (gm.demo) {
@@ -47,7 +52,7 @@ function simFrame(dt) {
 }
 function camPlay(dt) {
   camera.fov = 50;
-  updView(gm.paused ? 0 : dt);
+  updView(gm.state === 'play' ? 0 : dt);
   U.uFogS.value = view.D + 6;
   let k = 0;
   const pt = gm.pt;
@@ -70,7 +75,7 @@ function camPlay(dt) {
     // Follow the cars off the rails before panning up to ROC.
     if (gm.stage === 2) {
       const rail = 1 - smooth(1.15, 3.8, B.t);
-      wx = lerp(wx, -31, rail);
+      wx = lerp(wx, RAILX, rail);
       wy = lerp(wy, railHeight(-5) + 9, rail);
       wz = lerp(wz, -5, rail);
     }
@@ -122,12 +127,13 @@ function apply(c) {
 }
 function draw(dt) {
   // draw the current state; dt advances purely visual effects
+  frameDt = dt;
   U.uTime.value = gm.time % 600;
   U.uFogS.value = 22;
   gm.shake = damp(gm.shake, 0, 4.5, dt);
   post.flash = damp(post.flash, 0, 5, dt);
   let bars = 0;
-  updRelief(dt);
+  if (gm.state !== 'play') updRelief(dt);
   updJourney(dt);
   if (gm.state === 'play' || gm.state === 'over') {
     camPlay(dt);
