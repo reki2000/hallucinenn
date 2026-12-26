@@ -46,4 +46,5 @@ function cap(s) {
     if (s) e.classList.add('on');
   }
 }
-const show = (...ids) => ['boot', 'title', 'music', 'sel', 'pause', 'over', 'end'].forEach((i) => ($(i).hidden = !ids.includes(i)));
+const show = (...ids) =>
+  ['boot', 'title', 'music', 'sel', 'pause', 'over', 'end'].forEach((i) => ($(i).hidden = !ids.includes(i)));

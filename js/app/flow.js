@@ -123,7 +123,7 @@ function startStage(i, full = true) {
   P.inv = 4.5;
   loadWaves(i);
   gm.ei = 0;
-  gm.said = {};
+  gm.cue = 0;
   gm.nextArkLine = 0;
   trip.cap = -1;
   ALT = STAGES[i].alt[0][1];
@@ -144,21 +144,23 @@ function startStage(i, full = true) {
 // Reserve the complete title width so existing letters never move.
 function prepareTitle(text) {
   const name = $('stage-name');
-  name.replaceChildren(...Array.from(text, ch => {
-    const letter = document.createElement('span');
-    letter.textContent = ch;
-    letter.style.visibility = 'hidden';
-    return letter;
-  }));
+  name.replaceChildren(
+    ...Array.from(text, (ch) => {
+      const letter = document.createElement('span');
+      letter.textContent = ch;
+      letter.style.visibility = 'hidden';
+      return letter;
+    }),
+  );
   name.hidden = false;
 }
-const titleFade = t => smooth(0.78, 2.6, t);
+const titleFade = (t) => smooth(0.78, 2.6, t);
 function typeTitle(t) {
-  const name = $('stage-name'), letters = name.children;
+  const name = $('stage-name'),
+    letters = name.children;
   const first = floor(clamp((t - 2) / 0.9) * letters.length);
   const end = Math.ceil(clamp((t - 0.12) / 1.45) * letters.length);
-  for (let i = 0; i < letters.length; i++)
-    letters[i].style.visibility = i >= first && i < end ? 'visible' : 'hidden';
+  for (let i = 0; i < letters.length; i++) letters[i].style.visibility = i >= first && i < end ? 'visible' : 'hidden';
   if (t >= 2.9) name.hidden = true;
 }
 // Keep the opening year's timing. Hold stage names fully spelled out for three seconds.
@@ -207,7 +209,8 @@ function startDemo() {
 function checkWarning() {
   // Fade early once the last wave is gone, or as the eight-second cutoff approaches.
   const remaining = gm.runLen + (ens.length ? 8 : 0) - gm.pt;
-  const fade = 2.5, lead = 1.25;
+  const fade = 2.5,
+    lead = 1.25;
   if (remaining <= lead && gm.warnFadeAt === null) {
     gm.warnFadeAt = gm.pt;
     playSong(null, fade);
@@ -223,8 +226,7 @@ function checkWarning() {
 function startClear() {
   gm.phase = 'clear';
   gm.clearCue = false;
-  if (gm.stage === LAST && AU.ctx && !SIM.on && (AU.sfx || AU.bgm))
-    ENDS.forEach((_, i) => effectBuffer('ending' + i));
+  if (gm.stage === LAST && AU.ctx && !SIM.on && (AU.sfx || AU.bgm)) ENDS.forEach((_, i) => effectBuffer('ending' + i));
   gm.pt = 0;
   gm.spdT = STAGES[gm.stage].spd;
   P.inv = 99;

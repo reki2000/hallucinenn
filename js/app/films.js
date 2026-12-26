@@ -1,12 +1,6 @@
 // Opening and ending films
 
 // ---------- cinematics ----------
-const pose = { p: V3(), t: V3(), u: V3(0, 1, 0) };
-const setPose = (a, b, c, d, e, f, ux = 0, uy = 1, uz = 0) => {
-  pose.p.set(a, b, c);
-  pose.t.set(d, e, f);
-  pose.u.set(ux, uy, uz);
-};
 const narration = [
   [0, ''],
   [4.3, 'I was on watch the night the stars went out.'],
@@ -27,8 +21,8 @@ function openingTime(dt) {
   const film = AU.film;
   if (film.pending && (film.wait = (film.wait || 0) + dt) < 3) return 0;
   film.pending = false;
-  const time = film.clock = film.voice ? AU.ctx.currentTime - film.start : film.clock + dt;
-  film.titleTime = time * 2.9 / yearDuration;
+  const time = (film.clock = film.voice ? AU.ctx.currentTime - film.start : film.clock + dt);
+  film.titleTime = (time * 2.9) / yearDuration;
   if (!$('stage-name').hidden) typeTitle(film.titleTime);
   if (!film.music && time >= yearDuration) {
     film.music = true;
@@ -40,7 +34,7 @@ function openingTime(dt) {
   cap(narration[line][1]);
   // Start the fleet moving behind the year without shifting the later cuts.
   const firstCut = SHOTS[0].d + yearDuration;
-  return time < firstCut ? time * SHOTS[0].d / firstCut : time - yearDuration;
+  return time < firstCut ? (time * SHOTS[0].d) / firstCut : time - yearDuration;
 }
 const SHOTS = [
   {

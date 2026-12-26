@@ -124,7 +124,8 @@ const BOSS = [
       let gf = F * 0.34 + sin(T * 1.13 + 0.6) * F * 0.42,
         gl = sin(T * 0.77) * L * 0.72,
         fast = 1;
-      const h = b.hd, l0 = h[1];
+      const h = b.hd,
+        l0 = h[1];
       if (t <= b.E || t - b.dt < b.E) {
         [h[0], h[1], b.vf, b.vl] = levPath(min(t, b.E), b.launchF, b.launchL);
         h[2] = atan2(b.vl, b.vf);
@@ -214,7 +215,9 @@ const BOSS = [
       if (b.sp2 && b.die === undefined) {
         W3(...b.sp2[0]);
         for (let i = 1; i <= tip; i++) {
-          const x = wx, y = wy, z = wz;
+          const x = wx,
+            y = wy,
+            z = wz;
           W3(...b.sp2[i]);
           if (!b.parts[i - 1].dead && !b.parts[i].dead) continue;
           const pulse = 0.5 + 0.5 * cos(i * 0.95 - t * 6);
@@ -849,8 +852,6 @@ function stepBoss(b, dt) {
 function dieBoss(b, dt) {
   b.die += dt;
   b.bn -= dt;
-  b.t += dt;
-  b.dt = dt;
   const R = 6 * b.s,
     L = b.S.long,
     sp = gm.stage === 4,

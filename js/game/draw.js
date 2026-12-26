@@ -76,7 +76,10 @@ function drawPlayer() {
         RB.line(X, Y, Z, wx, wy, wz, w * 0.95, 0.04, 0.42, 0.6, P.beam * 0.62);
         RB.line(X, Y, Z, wx, wy, wz, w * 1.9, 0.01, 0.12, 0.19, P.beam * 0.35);
         for (let j = 0; j < 10; j++) {
-          const x0 = wx, y0 = wy, z0 = wz, fade = (1 - j / 10) ** 2;
+          const x0 = wx,
+            y0 = wy,
+            z0 = wz,
+            fade = (1 - j / 10) ** 2;
           W3(view.vf + 9 + j * 3, o.l);
           RB.line(x0, y0, z0, wx, wy, wz, w * 0.95, 0.04, 0.42, 0.6, P.beam * 0.62 * fade);
           RB.line(x0, y0, z0, wx, wy, wz, w * 1.9, 0.01, 0.12, 0.19, P.beam * 0.35 * fade);

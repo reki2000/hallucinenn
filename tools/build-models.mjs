@@ -1,16 +1,16 @@
-// Turns the sculta sources in tools/models into js/models/baked.js.
+// Turns the sculta sources in tools/models into js/models/baked.bin.
 //   cd tools && npm install && npm run models            every model
 //   npm run models -- ship ally                          evaluate only these, then bake all
-// Per model the output holds: s scale, v vertices, i indices, g [palette, count] groups,
-// p [linear colour, material] palette, d base64 (int16 positions, uint16 indices, int8 normals).
+// The format is described in pack.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { pack } from './pack.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(here, '../js/models/baked.js');
+const OUT = path.join(here, '../js/models/baked.bin');
 const GLB = path.join(here, 'build');
 const names = fs.readdirSync(path.join(here, 'models')).filter((f) => f.endsWith('.sculta')).map((f) => f.slice(0, -7));
 const only = process.argv.slice(2);
@@ -37,6 +37,5 @@ for(const n of names){const b=fs.readFileSync(`${GLB}/${n}.glb`),jl=b.readUInt32
    G.push([pi,ix.length]);for(let i=0;i<ix.length;i+=3)det<0?I.push(ix[i]+base,ix[i+2]+base,ix[i+1]+base):I.push(ix[i]+base,ix[i+1]+base,ix[i+2]+base)}(nd.children||[]).forEach(c=>walk(c,m))};
  j.scenes[0].nodes.forEach(r=>walk(r,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));
  const mx=P.reduce((a,v)=>Math.max(a,Math.abs(v)),0),nv=P.length/3,wide=nv>65535;if(wide)throw n+' too big';
- const buf=Buffer.alloc(nv*6+nv*3+(nv&1)+I.length*2);let o=0;for(const v of P){buf.writeInt16LE(Math.round(v/mx*32767),o);o+=2}for(const i of I){buf.writeUInt16LE(i,o);o+=2}for(const v of N){buf.writeInt8(Math.round(v*127),o);o++}
- out[n]={s:mx,v:nv,i:I.length,g:G,p:pal.map(x=>JSON.parse(x)),d:buf.toString('base64')};tot+=I.length/3;console.log(n,nv,I.length/3)}
-fs.writeFileSync(OUT,'// Hulls and structures modelled with sculta (github.com/wrong-nebula/sculta): boolean-cut bays, bevels and lofts,\n// exported as quantised meshes. Per model: s scale, v vertices, i indices, g [palette, count], p [linear colour, material], d base64 (int16 xyz, uint16 index, int8 normal)\nconst BAKED='+JSON.stringify(out).replace(/"d":/g,'\n"d":')+';\n');console.log(names.length, 'models,', tot, 'triangles');
+ out[n]={s:mx,v:nv,i:I.length,g:G,p:pal.map(x=>JSON.parse(x)),pos:Int16Array.from(P,v=>Math.round(v/mx*32767)),idx:Uint16Array.from(I),nor:Int8Array.from(N,v=>Math.round(v*127))};tot+=I.length/3;console.log(n,nv,I.length/3)}
+fs.writeFileSync(OUT,pack(out));console.log(names.length, 'models,', tot, 'triangles');

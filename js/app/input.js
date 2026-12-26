@@ -40,13 +40,6 @@ const tracks = [
   ['clearC', 'Clear C · Overdrive'],
 ];
 let savedBgm, musicTimer;
-const effectNames = {
-  dock: 'Magnetic coupling', down: 'Reactor failure', impact: 'Hull crash',
-  shot: 'Main shot', laser: 'Homing laser', lock: 'Target lock', hit: 'Impact', eshot: 'Enemy shot',
-  big: 'Large explosion', hurt: 'Damage', item: 'Power-up', bomb: 'Bomb',
-  warn: 'Warning', charge: 'Charge', beam: 'Beam', view: 'Camera shift', warp: 'Warp', fly: 'Flyby',
-  splash: 'Splash', rumble: 'Rumble', breach: 'Leviathan', ui: 'Menu move', ok: 'Confirm',
-};
 function setMusicMute(muted) {
   const button = $('music-mute');
   button.setAttribute('aria-pressed', muted);
@@ -156,7 +149,7 @@ function initUI() {
     updatePosition();
   };
   const select = $('effect-select');
-  for (const [key, name] of Object.entries(effectNames)) select.add(new Option(name, key));
+  for (const [key, [name]] of Object.entries(effects)) select.add(new Option(name, key));
   $('effect-play').onclick = () => {
     wake();
     sfx(select.value, 1, true);

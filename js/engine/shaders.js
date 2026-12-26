@@ -44,6 +44,8 @@ const U = {
   uL: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) },
   uLC: { value: [0, 1, 2, 3].map(() => V3()) },
 };
+// noise per pixel without visible pattern (interleaved gradient noise)
+const dither = (p = 'gl_FragCoord.xy') => `fract(52.9829189*fract(dot(${p},vec2(.06711056,.00583715))))`;
 const GLSL_COMMON = `
 uniform float uPass,uLo;
 uniform float uAsc,uOut,uYaw,uGate,uGrow,uCurve;uniform float uTime,uScroll,uFogD,uFogS,uHz;uniform vec3 uSun,uSunC,uAmbT,uAmbB,uFog,uGlow,uTop,uLow;uniform vec4 uL[4];uniform vec3 uLC[4];
@@ -61,6 +63,7 @@ float vz(vec3 w){return -(viewMatrix*vec4(w,1.)).z;}
 vec3 dyn(vec3 w,vec3 n){vec3 s=vec3(0);for(int i=0;i<4;i++){vec3 d=uL[i].xyz-w;float r=dot(d,d);s+=uLC[i]*(.35+.65*max(dot(n,normalize(d)),0.))*uL[i].w/(uL[i].w+r);}return s;}
 `;
 // ground height, shared by the terrain mesh and by everything that stands on it
+const LAND = -18; // level ground and the sea, before swell and altitude
 const RAILX = -31; // the railway of stage 3
 const GLSL_HEIGHT = `
 uniform vec4 uPit[2];uniform float uBase,uAmp;
@@ -83,13 +86,13 @@ float walls(float x,float d){float s=max(-x+6.*sin(d*.0093+.6),x-34.+6.*sin(d*.0
 float land(float d){return -8.*hump(d,680.,900.)+6.*hump(d,930.,1130.)-8.*hump(d,1160.,1380.)-15.*smoothstep(1640.,1720.,d);}
 float H(vec2 p){float sx=walls(p.x,-p.y);
 #if TYPE==0
- return -18.-canal(-p.y)*smoothstep(9.6,8.6,abs(p.x))*1.4;
+ return ${LAND}.-canal(-p.y)*smoothstep(9.6,8.6,abs(p.x))*1.4;
 #elif TYPE==1
  float n=fbm4(p*.021+3.);float h=-21.+(n-.37)*46.+land(-p.y);h+=smoothstep(26.,90.,sx)*26.*fbm4(p*.04);h-=smoothstep(4.,40.,p.x)*5.;h=min(h,mix(-9.,30.,smoothstep(24.,60.,sx)));h-=13.*(1.-smoothstep(7.,13.,abs(p.x)))+13.*(1.-smoothstep(6.,13.,abs(p.x+27.+5.*sin(p.y*.011))));return h;
 #elif TYPE==2
  float r=ridge(p*.018);float l=smoothstep(12.,75.,sx);float h=-29.+r*mix(20.,66.,l)-smoothstep(0.,30.,p.x)*(1.-smoothstep(34.,60.,p.x))*5.;return min(h,-14.5+80.*smoothstep(3.5,26.,abs(p.x-(${RAILX}.))));
 #elif TYPE==3
- float w=smoothstep(30.,62.,sx);float d=fbm4(p*.05)*2.5;float st=floor(ridge(p*.02+9.)*7.)/7.;return -18.6+d*(1.-smoothstep(16.,9.,abs(p.x)))+w*st*42.;
+ float w=smoothstep(30.,62.,sx);float d=fbm4(p*.05)*2.5;float st=floor(ridge(p*.02+9.)*7.)/7.;return ${LAND - 0.6}+d*(1.-smoothstep(16.,9.,abs(p.x)))+w*st*42.;
 #elif TYPE==5
  return -19.+crater(p,46.,.55)+crater(p+17.,17.,.5)+fbm4(p*.08)*1.6+smoothstep(50.,120.,sx)*34.*ridge(p*.014);
 #elif TYPE==6
@@ -104,7 +107,7 @@ float H(vec2 p){float sx=walls(p.x,-p.y);
 const GLSL_PBR = `
 precision highp sampler2DArray;precision highp samplerCube;precision highp sampler2D;
 uniform sampler2DArray tA,tN;uniform samplerCube uEnv;uniform sampler2D uSh;uniform mat4 uShM;uniform float uShOn,uCity;
-float shadowAt(vec3 w,vec3 n){if(uShOn<.5)return .8;vec3 s=(uShM*vec4(w+n*.22,1.)).xyz;vec2 e=min(s.xy,1.-s.xy);float ed=min(e.x,e.y);if(ed<0.||s.z>1.)return 1.;float r=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;float o=0.;float z=s.z-.0011;
+float shadowAt(vec3 w,vec3 n){if(uShOn<.5)return .8;vec3 s=(uShM*vec4(w+n*.22,1.)).xyz;vec2 e=min(s.xy,1.-s.xy);float ed=min(e.x,e.y);if(ed<0.||s.z>1.)return 1.;float r=${dither()}*6.2832;float o=0.;float z=s.z-.0011;
  if(uLo>.5){for(int i=0;i<2;i++){float a=r+float(i)*3.1416;o+=step(z,texture(uSh,s.xy+vec2(cos(a),sin(a))*.0008).r);}return mix(1.,o*.5,smoothstep(0.,.05,ed));}
  for(int i=0;i<4;i++){float a=r+float(i)*2.4;float d=sqrt((float(i)+.5)/4.)*.00115;o+=step(z,texture(uSh,s.xy+vec2(cos(a),sin(a))*d).r);}return mix(1.,o/4.,smoothstep(0.,.05,ed));}
 vec3 lit(vec3 w,vec3 N,vec3 V,vec3 c,float rough,float metal,float ao){
@@ -150,12 +153,11 @@ void facade(float curtain,vec2 uv,vec3 N,vec3 V,out vec3 em,out vec3 Ng){
 uniform float uCut;
 void main(){
 #ifdef GROUND
- {float z=1./gl_FragCoord.w;if(-vW.z>283.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(325.,283.,-vW.z))discard;if(uPass<.5&&uPort.w>0.&&port(vW)<0.)discard;if(uPass<.5&&z<uCut&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>smoothstep(uCut*.8,uCut,z)*.98)discard;}
+ {float z=1./gl_FragCoord.w;if(-vW.z>283.&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(325.,283.,-vW.z))discard;if(uPort.w>0.&&port(vW)<0.)discard;if(z<uCut&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(uCut*.8,uCut,z)*.98)discard;}
 #endif
 
  float id=vC.a;
  if(id>4.5&&id<6.5){float cv=texture(tA,vec3(vC.rg,id<5.5?13.:12.)).a;if(cv<.36)discard;}
- if(uPass>.5){gl_FragColor=vec4(1.);return;}
  vec3 N0=normalize(vN),V=normalize(cameraPosition-vW),N=N0;vec3 a=abs(vON);float ay=step(a.x,a.y)*step(a.z,a.y),ax=(1.-ay)*step(a.z,a.x);
  vec2 uv=ay>.5?vLoc.xz:(ax>.5?vLoc.zy:vLoc.xy);vec3 T=normalize(ay>.5?vTx:(ax>.5?vTz:vTx)),B=normalize(ay>.5?vTz:vTy);
  vec3 em=vec3(0),Ng;vec3 tint=vC.rgb*vT.rgb;float nk=1.;nr=vec2(0);ro=.5;me=0.;ao=1.;
@@ -191,19 +193,29 @@ void main(){
  o+=vec3(1.5,1.,.75)*vT.a*(.07+.8*pow(1.-abs(dot(N,normalize(cameraPosition-vW))),2.));gl_FragColor=vec4(o,vz(vW));
 }`.replace('void facade(', 'float ps2(vec2 p){return texture(tA,vec3(p*.21,2.)).r;}\nvoid facade(');
 const VS_MECH = `
-attribute vec4 col;attribute vec4 iC;attribute vec2 iS;varying float vDm;
-varying vec3 vW,vN,vLoc,vON,vTx,vTy,vTz;varying vec4 vC,vT;varying float vSeed;
+attribute vec4 col;attribute vec4 iC;attribute vec2 iS;
+#ifndef SHADOW
+varying vec3 vW,vN,vLoc,vON,vTx,vTy,vTz;varying vec4 vC,vT;varying float vSeed,vDm;
+#elif defined(CUTOUT)
+varying vec4 vC;
+#endif
 ${GLSL_COMMON}
 #ifdef GROUND
 ${GLSL_HEIGHT}
 #endif
 void main(){
  mat4 m=instanceMatrix;vec3 s=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz));
- vLoc=position*s;vON=normal;vC=col;vT=iC;vec3 p=position;vec3 o=m[3].xyz;
- vTx=m[0].xyz/s.x;vTy=m[1].xyz/s.y;vTz=m[2].xyz/s.z;
- vSeed=iS.x;vDm=iS.y;
+ vec3 p=position,o=m[3].xyz,loc=p*s;
+#ifndef SHADOW
+ vLoc=loc;vON=normal;vT=iC;vTx=m[0].xyz/s.x;vTy=m[1].xyz/s.y;vTz=m[2].xyz/s.z;vSeed=iS.x;vDm=iS.y;
 #ifdef GROUND
  vT.a=0.;
+#endif
+#endif
+#if !defined(SHADOW)||defined(CUTOUT)
+ vC=col;
+#endif
+#ifdef GROUND
  if(iC.a>.7){float h=H(vec2(o.x,o.z-uScroll));
 #if TYPE==1
   h-=pit(vec2(o.x,o.z-uScroll));
@@ -219,8 +231,28 @@ void main(){
  if(iC.a>.1)w.y+=prof(w.z-uScroll)-uBase;
  w.y-=uCurve*dot(w.xz,w.xz);
 #endif
- if(col.a>4.5&&col.a<6.5)w.xz+=vec2(sin(uTime*1.6+o.z*.3+o.x+vLoc.x),cos(uTime*1.9+o.x+vLoc.z))*.03*max(vLoc.y,0.);
+ if(col.a>4.5&&col.a<6.5)w.xz+=vec2(sin(uTime*1.6+o.z*.3+o.x+loc.x),cos(uTime*1.9+o.x+loc.z))*.03*max(loc.y,0.);
+#ifndef SHADOW
  vW=w.xyz;vN=normalize(mat3(m)*(normal/(s*s)));
+#endif
  gl_Position=projectionMatrix*viewMatrix*w;
 }`;
-const mechMat = () => new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS_MECH, fragmentShader: FS_MECH });
+// into the shadow map: depth alone. Only models with leaves have to look at a texture
+const FS_SHADE = `precision highp float;precision highp sampler2DArray;
+#ifdef CUTOUT
+uniform sampler2DArray tA;varying vec4 vC;
+#endif
+void main(){
+#ifdef CUTOUT
+ if(vC.a>4.5&&vC.a<6.5&&texture(tA,vec3(vC.rg,vC.a<5.5?13.:12.)).a<.36)discard;
+#endif
+ gl_FragColor=vec4(1.);}`;
+const isLeaf = (id) => id > 4.5 && id < 6.5;
+// the material of all models; shade holds its shadow versions, without and with leaves
+function mechMat(defines = {}) {
+  const make = (fragmentShader, d, o) =>
+    new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS_MECH, fragmentShader, defines: { ...defines, ...d }, ...o });
+  const mat = make(FS_MECH);
+  mat.shade = [{ SHADOW: 1 }, { SHADOW: 1, CUTOUT: 1 }].map((d) => make(FS_SHADE, d, { colorWrite: false }));
+  return mat;
+}

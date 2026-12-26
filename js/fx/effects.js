@@ -27,7 +27,7 @@ const later = (s, f) => {
     s,
   );
 };
-let GY = -18;
+let GY = LAND;
 const _rg = new Float32Array(51 * 3);
 // a ring lying in the horizontal plane
 function ringXZ(x, y, z, r, w, c, a) {

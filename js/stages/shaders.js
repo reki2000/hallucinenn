@@ -46,7 +46,7 @@ void main(){vec3 p=position;p.z+=mod(uScroll,${TER.step});vec2 q=vec2(p.x,p.z-uS
 #endif
  float h=hm.x;vH=h;float pf=prof(q.y);
 #if TYPE==1
- float sea=-18.+.25*sin(q.x*.35+uTime*1.3)+.2*sin(q.y*.5-uTime);h=max(h,sea);
+ float sea=${LAND}.+.25*sin(q.x*.35+uTime*1.3)+.2*sin(q.y*.5-uTime);h=max(h,sea);
 #endif
  vec3 n=normalize(vec3(hm.y,2.,hm.z+prof(q.y-1.)-prof(q.y+1.)));vN=n;p.y=h+pf-uBase-uCurve*dot(p.xz,p.xz);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
 const FS_TER = `precision highp float;varying vec3 vW,vN;varying float vH;${GLSL_COMMON}${GLSL_PBR}
@@ -95,7 +95,7 @@ if(uPass>.5){gl_FragColor=vec4(1.);return;}
 #elif TYPE==1
  float w=smoothstep(-17.95,-18.15,vH);float n=fbm(q*.35);Sf sand=plan(7.,q*.13,.8);sand.c*=vec3(1.05,.86,.60);Sf gr=plan(8.,q*.14,1.3);gr.c*=.7+.9*fbm(q*.07);Sf rk=trip(3.,p*.075,N,1.8);rk.c*=1.1;
  s=mx(sand,gr,smoothstep(-17.,-15.6,vH+n*1.6-.6));s=mx(s,rk,smoothstep(.86,.70,N.y+.10*(s.ao-.5)));s.c=mix(s.c,s.c*.45,smoothstep(-17.3,-18.,vH));
- float dp=clamp((-18.-vH)*.16,0.,1.);if(w>.0){vec3 bed=sand.c*exp(-dp*vec3(5.,1.6,1.1));vec3 sea=mix(bed,vec3(.003,.045,.11),smoothstep(.0,.75,dp))+vec3(.0,.09,.09)*exp(-dp*4.)*uSunC*.4;
+ float dp=clamp((${LAND}.-vH)*.16,0.,1.);if(w>.0){vec3 bed=sand.c*exp(-dp*vec3(5.,1.6,1.1));vec3 sea=mix(bed,vec3(.003,.045,.11),smoothstep(.0,.75,dp))+vec3(.0,.09,.09)*exp(-dp*4.)*uSunC*.4;
   vec2 r=q*.42+vec2(uTime*.45,uTime*.25),r2=q*1.05-vec2(uTime*.35,-uTime*.55),r3=q*2.7+vec2(-uTime*.8,uTime*.4);float e=.18;float b=ns(r)+.5*ns(r2)+.22*ns(r3);float bx=ns(r+vec2(e*.42,0.))+.5*ns(r2+vec2(e*1.05,0.))+.22*ns(r3+vec2(e*2.7,0.)),by=ns(r+vec2(0.,e*.42))+.5*ns(r2+vec2(0.,e*1.05))+.22*ns(r3+vec2(0.,e*2.7));vec3 wn=normalize(vec3((b-bx)/e*.42,1.,(b-by)/e*.42));
   float edge=1.-smoothstep(.0,.10,dp);float wv=sin(dp*70.-uTime*1.6+n*5.);float fm=smoothstep(.25,.9,wv)*edge*smoothstep(.35,.7,fbm(q*1.5+uTime*.1))+smoothstep(.72,.80,b/1.72)*.05*smoothstep(.2,.5,dp);sea=mix(sea,vec3(.85),clamp(fm,0.,1.)*.8);
   float ca=pow(1.-abs(ns(q*.9+uTime*.3)-ns(q*.9-uTime*.25+9.)),9.);sea+=vec3(.25,.5,.42)*ca*exp(-dp*7.)*.45*uSunC;s=mx(s,Sf(sea,1.,mix(.09,.6,fm),0.,vec3(0)),w);N=normalize(mix(N,wn,w));}
@@ -119,7 +119,7 @@ if(uPass>.5){gl_FragColor=vec4(1.);return;}
 #endif
  {float land=1.;
 #if TYPE==1
- land=step(-18.,vH);
+ land=step(${LAND}.,vH);
 #endif
  for(int i=0;i<8;i++){float r=uScar[i].z;vec2 v=q-uScar[i].xy;float d=length(v)/r;if(d<1.6){float n=fbm(q*1.1+uScar[i].x);float a=atan(v.y,v.x);float k=(1.-smoothstep(.35,1.25,d+(n-.45)*.9+.12*sin(a*9.+n*8.)))*land;s.c=mix(s.c,vec3(.012,.011,.010),k*.93);s.ro=mix(s.ro,.96,k);s.n*=1.-k*.4;float cr=smoothstep(.30,.50,d+(n-.5)*.3)*(1.-smoothstep(.5,.75,d));add+=s.c*cr*.8;float em1=smoothstep(.05,.0,abs(fbm(q*2.3+uTime*.05)-.45))*k+k*(1.-smoothstep(.0,.4,d))*.5;em+=vec3(3.4,.75,.10)*em1*uScar[i].w*uScar[i].w;}}}
  N=normalize(N+s.n);float cav=.72+.28*smoothstep(-1.,1.,N.y);
@@ -132,10 +132,16 @@ if(uPass>.5){gl_FragColor=vec4(1.);return;}
 #endif
  gl_FragColor=vec4(res,vz(vW));}`;
 // Earth, drawn once on the GPU as an equirectangular map: land height, cloud cover, city lights, dryness
+// smooth noise in space and its sum over octaves, for skies painted once
+const noise3 = (
+  fade,
+  octaves,
+  gain,
+) => `float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=${fade};return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float f3(vec3 p){float a=.5,s=0.;for(int i=0;i<${octaves};i++){s+=a*n3(p);p=p.yzx*2.03+vec3(1.7,9.2,3.1);a*=${gain};}return s;}`;
 const FS_EARTH = `
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float f3(vec3 p){float a=.5,s=0.;for(int i=0;i<8;i++){s+=a*n3(p);p=p.yzx*2.03+vec3(1.7,9.2,3.1);a*=.52;}return s;}
+${noise3('f*f*f*(f*(f*6.-15.)+10.)', 8, '.52')}
 void main(){float lo=u.x*6.2831853,la=(u.y-.5)*3.1415927;vec3 p=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));
  vec3 wp=vec3(f3(p*2.1+3.),f3(p*2.1+11.),f3(p*2.1+23.))-.5;float land=f3(p*1.55+wp*1.1+7.)+.10*f3(p*9.)-.05;
  vec3 sw=vec3(f3(p*3.+40.),f3(p*3.+51.),f3(p*3.+63.))-.5;vec3 q=p*vec3(2.6,4.6,2.6)+sw*2.6;float cl=f3(q+80.);float band=.5+.5*cos(la*6.);cl=smoothstep(.50,.80,cl+.10*band-.03+.10*(f3(p*22.)-.5));
@@ -143,13 +149,14 @@ void main(){float lo=u.x*6.2831853,la=(u.y-.5)*3.1415927;vec3 p=vec3(cos(la)*cos
  gl_FragColor=vec4(clamp((land-.5)*2.5+.5,0.,1.),cl,clamp(city,0.,1.),f3(p*3.3+90.));}`;
 const FS_MOON = `
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float f3(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n3(p);p=p.yzx*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+${noise3('f*f*(3.-2.*f)', 6, '.5')}
 vec2 cr(vec3 p){vec3 i=floor(p),f=p-i;vec2 o=vec2(0);for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 g=vec3(float(x),float(y),float(z)),id=i+g;vec3 c=g+.2+.6*vec3(h3(id),h3(id+7.1),h3(id+3.7));float r=.14+.36*pow(h3(id+11.3),2.);float d=length(f-c)/r;if(d<2.4){o.x+=r*(d<1.?(d*d-1.)*.9+.28:.28*exp(-(d-1.)*3.6));o.y+=step(.86,h3(id+5.))*exp(-d*1.4);}}return o;}
 void main(){float lo=u.x*6.2831853,la=(u.y-.5)*3.1415927;vec3 p=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));vec2 a=cr(p*2.3+4.),b=cr(p*5.7+9.),c=cr(p*13.+2.),d=cr(p*29.),e=cr(p*63.+5.);float mare=smoothstep(.46,.58,f3(p*1.35+vec3(5.)));float rough=1.-.75*mare;
  float h=.5+.50*a.x+(.34*b.x+.20*c.x)*rough+.12*d.x+.06*e.x+.05*(f3(p*9.)-.5)*rough;float al=mix(.95,.42,mare)*(.72+.55*f3(p*6.+2.))+.30*(b.y+c.y)*rough;gl_FragColor=vec4(clamp(h,0.,1.),clamp(al,0.,1.),0.,1.);}`;
 // Tile a second crater field over the closing hemisphere.
-const FS_MOON_DETAIL = FS_MOON.slice(0, FS_MOON.indexOf('void main()')) + `
+const FS_MOON_DETAIL =
+  FS_MOON.slice(0, FS_MOON.indexOf('void main()')) +
+  `
 void main(){
  vec2 a=u*6.2831853;
  vec3 p=vec3((2.+cos(a.y))*cos(a.x),(2.+cos(a.y))*sin(a.x),sin(a.y));

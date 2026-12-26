@@ -13,6 +13,7 @@ function simFrame(dt) {
     // altitude and view decide where things are and what can be hit, so they belong to the step
     updRelief(dt);
     updView(dt);
+    stepJourney();
     stepPlay(dt);
     if (gm.state !== 'play') return;
     if (gm.phase === 'intro') {
@@ -120,7 +121,7 @@ function apply(c) {
     camera.position.x += sin(t * 1.1) * a;
     camera.position.y += sin(t * 1.37 + 2) * a;
     camera.position.z += sin(t * 0.93 + 4) * a;
-    camera.rotation.z += sin(t * 0.8) * a * 0.02 * (gm.state === "play" ? sin(view.th) : 1);
+    camera.rotation.z += sin(t * 0.8) * a * 0.02 * (gm.state === 'play' ? sin(view.th) : 1);
   }
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -133,8 +134,11 @@ function draw(dt) {
   gm.shake = damp(gm.shake, 0, 4.5, dt);
   post.flash = damp(post.flash, 0, 5, dt);
   let bars = 0;
-  if (gm.state !== 'play') updRelief(dt);
-  updJourney(dt);
+  if (gm.state !== 'play') {
+    updRelief(dt);
+    stepJourney();
+  }
+  drawJourney(dt);
   if (gm.state === 'play' || gm.state === 'over') {
     camPlay(dt);
     drawPlayer();
@@ -301,6 +305,13 @@ async function boot() {
   initEnvMap();
   initShadow();
   await buildTextures((v) => bar(4 + v * 26));
+  try {
+    await bakedReady;
+  } catch (e) {
+    console.warn(e);
+    $('bootm').textContent = 'Could not load the models. Reload the page to try again';
+    return;
+  }
   buildModels();
   bar(38);
   await yieldF();
@@ -315,7 +326,7 @@ async function boot() {
     sc.add(
       new THREE.Mesh(e.ter.geometry, e.ter.material),
       new THREE.Mesh(e.sky.geometry, e.sky.material),
-      new THREE.InstancedMesh(models.d_rock, e.dm, 1),
+      ...[e.dm, ...e.dm.shade].map((m) => new THREE.InstancedMesh(models.d_rock, m, 1)),
       new THREE.Mesh(post.mesh.geometry, e.hm),
       new THREE.Mesh(post.mesh.geometry, e.stand),
     );

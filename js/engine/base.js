@@ -25,6 +25,9 @@ const hex = (h) => {
   return [c.r, c.g, c.b];
 };
 
+// on: only the simulation runs, nothing is drawn or played (tools/test)
+const SIM = { on: false };
+
 const canvas = document.getElementById('gl');
 let renderer = null;
 try {
