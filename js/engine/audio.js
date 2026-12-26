@@ -143,9 +143,27 @@ async function sfx(key, volume = 1, preview = false) {
   const source = c.createBufferSource(), gain = c.createGain();
   source.buffer = buffer;
   const mix = preview ? 1 : gm.state === 'opening' || gm.state === 'end' ? 0.08 : finale ? 0.55 : 0.32;
-  gain.gain.value = level * volume * mix;
+  const docking = key === 'dock' && !preview;
+  gain.gain.value = level * volume * (docking ? 0.92 : mix);
+  // A group of clamps shares the first motor sweep. Keep subsequent
+  // latch impacts on the same timeline, skipping the overlapping wind-ups.
+  const linked = docking && t - (AU.lastMotor ?? -Infinity) < 0.8;
+  if (docking) AU.lastMotor = t;
+  if (docking && AU.playing) {
+    const music = AU.playing.gain.gain, now = c.currentTime;
+    music.cancelScheduledValues(now);
+    music.setValueAtTime(music.value, now);
+    music.linearRampToValueAtTime(0.36, now + 0.10);
+    music.setValueAtTime(0.36, now + 0.76);
+    music.linearRampToValueAtTime(0.68, now + 1.25);
+  }
   source.connect(gain).connect(AU.master);
-  source.start();
+  if (linked) {
+    const at = c.currentTime + 0.48;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level * volume * 0.92, at + 0.045);
+    source.start(at, 0.48);
+  } else source.start();
 }
 
 // One pitch, shorter than the targeting interval, with a soft onset and release.

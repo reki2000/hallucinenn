@@ -8,6 +8,10 @@ const once = (b, k, f) => {
     f();
   }
 };
+// The motor winds up for 550 ms before the latch hits in dock.mp3.
+function coupling(b, id, contact) {
+  if (b.t >= contact - 0.55) once(b, 'motor' + id, () => sfx('dock'));
+}
 // a part flies in on its own and locks on: called every step until it sits. dir = where it comes from (forward, lateral)
 const dock = (b, p, t0, dur, df, dl) => {
   const u = clamp((b.t - t0) / dur),
@@ -20,6 +24,7 @@ const dock = (b, p, t0, dur, df, dl) => {
       p.pl += dl * q;
     }
   }
+  coupling(b, b.parts.indexOf(p), t0 + dur);
   if (u >= 1)
     once(b, 'k' + b.parts.indexOf(p), () => {
       W3(p.f, p.l, 1);
@@ -27,7 +32,6 @@ const dock = (b, p, t0, dur, df, dl) => {
     });
 };
 const clamped = (x, y, z, k) => {
-  sfx('dock');
   shakeIt(0.25 * k);
   ringFx(x, y, z, 2.4 * k, [1.4, 0.9, 0.5]);
   for (let i = 0; i < 9 * k; i++)
@@ -143,7 +147,7 @@ const ENTER = [
           shock(x, 20, z, 0.05);
         });
       for (let i = 0; i < 4; i++)
-        if (t >= 3.7 + i * 0.32) once(b, 'rail' + i, () => sfx('dock'));
+        coupling(b, 'rail' + i, 3.7 + i * 0.32);
       if (t > 3.7)
         once(b, 2, () => {
           shakeIt(1.2);
@@ -350,7 +354,10 @@ const ENTER = [
         sfx('rumble');
         sfx('charge');
       });
-      for (const [i, t0] of [2.4, 3.1].entries()) if (t > t0 + 1.28) once(b, 'r' + i, () => clamped(x, y, z, 2));
+      for (const [i, t0] of [2.4, 3.1].entries()) {
+        coupling(b, 'ring' + i, t0 + 1.28);
+        if (t > t0 + 1.28) once(b, 'r' + i, () => clamped(x, y, z, 2));
+      }
       b.parts.forEach((p, i) => p.tag && dock(b, p, 3.6 + p.i * 0.14, 1.1, cos(i * 2.4) * 34, sin(i * 2.4) * 34));
       if (t < 5.8 && rnd() < b.dt * 12)
         bolt(
