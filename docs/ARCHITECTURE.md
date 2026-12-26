@@ -15,11 +15,16 @@ Craft are always drawn with their belly towards the ground. In the side view you
 
 ## A frame
 
-`frame` (`js/app/main.js`) runs the simulation in fixed 1/60 s steps (`simFrame`), then `draw` once:
+`frame` (`js/app/main.js`) runs the simulation in fixed 1/60 s steps (`simFrame`), then `draw` once. During play the step
+also moves the altitude (`updRelief`) and the view (`updView`), because both decide where things are and what is hit.
+`draw` then does the following:
 
-1. `updRelief` and `updJourney` set ground height, altitude and how far a stage has got on its way.
+1. `updJourney` works out how far a stage has got on its way.
 2. Player, enemies, boss, effects and scenery push matrices into instanced batches (`pushRaw`).
 3. `renderFrame` draws shadows, the scene, bloom, ambient occlusion, depth of field and the final grade.
+
+Drawing code that throws out particles every frame must use `often(p)` and `times(n)` (`js/fx/particles.js`), never a bare
+`rnd() < p`: they follow the time that passed, so the amount is the same at any frame rate and zero while paused.
 
 `SIM.on` switches off everything visual. The autopilot test relies on it.
 
@@ -41,7 +46,8 @@ Craft are always drawn with their belly towards the ground. In the side view you
 
 ## Stages
 
-`STAGES` (`js/stages/stages.js`) lists palette, light, view changes and altitude plan. `layout.js` places scenery in
+`STAGES` (`js/stages/stages.js`) lists palette, light, view changes, altitude plan and every other plain value that
+differs between stages; add new ones there, not in an array of their own. `layout.js` places scenery in
 40-unit chunks from a seeded generator, so a stage is the same every time.
 
 A stage is a list of **districts** (`districts([[chunks, builder], ...])`), passed in order, the last one repeating for the

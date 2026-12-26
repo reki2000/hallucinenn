@@ -10,6 +10,9 @@ function simFrame(dt) {
     // Travel the same distance before control returns, including at the Ark gates.
     const pace = gm.phase === 'intro' ? 3 / stageIntroDuration : gm.phase === 'boss' ? BOSS_PACE : 1;
     gm.scroll += gm.spd * pace * dt;
+    // altitude and view decide where things are and what can be hit, so they belong to the step
+    updRelief(dt);
+    updView(dt);
     stepPlay(dt);
     if (gm.state !== 'play') return;
     if (gm.phase === 'intro') {
@@ -49,7 +52,7 @@ function simFrame(dt) {
 }
 function camPlay(dt) {
   camera.fov = 50;
-  updView(gm.paused ? 0 : dt);
+  updView(gm.state === 'play' ? 0 : dt);
   U.uFogS.value = view.D + 6;
   let k = 0;
   const pt = gm.pt;
@@ -130,7 +133,7 @@ function draw(dt) {
   gm.shake = damp(gm.shake, 0, 4.5, dt);
   post.flash = damp(post.flash, 0, 5, dt);
   let bars = 0;
-  updRelief(dt);
+  if (gm.state !== 'play') updRelief(dt);
   updJourney(dt);
   if (gm.state === 'play' || gm.state === 'over') {
     camPlay(dt);
