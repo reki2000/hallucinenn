@@ -337,6 +337,8 @@ function drawWorld(scroll, time) {
   for (let k = k0; k <= k1; k++) {
     const base = scroll - k * CH;
     for (const o of chunk(env, k)) {
+      // Keep the alpine flyby clear without modifying the shared stage scenery.
+      if (gm.state === 'opening' && env.i === 2 && o.n === 'd_guard') continue;
       const z = o.z + base;
       if (z > 50 || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value)) continue;
       if (!o.br) {
