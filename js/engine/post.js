@@ -1,4 +1,4 @@
-// Post processing and moving lights
+// Post processing
 
 // ---------- post processing ----------
 const post = { q: 1, fz: 60, fr: 80, fn: 0, shocks: [], flash: 0, flashC: [1, 1, 1], fade: 1, scale: 1, ab: 0, bars: 0 };
@@ -159,26 +159,4 @@ function renderFrame() {
     s ? O.sh.value[i].set(s.x, s.y, s.r, s.a) : O.sh.value[i].set(0, 0, -9, 0);
   }
   pass(post.out, null);
-}
-// moving explosion lights: keep the four brightest
-const lights = [];
-function light(x, y, z, r, g, b, pw, life) {
-  lights.push({ x, y, z, r, g, b, pw, t: 0, life });
-}
-function updLights(dt) {
-  for (let i = lights.length - 1; i >= 0; i--) {
-    const l = lights[i];
-    l.t += dt;
-    if (l.t >= l.life) lights.splice(i, 1);
-    else l.k = l.pw * (1 - l.t / l.life) ** 2;
-  }
-  lights.sort((a, b) => b.k - a.k);
-  for (let i = 0; i < 4; i++) {
-    const l = lights[i];
-    if (l) {
-      U.uL.value[i].set(l.x, l.y, l.z, 60 + l.pw * 8);
-      U.uLC.value[i].set(l.r * l.k, l.g * l.k, l.b * l.k);
-    } else U.uLC.value[i].set(0, 0, 0);
-  }
-  if (lights.length > 30) lights.length = 30;
 }

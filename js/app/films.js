@@ -1,12 +1,6 @@
 // Opening and ending films
 
 // ---------- cinematics ----------
-const pose = { p: V3(), t: V3(), u: V3(0, 1, 0) };
-const setPose = (a, b, c, d, e, f, ux = 0, uy = 1, uz = 0) => {
-  pose.p.set(a, b, c);
-  pose.t.set(d, e, f);
-  pose.u.set(ux, uy, uz);
-};
 const narration = [
   [0, ''],
   [4.3, 'I was on watch the night the stars went out.'],

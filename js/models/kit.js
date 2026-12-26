@@ -3,11 +3,13 @@
 // 7 curtain wall, 8 dark glass, 9 machinery, 10 concrete, 11 carved relief, 12 rock, 13 bark, 14 alien tissue, 15 deck plate, 16 roofing, 17 polished metal
 const _BC = [];
 for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) _BC.push([x, y, z]);
+const MATID = { e9: 1, 0: 0 };
 class Mk {
   constructor() {
     this.P = [];
     this.N = [];
     this.C = [];
+    this.bk = []; // baked parts
   }
   add(g, col, id = 0, x = 0, y = 0, z = 0, o = {}) {
     g = g.index ? g.toNonIndexed() : g;
@@ -382,11 +384,56 @@ class Mk {
       }
     return this;
   }
+  // a mesh modelled in sculta (tools/models)
+  bake(n, o = {}) {
+    const B = BAKED[n],
+      bin = atob(B.d),
+      L = bin.length,
+      u = new Uint8Array(L);
+    for (let i = 0; i < L; i++) u[i] = bin.charCodeAt(i);
+    const p = new Int16Array(u.buffer, 0, B.v * 3),
+      ix = new Uint16Array(u.buffer, B.v * 6, B.i),
+      nr = new Int8Array(u.buffer, B.v * 6 + B.i * 2, B.v * 3);
+    const P = new Float32Array(B.i * 3),
+      N = new Float32Array(B.i * 3),
+      C = new Float32Array(B.i * 4),
+      s = (B.s / 32767) * (o.s || 1),
+      y = o.y || 0;
+    let k = 0;
+    for (const [pi, ct] of B.g) {
+      const [c, id] = B.p[pi],
+        m = id in MATID ? MATID[id] : +id;
+      for (let e = k + ct; k < e; k++) {
+        const i = ix[k] * 3;
+        P[k * 3] = p[i] * s;
+        P[k * 3 + 1] = p[i + 1] * s + y;
+        P[k * 3 + 2] = p[i + 2] * s;
+        N[k * 3] = nr[i] / 127;
+        N[k * 3 + 1] = nr[i + 1] / 127;
+        N[k * 3 + 2] = nr[i + 2] / 127;
+        C.set(c, k * 4);
+        C[k * 4 + 3] = m;
+      }
+    }
+    this.bk.push([P, N, C]);
+    return this;
+  }
   geo() {
+    const parts = [[Float32Array.from(this.P), Float32Array.from(this.N), Float32Array.from(this.C)], ...this.bk],
+      cat = (k) => {
+        const n = parts.reduce((a, p) => a + p[k].length, 0),
+          r = new Float32Array(n);
+        let o = 0;
+        for (const p of parts) {
+          r.set(p[k], o);
+          o += p[k].length;
+        }
+        return r;
+      };
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
-    g.setAttribute('col', new THREE.Float32BufferAttribute(this.C, 4));
+    g.setAttribute('position', new THREE.BufferAttribute(cat(0), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(cat(1), 3));
+    g.setAttribute('col', new THREE.BufferAttribute(cat(2), 4));
     return g;
   }
 }

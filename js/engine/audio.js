@@ -1,6 +1,5 @@
 // Generated recordings. Keep only the current long track decoded.
 const AU = { ctx: null, bgm: true, sfx: true, want: null, playing: null, request: 0 };
-const SIM = { on: false };
 const effects = {
   // gain, minimum interval in seconds
   dock: [0.9, 0.25],

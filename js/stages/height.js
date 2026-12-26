@@ -1,4 +1,4 @@
-// Ground height on the CPU, altitude and cloud decks
+// Ground height on the CPU and flight altitude
 
 // ---- terrain height on the CPU (same formulas as the shader) ----
 const _rd = (x, y) => {
@@ -45,68 +45,6 @@ function altPlan() {
       return n ? lerp(a[i][1], n[1], smooth(a[i][0], n[0], t)) : a[i][1];
     }
   return a[0][1];
-}
-const cloudY = () => env.st.cloud.y - ALT;
-// a cloud deck at a fixed height: seen above when low, punched through in a climb, spread out below when high
-function clouds(sc, t) {
-  if (!env.st.cloud || (gm.state !== 'play' && gm.state !== 'over')) return;
-  const y = cloudY(),
-    { c } = env.st.cloud,
-    top = view.th < 0.7,
-    al = top ? smooth(7, -5, y) : smooth(16, 8, y);
-  if (al > 0.01) {
-    const n = (top ? 110 : 84) * quality.fx;
-    for (let i = 0; i < n; i++) {
-      const L = 230,
-        z = wrap(AR[(i * 3 + 2) % 900] * L + sc, L) - L + 42,
-        x = -104 + AR[(i * 3) % 900] * (top ? 190 : 122),
-        big = 0.5 + 0.5 * sin(x * 0.07 + (z - sc) * 0.045 + sin((z - sc) * 0.021) * 2);
-      if (big < 0.22) continue;
-      const low = i % 2,
-        sh = low ? 0.62 + 0.16 * big : 0.94 + 0.16 * big,
-        r = (7 + AR[(i * 3 + 1) % 900] * 9) * (0.55 + 0.75 * big);
-      S1.add(
-        SP.PUFF,
-        x + (low ? r * 0.28 : 0),
-        y + (low ? -2.6 : big * 3.4) + sin(t * 0.2 + i) * 0.5,
-        z + (low ? r * 0.2 : 0),
-        r * (low ? 1.15 : 0.85),
-        c[0] * sh,
-        c[1] * sh,
-        c[2] * (sh + 0.05 * low),
-        (top ? 0.56 : 0.66) * al,
-        AR[(i * 3 + 1) % 900] * 6 + t * 0.015 * ((i % 5) - 2),
-        AR[i % 900],
-      );
-    }
-  }
-  const th = exp(-((y / 4.5) ** 2));
-  if (th > 0.03) {
-    for (let i = 0; i < 20; i++) {
-      const L = 80,
-        z = wrap(AR[i * 5 + 3] * L + sc * 2.2, L) - L + 34;
-      S1.add(
-        SP.PUFF,
-        -24 + AR[i * 5] * 48,
-        y * 0.7 - 7 + AR[i * 5 + 1] * 22,
-        z,
-        7 + AR[i * 5 + 2] * 8,
-        ...c,
-        0.42 * th,
-        AR[i * 5] * 6,
-        AR[i * 5 + 1],
-      );
-    }
-    post.fade = min(1.0, post.fade);
-  }
-  if (gm.phase === 'run') {
-    const up = y < -1;
-    if (gm.up !== undefined && gm.up !== up && !SIM.on) {
-      radio(up ? 'Breaking through the cloud deck' : 'Descending through cloud');
-      sfx('fly');
-    }
-    gm.up = up;
-  } else gm.up = undefined;
 }
 function updRelief(dt) {
   const s = gm.scroll,
