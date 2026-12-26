@@ -45,13 +45,23 @@ gives way to spacious chords on the Moon, a grinding industrial riff in the spac
 symphonic theme inside the Ark. Singularity has its own final battle track.
 
 Music Mode keeps the earlier flute and bass versions of Emerald Drift as tracks 13 and 14.
-Tracks 15–17 let you compare three stage-clear cues. The original plays after each boss.
+Tracks 15–17 let you compare three stage-clear cues. Track 16, **Skylight**, plays after
+each boss. Its syncopated chords come in just after the crash.
 Each stage opens with four or eight bars of accompaniment. Web Audio plays this intro once,
 then loops the main section of the same MP3. Neon Meridian and Iron Artery loop on the downbeat.
 The other tracks blend into the first second of the main section before looping.
 
-The seventeen tracks, English opening narration and twenty-two effects in `audio/` were generated
-with OpenAI Sound and edited for the game. Lock-on uses a soft 68 ms sine tone.
+The pilot reviews the route over cockpit radio at the start of each stage. On the final
+approach, the radio calls follow the Ark's rings and the gate. The opening and ending use
+clean narration. The seventeen tracks, English voices and twenty-two recorded effects in
+`audio/` were generated with OpenAI Sound and edited for the game. Lock-on uses a soft 68 ms sine tone.
+
+## Difficulty
+
+Hard uses the original Normal settings. Normal uses the original Easy settings.
+Easy starts each stage with at least power level 3, two options and five bombs.
+Enemy shots travel at 56% of Hard speed, enemies have 55% of Hard health, and
+the player gets 3.4 seconds of protection after taking a hit.
 
 ## Controls
 

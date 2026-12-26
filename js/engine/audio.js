@@ -43,7 +43,8 @@ function initAudio() {
   master.release.value = 0.16;
   master.connect(c.destination);
   AU.musicBus = c.createGain();
-  AU.musicBus.connect(master);
+  AU.duck = c.createGain();
+  AU.musicBus.connect(AU.duck).connect(master);
   c.resume();
   playSong(AU.want);
   for (const key in effects) effectBuffer(key);
@@ -55,7 +56,7 @@ const introFrames = {
   s4: 333913, s5: 590769, s6: 544865, s7: 390508,
   'emerald-bass': 410880,
 };
-function playSong(key) {
+function playSong(key, fade = 0.22) {
   AU.want = key;
   const c = AU.ctx;
   if (!c) return;
@@ -67,13 +68,16 @@ function playSong(key) {
   if (AU.playing) {
     const { source, gain } = AU.playing;
     gain.gain.cancelScheduledValues(c.currentTime);
-    gain.gain.linearRampToValueAtTime(0, c.currentTime + 0.22);
-    source.stop(c.currentTime + 0.23);
+    gain.gain.setValueAtTime(gain.gain.value, c.currentTime);
+    gain.gain.linearRampToValueAtTime(0, c.currentTime + fade);
+    source.stop(c.currentTime + fade + 0.01);
     AU.playing = null;
   }
   if (!target) return;
   AU.abort = new AbortController();
-  recording(target, AU.abort.signal).then((buffer) => {
+  const audio = target === 'clearB' ? effectBuffer(target) : recording(target, AU.abort.signal);
+  audio.then((buffer) => {
+    if (!buffer) throw Error('Missing recording: ' + target);
     if (request !== AU.request) return;
     startRecording(target, buffer, 0);
   }).catch((error) => {
@@ -120,9 +124,14 @@ function seekSong(seconds) {
 async function sfx(key, volume = 1, preview = false) {
   const c = AU.ctx;
   if (!c || (!preview && !AU.sfx) || SIM.on) return;
+  // The collision starts the clear phase before the sample promise resolves.
+  const finale = key === 'down' || key === 'impact';
   const silent = () => !preview && (
     (gm.state === 'opening' && (AU.film?.clock || 0) < 3.8) ||
-    (gm.state === 'play' && (gm.phase === 'clear' || (gm.boss?.die !== undefined && key !== 'down' && key !== 'impact')))
+    (gm.state === 'play' && !finale && (
+      gm.phase === 'clear' || gm.boss?.die !== undefined ||
+      (gm.phase === 'warn' && key !== 'warn')
+    ))
   );
   if (silent()) return;
   if (!effects[key]) return;
@@ -133,7 +142,7 @@ async function sfx(key, volume = 1, preview = false) {
   if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : !AU.sfx || last[key] !== t || c.currentTime - t > 0.3)) return;
   const source = c.createBufferSource(), gain = c.createGain();
   source.buffer = buffer;
-  const mix = preview ? 1 : gm.state === 'opening' ? 0.08 : 0.32;
+  const mix = preview ? 1 : gm.state === 'opening' || gm.state === 'end' ? 0.08 : finale ? 0.55 : 0.32;
   gain.gain.value = level * volume * mix;
   source.connect(gain).connect(AU.master);
   source.start();
@@ -148,6 +157,34 @@ function lockTone() {
     data[i] = Math.sin(2 * Math.PI * 880 * t) * Math.sin(Math.PI * i / data.length) ** 2;
   }
   return b;
+}
+
+// Only the current scene owns the narration and the music ducking envelope.
+function stopLine() {
+  const line = AU.line;
+  AU.line = null;
+  line?.source?.stop();
+  if (AU.duck) AU.duck.gain.setTargetAtTime(1, AU.ctx.currentTime, 0.22);
+}
+async function speakLine(key) {
+  stopLine();
+  const c = AU.ctx;
+  if (!c || SIM.on || gm.demo || !(AU.sfx || AU.bgm)) return;
+  const line = AU.line = {};
+  const buffer = await effectBuffer(key);
+  if (AU.line !== line) return;
+  if (!buffer) return stopLine();
+  const source = line.source = c.createBufferSource();
+  source.buffer = buffer;
+  source.connect(AU.master);
+  source.onended = () => {
+    if (AU.line === line) {
+      AU.line = null;
+      AU.duck.gain.setTargetAtTime(1, c.currentTime, 0.32);
+    }
+  };
+  AU.duck.gain.setTargetAtTime(0.32, c.currentTime, 0.045);
+  source.start();
 }
 
 function startVoice() {

@@ -114,6 +114,12 @@ const bearing = (x, y, z) => {
 };
 const say = (id, at, text) => {
   if (gm.phase === 'run' && !gm.said?.[id] && gm.scroll > at) {
+    if (gm.stage === 7 && !gm.demo) {
+      // The first two distance marks can both be behind us on gaining control.
+      if (AU.line || gm.pt < (gm.nextArkLine || 0)) return;
+      speakLine('ark' + 'ijkl'.indexOf(id));
+      gm.nextArkLine = gm.pt + 3.45;
+    }
     (gm.said = gm.said || {})[id] = 1;
     radio(text);
   }

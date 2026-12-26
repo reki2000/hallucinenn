@@ -32,6 +32,15 @@ function stepPlay(dt) {
       }
     if ((gm.pt > gm.runLen && ens.length === 0) || gm.pt > gm.runLen + 8) startWarn();
   } else if (ph === 'warn') {
+    if (gm.warningBeat < 4 && gm.pt >= gm.warningBeat * 0.8) {
+      if (!gm.warningBeat) {
+        $('warnb').textContent = STAGES[gm.stage].boss;
+        $('warn').className = 'on';
+      }
+      sfx('warn');
+      gm.warningBeat++;
+    }
+    if (gm.pt > 3.3) $('warn').className = '';
     if (gm.pt > 3.4) startBoss();
   }
   if (gm.boss) stepBoss(gm.boss, dt);

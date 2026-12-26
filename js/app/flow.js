@@ -33,11 +33,15 @@ function nextShot() {
   if (gm.si >= L.length) return E ? creditScene() : toTitle(true);
   setEnv(L[gm.si].env);
   gm.scroll = 300 + gm.si * 517 + (L[gm.si].env === 4 ? 1900 : 0);
-  if (E) cap(L[gm.si].c);
+  if (E) {
+    cap(L[gm.si].c);
+    speakLine('ending' + gm.si);
+  }
   if (E || gm.si > 0) sfx('fly');
 }
 // the last picture stays up behind the score
 function creditScene() {
+  stopLine();
   gm.si = ENDS.length;
   cap('');
   setEnv(4);
@@ -47,6 +51,11 @@ function creditScene() {
   $('ends').textContent = floor(gm.score).toLocaleString('en-US');
 }
 function clearAll() {
+  stopLine();
+  $('stage-name').hidden = true;
+  document.body.classList.remove('stage-intro');
+  $('card').className = $('warn').className = $('radio').className = '';
+  radioT = 0;
   ens.length = ebs.length = pshots.length = homs.length = items.length = beams.length = parts.length = debris.length = 0;
   gm.boss = null;
   P.locks = [];
@@ -124,23 +133,48 @@ function startStage(i, full = true) {
   loadWaves(i);
   gm.ei = 0;
   gm.said = {};
+  gm.nextArkLine = 0;
   trip.cap = -1;
   ALT = STAGES[i].alt[0][1];
   show();
   document.body.dataset.s = gm.demo ? 'demo' : 'play';
   cap('');
-  $('stg').innerHTML = '';
-  const s = STAGES[i];
-  $('cardn').textContent = 'STAGE ' + (i + 1);
-  $('cardj').textContent = s.jp;
-  $('carde').textContent = s.en;
-  $('card').className = 'on';
-  setTimeout(() => ($('card').className = ''), 3400);
   $('stg').textContent = 'STAGE ' + (i + 1);
   playSong('s' + i);
-  sfx('fly');
   gm.next = 0;
-  flash(0.6, [0, 0, 0]);
+  if (gm.demo) return;
+  const name = $('stage-name');
+  name.replaceChildren(...Array.from(STAGES[i].jp, ch => {
+    const letter = document.createElement('span');
+    letter.textContent = ch;
+    letter.style.visibility = 'hidden';
+    return letter;
+  }));
+  name.hidden = false;
+  document.body.classList.add('stage-intro');
+  gm.briefed = false;
+  post.fade = post.flash = 0;
+  if (AU.ctx && !SIM.on) {
+    if (i < 7) effectBuffer('radio' + i);
+    else for (let n = 0; n < 4; n++) effectBuffer('ark' + n);
+  }
+}
+// Reserve the complete title width so existing letters never move.
+function stageTitle(t) {
+  const name = $('stage-name'), letters = name.children;
+  const first = floor(clamp((t - 2) / 0.9) * letters.length);
+  const end = Math.ceil(clamp((t - 0.12) / 1.45) * letters.length);
+  for (let i = 0; i < letters.length; i++)
+    letters[i].style.visibility = i >= first && i < end ? 'visible' : 'hidden';
+  if (t >= 0.9 && !gm.briefed) {
+    gm.briefed = true;
+    if (gm.stage < 7) speakLine('radio' + gm.stage);
+    sfx('fly', 0.4);
+  }
+  if (t >= 2.9) {
+    name.hidden = true;
+    document.body.classList.remove('stage-intro');
+  }
 }
 function newGame(i) {
   gm.score = 0;
@@ -170,17 +204,16 @@ function startDemo() {
 }
 function startWarn() {
   gm.phase = 'warn';
-  gm.pt = 0;
-  $('warn').className = 'on';
-  $('warnb').textContent = STAGES[gm.stage].boss;
-  playSong(null);
-  for (let i = 0; i < 4; i++) setTimeout(() => gm.state === 'play' && sfx('warn'), i * 800);
-  setTimeout(() => ($('warn').className = ''), 3300);
+  gm.pt = -1.5;
+  gm.warningBeat = 0;
+  playSong(null, 1.25);
   gm.spdT = STAGES[gm.stage].spd * 1.35;
 }
 function startClear() {
   gm.phase = 'clear';
-  playSong('clear');
+  gm.clearCue = false;
+  if (gm.stage === 7 && AU.ctx && !SIM.on && (AU.sfx || AU.bgm))
+    ENDS.forEach((_, i) => effectBuffer('ending' + i));
   gm.pt = 0;
   gm.spdT = STAGES[gm.stage].spd;
   P.inv = 99;
@@ -189,10 +222,6 @@ function startClear() {
   $('cardn').textContent = 'STAGE ' + (gm.stage + 1);
   $('cardj').textContent = 'Sector clear';
   $('carde').textContent = 'Bonus ' + b.toLocaleString('en-US');
-  setTimeout(() => {
-    if (gm.phase === 'clear') $('card').className = 'on';
-  }, 900);
-  setTimeout(() => ($('card').className = ''), 4600);
   saveHi();
 }
 function saveHi() {
@@ -203,6 +232,8 @@ function saveHi() {
   }
 }
 function gameOver() {
+  stopLine();
+  $('warn').className = '';
   if (gm.demo) return toTitle();
   saveHi();
   gm.state = 'over';

@@ -68,6 +68,11 @@ function resetPlayer(full) {
     P.pow = max(1, P.pow - 1);
     P.opt = max(1, P.opt);
   }
+  if (gm.diff === 0) {
+    P.pow = max(3, P.pow);
+    P.opt = max(2, P.opt);
+    P.bomb = 5;
+  }
   for (let i = 0; i < 4; i++) P.o[i] = { f: P.f - 1, l: 0, h: 0 };
 }
 function updPlayer(dt, ctrl) {
@@ -291,7 +296,7 @@ function useBomb() {
 }
 function hitPlayer() {
   if (P.inv > 0 || P.dead || gm.phase === 'clear' || gm.phase === 'dying') return;
-  P.inv = 1.9;
+  P.inv = gm.diff === 0 ? 3.4 : 1.9;
   P.sh--;
   if (gm.demo && P.sh < 1) P.sh = 1;
   W3(P.f, P.l);

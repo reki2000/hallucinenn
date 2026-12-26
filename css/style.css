@@ -661,3 +661,22 @@ h2 {
   pointer-events: none;
 }
 #tracks [data-song="clearC"] { grid-column: 1 / -1; }
+
+#stage-name {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  white-space: pre;
+  pointer-events: none;
+  font: 600 clamp(18px, 4.9vw, 54px)/1.15 'Chakra Petch', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #effcff;
+  text-shadow: 0 2px 9px #001128, 0 0 18px #5ddcff70;
+}
+body[data-s='menu'] #stage-name { display: none; }
+body.stage-intro :is(#hud, #bp, #pad) {
+  visibility: hidden;
+}

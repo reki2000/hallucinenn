@@ -17,6 +17,7 @@ function cycleSnd() {
   const n = ((AU.bgm ? 2 : 0) + (AU.sfx ? 1 : 0) + 3) % 4;
   AU.bgm = !!(n & 2);
   AU.sfx = !!(n & 1);
+  if (!AU.bgm && !AU.sfx) stopLine();
   playSong(AU.want);
   store.set({ bgm: AU.bgm, sfx: AU.sfx });
   paintMenu();

@@ -11,6 +11,7 @@ function simFrame(dt) {
     stepPlay(dt);
     if (gm.state !== 'play') return;
     if (gm.phase === 'intro') {
+      stageTitle(gm.pt);
       gm.roll = (1 - smooth(0.3, 2.2, gm.pt)) * TAU;
       if (gm.pt > 3) {
         gm.phase = 'run';
@@ -21,9 +22,14 @@ function simFrame(dt) {
       }
     }
     if (gm.phase === 'clear') {
+      if (!gm.clearCue && gm.pt >= 1.05) {
+        gm.clearCue = true;
+        playSong('clearB');
+      }
+      $('card').classList.toggle('on', gm.pt >= 1.05 && gm.pt < 4.9);
       gm.fly = gm.pt > 2.4 ? (gm.pt - 2.4) ** 2 * 16 : 0;
       gm.roll = smooth(1.6, 3, gm.pt) * TAU;
-      if (gm.pt > 5) {
+      if (gm.pt > 6.1) {
         gm.fly = gm.roll = 0;
         if (gm.demo) return toTitle();
         (gm.stage >= 7 ? startEnd() : startStage(gm.stage + 1, false), (P.pow = min(5, P.pow + 1)));
@@ -171,7 +177,9 @@ function draw(dt) {
     post.fr = gm.state === 'title' ? 70 : 120;
     post.fn = 2.5;
   }
-  if (gm.state !== 'opening') post.fade = min(1, post.fade + dt * 2.5);
+  if (gm.state === 'play' && gm.phase === 'intro') post.fade = smooth(0.78, 2.6, gm.pt);
+  else if (gm.state === 'play' && gm.phase === 'clear') post.fade = 1 - smooth(5.1, 6.1, gm.pt);
+  else if (gm.state !== 'opening') post.fade = min(1, post.fade + dt * 2.5);
   updPits(dt);
   runFx(dt);
   runWrecks(dt);

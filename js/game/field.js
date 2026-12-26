@@ -30,9 +30,9 @@ const gm = {
   cont: 0,
 };
 const DIFF = [
-  { n: 'EASY', sp: 0.78, rt: 1.4, hp: 0.8 },
-  { n: 'NORMAL', sp: 1, rt: 1, hp: 1 },
-  { n: 'HARD', sp: 1.22, rt: 0.72, hp: 1.1 },
+  { n: 'EASY', sp: 0.56, rt: 2, hp: 0.55 },
+  { n: 'NORMAL', sp: 0.78, rt: 1.4, hp: 0.8 },
+  { n: 'HARD', sp: 1, rt: 1, hp: 1 },
 ];
 // V overhead, C pursuit, B high behind, Q centered glide, A approach (low behind, to see where we are going), H broadside
 const VIEW = {

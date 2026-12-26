@@ -511,7 +511,7 @@ const BOSS = [
       if (b.hpk < 0.65)
         tick(b, 'b', 5.5, (n) => {
           beam(c, -0.9, { spin: 0.75, w: 0.7, dur: 2.2, c: [0.3, 0.8, 1] });
-          if (gm.diff > 1 || b.hpk < 0.3) beam(c, 0.9, { spin: -0.75, w: 0.5, dur: 2.2, warn: 1.6, c: [0.3, 0.8, 1] });
+          if (b.hpk < 0.3) beam(c, 0.9, { spin: -0.75, w: 0.5, dur: 2.2, warn: 1.6, c: [0.3, 0.8, 1] });
         });
       if (b.hpk < 0.5)
         tick(b, 'm', 4, () => {
@@ -836,6 +836,7 @@ function stepBoss(b, dt) {
   if (b.core.dead) {
     b.die = 0;
     sfx('down');
+    if (AU.ctx && AU.bgm && !SIM.on) effectBuffer('clearB');
     b.bn = 0;
     cancelBullets();
     P.inv = 9;
