@@ -30,7 +30,7 @@ function stepPlay(dt) {
         }
         break;
       }
-    if ((gm.pt > gm.runLen && ens.length === 0) || gm.pt > gm.runLen + 8) startWarn();
+    checkWarning();
   } else if (ph === 'warn') {
     if (gm.warningBeat < 4 && gm.pt >= gm.warningBeat * 0.8) {
       if (!gm.warningBeat) {

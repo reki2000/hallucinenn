@@ -117,6 +117,7 @@ function startStage(i, full = true) {
   gm.state = 'play';
   gm.stage = i;
   gm.phase = 'intro';
+  gm.warnFadeAt = null;
   gm.pt = 0;
   gm.vi = 0;
   gm.slow = 1;
@@ -212,11 +213,20 @@ function startDemo() {
   for (let k = 0; k < v.length; k++) if (skip >= v[k][0]) gm.vi = k;
   setView(v[gm.vi][1], true);
 }
-function startWarn() {
+function checkWarning() {
+  // Fade early once the last wave is gone, or as the eight-second cutoff approaches.
+  const remaining = gm.runLen + (ens.length ? 8 : 0) - gm.pt;
+  const fade = 2.5, lead = 1.25;
+  if (remaining <= lead && gm.warnFadeAt === null) {
+    gm.warnFadeAt = gm.pt;
+    playSong(null, fade);
+  }
+  if (remaining > 0) return;
+  // If the last enemy survived past runLen, let the fade finish before the siren.
+  const elapsed = gm.pt - gm.warnFadeAt;
   gm.phase = 'warn';
-  gm.pt = -1.5;
+  gm.pt = -Math.max(1.5, fade + 0.25 - elapsed);
   gm.warningBeat = 0;
-  playSong(null, 1.25);
   gm.spdT = STAGES[gm.stage].spd * 1.35;
 }
 function startClear() {

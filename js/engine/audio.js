@@ -14,7 +14,7 @@ const effects = {
 const samples = new Map();
 const last = {};
 async function recording(key, signal) {
-  const res = await fetch('audio/' + key + '.mp3' + (key === 's0' ? '?v=turn1' : ''), { signal });
+  const res = await fetch('audio/' + key + '.mp3' + (key === 's0' ? '?v=turn1' : key === 'dock' ? '?v=hall1' : ''), { signal });
   if (!res.ok) throw Error(key + ': ' + res.status);
   return AU.ctx.decodeAudioData(await res.arrayBuffer());
 }
@@ -150,14 +150,6 @@ async function sfx(key, volume = 1, preview = false) {
   // latch impacts on the same timeline, skipping the overlapping wind-ups.
   const linked = docking && t - (AU.lastMotor ?? -Infinity) < 0.8;
   if (docking) AU.lastMotor = t;
-  if (docking && AU.playing) {
-    const music = AU.playing.gain.gain, now = c.currentTime;
-    music.cancelScheduledValues(now);
-    music.setValueAtTime(music.value, now);
-    music.linearRampToValueAtTime(0.36, now + 0.10);
-    music.setValueAtTime(0.36, now + 0.76);
-    music.linearRampToValueAtTime(0.68, now + 1.25);
-  }
   source.connect(gain).connect(AU.master);
   if (linked) {
     const at = c.currentTime + 0.48;
