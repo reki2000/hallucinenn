@@ -167,7 +167,7 @@ void main(){
  else if(id<8.5){c=tint*.10;ro=.05;me=0.;}
  else if(id<9.5){tex(1.,uv*.34+vSeed*3.);c*=tint*1.8;nk=1.5;float li=step(.988,h21(floor(uv*3.1)+vSeed))*clamp(1.5-fwidth(uv.x*3.1)*2.5,0.,1.);em=vec3(1.,.62,.28)*li*step(length(fract(uv*3.1)-.5),.16)*4.;}
  else if(id<10.5){tex(2.,uv*.17+vSeed*5.);c*=tint*1.5;}
- else if(id<11.5){tex(5.,uv*.115+vSeed*0.);c*=tint*1.5;nk=1.9;float gl=smoothstep(.62,.3,ao)*step(.86,h21(floor(uv*.46)));em=vec3(.05,.9,.75)*gl*(.5+.4*sin(uTime*1.3+vLoc.y));}
+ else if(id<11.5){tex(5.,uv*.115);c*=tint*1.5;nk=1.9;float gl=smoothstep(.62,.3,ao)*step(.86,h21(floor(uv*.46)));em=vec3(.05,.9,.75)*gl*(.5+.4*sin(uTime*1.3+vLoc.y));}
  else if(id<12.5){vec3 b=pow(a,vec3(4.));b/=b.x+b.y+b.z;vec3 q=vLoc*.21+vSeed*3.;vec4 A=texture(tA,vec3(q.zy,3.))*b.x+texture(tA,vec3(q.xz,3.))*b.y+texture(tA,vec3(q.xy,3.))*b.z,M=texture(tN,vec3(q.zy,3.))*b.x+texture(tN,vec3(q.xz,3.))*b.y+texture(tN,vec3(q.xy,3.))*b.z;c=A.rgb*A.rgb*tint*2.;ao=A.a;nr=M.xy*2.-1.;ro=M.z;nk=1.7;}
  else if(id<13.5){tex(11.,vec2(atan(vON.x,vON.z)*.32,vLoc.y*.3));c*=tint*1.8;nk=1.3;}
  else if(id<14.5){tex(10.,uv*.16+vSeed);c*=tint*2.;nk=1.8;em=vec3(.06,.8,.6)*smoothstep(.35,.2,ao)*.35;}

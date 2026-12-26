@@ -122,6 +122,7 @@ function apply(c) {
 }
 function draw(dt) {
   // draw the current state; dt advances purely visual effects
+  frameDt = dt;
   U.uTime.value = gm.time % 600;
   U.uFogS.value = 22;
   gm.shake = damp(gm.shake, 0, 4.5, dt);

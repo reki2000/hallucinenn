@@ -12,6 +12,22 @@ const _rd = (x, y) => {
   }
   return s;
 };
+const crater = (x, y, s, k) => {
+  x /= s;
+  y /= s;
+  const i = floor(x),
+    j = floor(y);
+  let h = 0;
+  for (let b = -1; b <= 1; b++)
+    for (let a = -1; a <= 1; a++) {
+      const u = i + a,
+        v = j + b,
+        r = 0.18 + 0.3 * _h(u + 7.7, v + 7.7),
+        d = hypot(x - u - 0.25 - 0.5 * _h(u, v), y - v - 0.25 - 0.5 * _h(u + 3.3, v + 3.3)) / r;
+      if (d < 1.6) h += r * s * k * (d < 1 ? (d * d - 1) * 0.5 + 0.16 : 0.16 * exp(-(d - 1) * 5));
+    }
+  return h;
+};
 const AMP = [5, 0, 9, 6, 0, 7, 9, 7];
 // the swell of the land, held flat (AMPK) while a stage passes through a gate
 let AMPK = 1;
@@ -142,7 +158,13 @@ function HT(T, x, z) {
       );
     }
     case 5:
-      return -19 + _fb(x * 0.08, z * 0.08) * 1.6 + smooth(50, 120, sx) * 34 * _rd(x * 0.014, z * 0.014);
+      return (
+        -19 +
+        crater(x, z, 46, 0.55) +
+        crater(x + 17, z + 17, 17, 0.5) +
+        _fb(x * 0.08, z * 0.08) * 1.6 +
+        smooth(50, 120, sx) * 34 * _rd(x * 0.014, z * 0.014)
+      );
     case 6:
       return -27 + smooth(8, 11, abs(x)) * (8 + floor(_h(floor(x / 8), floor(z / 8)) * 4) * 1.1) + smooth(38, 42, -x) * 10;
     case 7: {

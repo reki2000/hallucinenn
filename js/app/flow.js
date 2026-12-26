@@ -141,7 +141,6 @@ function startStage(i, full = true) {
   cap('');
   $('stg').textContent = 'STAGE ' + (i + 1);
   playSong('s' + i);
-  gm.next = 0;
   if (gm.demo) return;
   prepareTitle(STAGES[i].jp);
   document.body.classList.add('stage-intro');

@@ -1,7 +1,5 @@
 // Post processing and moving lights
 
-// depth-tested sprites, always-on-top sprites, ribbons
-
 // ---------- post processing ----------
 const post = { q: 1, fz: 60, fr: 80, fn: 0, shocks: [], flash: 0, flashC: [1, 1, 1], fade: 1, scale: 1, ab: 0, bars: 0 };
 function initPost() {

@@ -19,7 +19,6 @@ const P = {
   lcd: 0,
   hist: [],
   o: [],
-  alive: true,
   rel: 0,
   beam: 0,
   oa: 0,
@@ -52,7 +51,6 @@ function resetPlayer(full) {
   P.vf = P.vl = 0;
   P.inv = 2;
   P.locks = [];
-  P.alive = true;
   P.dead = 0;
   P.hist = [];
   if (full) {
@@ -136,9 +134,7 @@ function updPlayer(dt, ctrl) {
   }
   P.oa += dt * 3.4;
   for (let i = 0; i < 4; i++) {
-    let f,
-      l,
-      ho = 0;
+    let f, l;
     if (P.form === 0) {
       const q = h[min(h.length - 1, (i + 1) * 8)] || [P.f, P.l];
       f = q[0];
@@ -155,7 +151,6 @@ function updPlayer(dt, ctrl) {
       const a = P.oa + (i * TAU) / P.opt;
       f = P.f + cos(a) * 2.3;
       l = P.l + sin(a) * 2.3;
-      ho = 0;
     }
     const o = P.o[i];
     o.f = damp(o.f, f, 16, dt);
@@ -295,7 +290,7 @@ function useBomb() {
   light(wx, wy, wz, 0.3, 1.4, 1.3, 26, 1.4);
 }
 function hitPlayer() {
-  if (P.inv > 0 || P.dead || gm.phase === 'clear' || gm.phase === 'dying') return;
+  if (P.inv > 0 || P.dead || gm.phase === 'clear') return;
   P.inv = gm.diff === 0 ? 3.4 : 1.9;
   P.sh--;
   if (gm.demo && P.sh < 1) P.sh = 1;

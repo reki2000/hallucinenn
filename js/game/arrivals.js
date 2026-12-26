@@ -216,7 +216,7 @@ const ARR = {
           ])
             RW.line(x + A, y + h, z + B, x + C, y + h, z + D, 0.06, ...c, 0.75 * a);
         }
-        if (rnd() < 0.7)
+        if (often(0.7))
           pt(
             SP.STREAK,
             x + rnd(-r, r),
@@ -300,7 +300,7 @@ const ARR = {
             g,
             N,
           );
-        if (rnd() < 0.25)
+        if (often(0.25))
           bolt(
             [wx + rnd(-R, R), wy + rnd(-R, R) * 0.3, wz + rnd(-R, R)],
             [wx + rnd(-2, 2) * R, wy + rnd(3, 8), wz + rnd(-2, 2) * R],

@@ -176,7 +176,7 @@ const SHOTS = [
       for (const s of [-1, 1]) {
         drawDir('wing', s * 5 + 1, 0.2 + sin(t + s) * 0.3, 4.5, 0, 0, -1, 0, 1, 0, sin(t * 0.9 + s) * 0.2, 1.1);
         S1.add(SP.GLOW, s * 5 + 1, 0.2 + sin(t + s) * 0.3, 6.4, 0.8, 0.3, 1.2, 1.5);
-        trail(s * 2.6, 1, 2, k);
+        trail(s * 2.6, 1, 2);
       }
       const a = lerp(-0.5, 2.3, ease(k));
       setPose(sin(a) * lerp(9, 13, k), lerp(-0.5, 4, k), -cos(a) * 10, 0, 0.8, 0);
@@ -251,7 +251,7 @@ const SHOTS = [
           R = lerp(60, 17, smooth(2, 4.3, t));
         drawE('b4S', cos(a) * R, h + 3 + sin(a * 2) * 2, -46 + sin(a) * R * 0.7, 0, -a + PI / 2, 0, 1.7);
       }
-      if (rnd() < 0.12) bolt([rnd(-26, 26), 44, -60], [rnd(-14, 14), GY, -46], [0.2, 1.2, 0.95], 0.3, 0.3);
+      if (often(0.12)) bolt([rnd(-26, 26), 44, -60], [rnd(-14, 14), GY, -46], [0.2, 1.2, 0.95], 0.3, 0.3);
       S1.add(SP.GLOW, 0, h + 4, -42, 16, 0.05, 0.5, 0.42, smooth(2.6, 4, t) * 0.7);
       drawShip(lerp(9, 3, k), lerp(-9, -6, k), lerp(4, -6, k), -0.25, 0.08, -1, 0, 1, 0, 0.35, 1, 1.2);
       setPose(lerp(15, 9, k), lerp(-13, -9.5, k), lerp(14, 7, k), 0, lerp(-14, -1, k), -46);
@@ -288,11 +288,11 @@ const SHOTS = [
         }
         seen[i] = up;
         if (up)
-          for (let j = 0; j < 2; j++)
+          for (let j = times(2); j > 0; j--)
             pt(SP.STREAK, p[0] + rnd(-3, 3), p[1] - 2, p[2] + rnd(-3, 3), 0, -6, 3, 0.07, 0, 0.7, 0.95, 1.1, 0.9, 0.8, 0.4, 0.05);
       }
       drawShip(lerp(3, 5, k), -10.5 + k * 4.5 + sin(t * 2) * 0.2, 2, 0, 0.05, -1, 0, 1, 0, -0.3 + sin(t * 1.7) * 0.35, 1.1, 1.3);
-      if (rnd() < 0.6) pt(SP.PUFF, 3 + rnd(-1, 1), GY, 4, rnd(-3, 3), rnd(2, 5), 12, 0.7, 1.4, 0.85, 0.95, 1, 0.4, 0.6);
+      if (often(0.6)) pt(SP.PUFF, 3 + rnd(-1, 1), GY, 4, rnd(-3, 3), rnd(2, 5), 12, 0.7, 1.4, 0.85, 0.95, 1, 0.4, 0.6);
     },
   },
 ];
@@ -382,6 +382,6 @@ const ENDS = [
     },
   },
 ];
-function trail(x, y, z, k) {
+function trail(x, y, z) {
   RW.line(x, y, z, x, y, z + 26, 0.05, 0.7, 0.9, 1, 0.35);
 }

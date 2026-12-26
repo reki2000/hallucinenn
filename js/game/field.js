@@ -6,7 +6,6 @@ const gm = {
   state: 'boot',
   phase: '',
   stage: 0,
-  t: 0,
   pt: 0,
   time: 0,
   scroll: 0,
@@ -23,7 +22,6 @@ const gm = {
   paused: false,
   chain: 1,
   chainT: 0,
-  kills: 0,
   wi: 0,
   waves: [],
   boss: null,
@@ -153,8 +151,6 @@ function drawP(n, f, l, h, yaw, pitch, roll, s, tint = WHITE, fl = 0) {
   if (BT) qPl.multiply(BT.q);
   drawE(n, wx, wy, wz, pitch, yaw, roll, s, tint, fl, qPl);
 }
-// draw a small craft: nose along its motion, back partly towards the camera
-
 function drawLimb(n, a, b, w, tint = WHITE, fl = 0) {
   W3(...a);
   const x = wx,

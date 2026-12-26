@@ -209,7 +209,7 @@ const ENTER = [
         fx(1.6, (u, tt) => {
           S1.add(SP.FLARE, x, y, z - 26, 22 * u, 0.4, 0.9, 1.7, u, tt * 3);
           for (let i = 0; i < 4; i++) ringUp(x, y, z - 26, 20 * (1.1 - u) * (1 + i * 0.3) + 2, 0.25, [0.4, 0.9, 1.7], u);
-          if (rnd() < 0.4)
+          if (often(0.4))
             bolt(
               [x + rnd(-14, 14), y + rnd(-9, 9), z - 26],
               [x + rnd(-14, 14), y + rnd(-9, 9), z - 26],
@@ -269,7 +269,7 @@ const ENTER = [
         sfx('rumble');
         fx(1.5, (u, tt) => {
           ringXZ(x, GY + 0.4, z, 12 - 6 * u, 0.4, [1.4, 0.5, 0.2], u * (0.6 + 0.4 * sin(tt * 24)));
-          if (rnd() < 0.5) dust(x + rnd(-6, 6), GY, z + rnd(-6, 6), 1.6, DC.moon, 6);
+          if (often(0.5)) dust(x + rnd(-6, 6), GY, z + rnd(-6, 6), 1.6, DC.moon, 6);
         });
       });
       if (t > 1.5)

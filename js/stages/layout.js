@@ -125,13 +125,13 @@ const districts = (list) => (R, k, A) => {
 const smoke =
   (h, k = 1) =>
   (x, y, z) => {
-    if (rnd() < 0.16) pt(SP.PUFF, x, y + h, z, rnd(1, 2), rnd(3, 5), SCR() * 0.95, k, k * 1.6, 0.4, 0.4, 0.44, 0.3, 2.4, 0.4);
+    if (often(0.16)) pt(SP.PUFF, x, y + h, z, rnd(1, 2), rnd(3, 5), SCR() * 0.95, k, k * 1.6, 0.4, 0.4, 0.44, 0.3, 2.4, 0.4);
   };
 const flames =
   (h, k = 1) =>
   (x, y, z, t, o) => {
     S1.add(SP.GLOW, x, y + h, z, (2.6 + 0.3 * sin(t * 17 + o.o)) * k, 1.5, 0.62, 0.16, 0.9);
-    if (rnd() < 0.35)
+    if (often(0.35))
       pt(
         SP.PUFF,
         x + rnd(-0.4, 0.4) * k,
@@ -453,8 +453,8 @@ function flare(x, y, z, t) {
     Y = y + 19.2,
     Z = z - 15.5;
   S1.add(SP.GLOW, X, Y, Z, 3.6 + sin(t * 21), 1.6, 0.6, 0.15, 1);
-  if (rnd() < 0.5) pt(SP.PUFF, X, Y, Z, rnd(-1, 1), rnd(5, 9), SCR(), 1, 2, 1.5, 0.55, 0.14, -1, rnd(0.4, 0.8));
-  if (rnd() < 0.2) pt(SP.PUFF, X, Y + 3, Z, 2, rnd(4, 7), SCR() * 0.9, 1.6, 2.4, 0.05, 0.05, 0.06, 0.5, 2, 0.4);
+  if (often(0.5)) pt(SP.PUFF, X, Y, Z, rnd(-1, 1), rnd(5, 9), SCR(), 1, 2, 1.5, 0.55, 0.14, -1, rnd(0.4, 0.8));
+  if (often(0.2)) pt(SP.PUFF, X, Y + 3, Z, 2, rnd(4, 7), SCR() * 0.9, 1.6, 2.4, 0.05, 0.05, 0.06, 0.5, 2, 0.4);
 }
 const islands = districts([
   // fishing villages under palms
@@ -963,7 +963,7 @@ function vent(K, x, y, s) {
 // a ladle of molten metal
 function melt(x, y, z, t) {
   S1.add(SP.GLOW, x, y + 2, z, 13 + sin(t * 3), 1.6, 0.5, 0.1, 0.8);
-  if (rnd() < 0.5)
+  if (often(0.5))
     pt(SP.GLOW, x + rnd(-4, 4), y + 2, z + rnd(-4, 4), rnd(-2, 2), rnd(5, 13), SCR(), 0.2, 0, 2.4, 0.9, 0.2, 1, rnd(0.6, 1.3), 6);
 }
 const fortress = districts([

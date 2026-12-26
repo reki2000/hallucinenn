@@ -258,7 +258,6 @@ function animItem(o, z, t, n) {
     if (o.ft !== undefined) {
       const u = max(0, t - o.ft),
         g = min(1.5, 0.05 * u + 0.55 * u * u);
-      const sw = min(u * 5, 1) * 0.0;
       _qa.setFromAxisAngle(ZAX, a.fall * g);
       _eu.set(0, ry, 0, 'XYZ');
       _q.setFromEuler(_eu).premultiply(_qa);
@@ -275,7 +274,7 @@ function animItem(o, z, t, n) {
           dust(x - a.fall * (2 + i * 2.8) * o.s[1], yy + 0.4, z, 1.3, DC.ruin, 5);
           rubble(x - a.fall * (2 + i * 2.8) * o.s[1], yy + 1, z, 0.7, 3);
         }
-      } else if (g < 1.5 && rnd() < 0.5)
+      } else if (g < 1.5 && often(0.5))
         pt(
           SP.PUFF,
           x + rnd(-1, 1),

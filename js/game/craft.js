@@ -559,8 +559,8 @@ function buildJoints() {
 function aimLocal(e) {
   const a = atan2(P.l - e.l, max(0.5, e.f - P.f));
   const v = clamp(a, -1.25, 1.25);
-  e.am = damp(e.am ?? 0, v * cos(view.th), 5, 1 / 60);
-  e.ap = damp(e.ap ?? 0, -v * sin(view.th), 5, 1 / 60);
+  e.am = damp(e.am ?? 0, v * cos(view.th), 5, frameDt);
+  e.ap = damp(e.ap ?? 0, -v * sin(view.th), 5, frameDt);
   return e.am;
 }
 const lost = (e, b) => (e.br || 0) & b;

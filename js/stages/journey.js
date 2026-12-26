@@ -214,7 +214,7 @@ const DRAWTRIP = {
         if (o > 0.5 && o < 27) {
           const c = at(-10, 3, -lock);
           S1.add(SP.GLOW, ...c, 10 + o, 1.2, 0.75, 0.45, 0.35 * sin((o / 27.6) * PI));
-          if (rnd() < 0.5)
+          if (often(0.5))
             pt(
               SP.PUFF,
               c[0] + (rnd() < 0.5 ? -o : o),

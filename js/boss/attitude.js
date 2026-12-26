@@ -22,7 +22,7 @@ function attitude(b, t) {
   const k = smooth(b.E - 1.2, b.E + 2, t),
     a = f(b, t);
   b.at = b.at || [0, 0, 0];
-  for (let i = 0; i < 3; i++) b.at[i] = i === 2 && gm.stage > 5 ? a[i] * k : a[i] * k;
+  for (let i = 0; i < 3; i++) b.at[i] = a[i] * k;
   const li = b.list || 0;
   b.q.setFromEuler(_eu.set(b.at[1], b.at[2], b.at[0] + li, 'YXZ')).premultiply(_q.setFromAxisAngle(ZAX, view.th));
   if (!b.vw && b.hpk < 0.62 && BVW[gm.stage] && t > b.E + 6) {

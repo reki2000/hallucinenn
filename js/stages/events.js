@@ -1,7 +1,6 @@
 // Set pieces, timed per stage
 
 // ---------- set pieces: [time, action] per stage ----------
-const bx = (a, b) => rnd(a, b);
 const EVENTS = [
   [
     [
@@ -44,7 +43,7 @@ const EVENTS = [
         flyby('d_efr', 2.6, 6, (u) => [-24, lerp(16, -22, u * u), lerp(-120, -10, u)], {
           roll: (u) => u * 1.2,
           f: (u, t, p) => {
-            if (rnd() < 0.6) boom(p[0] + rnd(-3, 3), p[1] + rnd(-1, 2), p[2] + rnd(-6, 6), rnd(0.8, 1.8), undefined, rnd() < 0.7);
+            if (often(0.6)) boom(p[0] + rnd(-3, 3), p[1] + rnd(-1, 2), p[2] + rnd(-6, 6), rnd(0.8, 1.8), undefined, rnd() < 0.7);
           },
         });
         later(5.6, () => {
@@ -89,6 +88,19 @@ const EVENTS = [
       },
     ],
     [27, () => leap(-26, -90, -20, 'big')],
+    [
+      30,
+      () => {
+        for (let i = 0; i < 8; i++)
+          cannon([-80, -20, -110 + i * 18], [-50 + i * 4, 46, -90 + i * 14], {
+            c: [1.3, 0.55, 0.2],
+            w: 0.5,
+            ch: 0.3,
+            dl: i * 0.2,
+            hit: 1.6,
+          });
+      },
+    ],
     [
       36,
       () => {
@@ -145,19 +157,6 @@ const EVENTS = [
       },
     ],
     [
-      30,
-      () => {
-        for (let i = 0; i < 8; i++)
-          cannon([-80, -20, -110 + i * 18], [-50 + i * 4, 46, -90 + i * 14], {
-            c: [1.3, 0.55, 0.2],
-            w: 0.5,
-            ch: 0.3,
-            dl: i * 0.2,
-            hit: 1.6,
-          });
-      },
-    ],
-    [
       43,
       () => {
         for (let i = 0; i < 6; i++) later(i * 0.4, () => mega2(-44 + rnd(-8, 8), -6 + rnd(-6, 10), -90 + i * 18, 2.6));
@@ -169,7 +168,7 @@ const EVENTS = [
         flyby('d_efr', 3, 6.5, (u) => [-34, lerp(26, -24, u ** 2), lerp(-140, 0, u)], {
           roll: (u) => -u,
           f: (u, t, p) => {
-            if (rnd() < 0.5) boom(p[0] + rnd(-3, 3), p[1], p[2] + rnd(-7, 7), rnd(0.8, 1.8), undefined, rnd() < 0.7);
+            if (often(0.5)) boom(p[0] + rnd(-3, 3), p[1], p[2] + rnd(-7, 7), rnd(0.8, 1.8), undefined, rnd() < 0.7);
           },
         }),
     ],
@@ -228,7 +227,7 @@ const EVENTS = [
       () =>
         flyby('d_ally', 4.2, 9, (u) => [lerp(-34, -26, u), lerp(-16, -14, u), lerp(60, -150, u)], {
           f: (u, t, p) => {
-            if (rnd() < 0.05) cannon([p[0], p[1] + 3, p[2] - 14], [-60, 10, -150], { w: 0.7, ch: 0.25, du: 0.5, hit: 1.6 });
+            if (often(0.05)) cannon([p[0], p[1] + 3, p[2] - 14], [-60, 10, -150], { w: 0.7, ch: 0.25, du: 0.5, hit: 1.6 });
           },
         }),
     ],
@@ -247,7 +246,7 @@ const EVENTS = [
         flyby('d_ally', 3, 7, (u) => [-40 + u * 8, 2 - u * u * 30, -70 + u * 20], {
           roll: (u) => u * 1.4,
           f: (u, t, p) => {
-            if (rnd() < 0.5) boom(p[0] + rnd(-5, 5), p[1] + rnd(-2, 2), p[2] + rnd(-14, 14), rnd(1, 2.4), undefined, rnd() < 0.8);
+            if (often(0.5)) boom(p[0] + rnd(-5, 5), p[1] + rnd(-2, 2), p[2] + rnd(-14, 14), rnd(1, 2.4), undefined, rnd() < 0.8);
           },
         });
         later(5.8, () => mega(-34, -22, -54, 6));
@@ -504,7 +503,7 @@ function leap(x, z0, z1, kind) {
           splash(p[0], p[2], i ? s * 0.7 : s * 1.7);
           if (!i) shakeIt(0.4);
         }
-        if (up && rnd() < 0.25)
+        if (up && often(0.25))
           pt(SP.STREAK, p[0] + rnd(-2, 2), p[1] - 1, p[2] + rnd(-2, 2), 0, -5, 4, 0.06, 0, 0.7, 0.95, 1.1, 0.9, 0.7, 0.4, 0.05);
       }
     },

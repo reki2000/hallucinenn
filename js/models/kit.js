@@ -238,7 +238,7 @@ class Mk {
     for (const s of [1, -1])
       this.skin(
         col,
-        st.map(([x, y, z, c, t]) => pr.map((p, i) => [x - (o.vert ? 0 : 0), y + s * th[i] * t * (s > 0 ? 0.6 : 0.4), z + p * c])),
+        st.map(([x, y, z, c, t]) => pr.map((p, i) => [x, y + s * th[i] * t * (s > 0 ? 0.6 : 0.4), z + p * c])),
         { open: true, flip: s < 0, mir: o.mir, id: o.id },
       );
     const e = st[st.length - 1],

@@ -8,7 +8,7 @@ const aimA = (f, l) => atan2(P.l - l, -(P.f - f));
 function eb(f, l, a, sp, ty = 0, c = PK, h = 0, r = 0.26) {
   if (ebs.length > 420) return;
   const q = sp * DIFF[gm.diff].sp * (view.F < 11 && view.asp < 1 ? 0.86 : 1);
-  ebs.push({ f, l, vf: -cos(a) * q, vl: sin(a) * q, ty, c, h, r, t: 0, ac: 0 });
+  ebs.push({ f, l, vf: -cos(a) * q, vl: sin(a) * q, ty, c, h, r, t: 0 });
 }
 const ring = (f, l, n, sp, off = 0, ty = 0, c = PK) => {
   for (let i = 0; i < n; i++) eb(f, l, off + (i / n) * TAU, sp, ty, c);
@@ -180,7 +180,7 @@ function updEnemy0(e, dt) {
       if (a < 9.4) {
         const q = smooth(1.4, 2.6, a);
         e.f = tf + sin(a * 1.05 + e.i * 2) * F * 0.2 * q;
-        e.l = e.l0 * L + sin((a - 1.4) * 0.8 + e.i * PI * q * 0) * L * 0.3;
+        e.l = e.l0 * L + sin((a - 1.4) * 0.8) * L * 0.3;
       } else e.f += s * 1.3 * dt * (a - 8.4);
       break;
     }
@@ -286,9 +286,10 @@ function updEnemy0(e, dt) {
       else if (p === 'ring') ring(e.f, e.l, n, v, g);
       else if (p === 'cross') ring(e.f, e.l, n, v, a * 1.5, 1, VI);
       else if (p === 'burst') {
-        e.bn = 5;
+        e.bn = n;
         e.bt = 0;
         e.ba = g;
+        e.bv = v;
       } else if (p === 'mix') {
         e.q = (e.q || 0) + 1;
         if (e.q % 2) fan(e.f, e.l, n, 1.5, v, g, 0, PK);
@@ -305,8 +306,8 @@ function updEnemy0(e, dt) {
       e.bt = 0.1;
       e.bn--;
       const w = 2.1 * e.s;
-      eb(e.f - 1.5, e.l - w, e.ba, 11, 1, OR);
-      eb(e.f - 1.5, e.l + w, e.ba, 11, 1, OR);
+      eb(e.f - 1.5, e.l - w, e.ba, e.bv, 1, OR);
+      eb(e.f - 1.5, e.l + w, e.ba, e.bv, 1, OR);
     }
   }
 }
@@ -322,7 +323,6 @@ function hurt(e, d, soft) {
 }
 function kill(e) {
   e.dead = true;
-  gm.kills++;
   gm.chainT = 2.2;
   gm.score += e.sc * gm.chain;
   deathOf(e);
