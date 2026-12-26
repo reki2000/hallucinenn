@@ -104,9 +104,13 @@ const BOSS = [
     noP: 1,
     init(b) {
       // Give the entire tail a submerged trail before frame one.
-      const [f, l] = levPath(0, view.F, view.L);
-      const [nf, nl] = levPath(0.01, view.F, view.L);
-      const angle = atan2(nl - l, nf - f);
+      b.launchF = view.F;
+      b.launchL = view.L;
+      const [f, l, vf, vl] = levPath(0, b.launchF, b.launchL);
+      b.vf = vf;
+      b.vl = vl;
+      b.jetF = b.jetL = 0;
+      const angle = atan2(vl, vf);
       b.hd = [f, l, angle];
       b.h = Array.from({ length: 72 }, (_, i) => [f - i * 0.5 * cos(angle), l - i * 0.5 * sin(angle)]);
       bpart(b, 'b2H', 0, 0, 820, 1.9, { core: 1, own: 1 });
@@ -121,9 +125,12 @@ const BOSS = [
       let gf = F * 0.34 + sin(T * 1.13 + 0.6) * F * 0.42,
         gl = sin(T * 0.77) * L * 0.72,
         fast = 1;
-      if (t < b.E) {
-        [gf, gl] = levPath(t, F, L);
-      } else {
+      const h = b.hd, l0 = h[1];
+      if (t <= b.E || t - b.dt < b.E) {
+        [h[0], h[1], b.vf, b.vl] = levPath(min(t, b.E), b.launchF, b.launchL);
+        h[2] = atan2(b.vl, b.vf);
+      }
+      if (t > b.E) {
         const c = (t - b.E) % 19;
         if (c < 12.5) b.dv = 0;
         else if (c < 14.4) gl = 31;
@@ -139,24 +146,8 @@ const BOSS = [
           if (abs(b.hd[0] - b.df) < 5 || c > 15.2) b.dv = max(b.dv, 2);
           fast = 1.5;
         }
-      }
-      const h = (b.hd = b.hd || [gf, gl, -PI / 2]),
-        tx = gf - h[0],
-        ty = gl - h[1],
-        far = hypot(tx, ty),
-        v = clamp(far * 1.7 + 5, 8, 24) * fast * sp,
-        R = 4.6 * b.s;
-      const l0 = h[1];
-      if (t < b.E) {
-        h[2] = atan2(ty, tx);
-        h[0] = gf;
-        h[1] = gl;
-      } else {
-        const da = atan2(ty, tx) - h[2];
-        b.om = damp(b.om || 0, clamp(atan2(sin(da), cos(da)) * 4, -v / R, v / R), 7, b.dt);
-        h[2] += b.om * b.dt;
-        h[0] += cos(h[2]) * v * b.dt;
-        h[1] += sin(h[2]) * v * b.dt;
+        levSteer(b, gf, gl, fast * sp, min(b.dt, t - b.E));
+        h[2] = atan2(b.vl, b.vf);
       }
       b.f = h[0];
       b.l = h[1];
@@ -217,6 +208,7 @@ const BOSS = [
         });
     },
     draw(b, t) {
+      levJets(b, t);
       // Keep the field line on the original spine, including destroyed segments.
       let tip = 0;
       for (const e of b.parts) if (!e.dead && e.i) tip = max(tip, e.i);
