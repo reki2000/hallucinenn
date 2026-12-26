@@ -27,11 +27,13 @@ const gm = {
   boss: null,
   cont: 0,
 };
+// shot speed, time between shots, hit points; seconds safe after a hit; the least the player starts a stage with
 const DIFF = [
-  { n: 'EASY', sp: 0.56, rt: 2, hp: 0.55 },
-  { n: 'NORMAL', sp: 0.78, rt: 1.4, hp: 0.8 },
-  { n: 'HARD', sp: 1, rt: 1, hp: 1 },
+  { n: 'EASY', sp: 0.56, rt: 2, hp: 0.55, safe: 3.4, least: { pow: 3, opt: 2, bomb: 5 } },
+  { n: 'NORMAL', sp: 0.78, rt: 1.4, hp: 0.8, safe: 1.9, least: { pow: 1, opt: 1, bomb: 2 } },
+  { n: 'HARD', sp: 1, rt: 1, hp: 1, safe: 1.9, least: { pow: 1, opt: 1, bomb: 2 } },
 ];
+const BOSS_PACE = 0.8; // the scroll slows down for a boss
 // V overhead, C pursuit, B high behind, Q centered glide, A approach (low behind, to see where we are going), H broadside
 const VIEW = {
   V: { th: 0, tilt: 0.24, el: 0, k: 1 },
@@ -54,7 +56,7 @@ const cam = { p: V3(), t: V3(), u: V3(0, 1, 0) },
   _c = V3();
 function updView(dt) {
   view.t = min(1, view.t + dt / 2.4);
-  const e = view.t * view.t * (3 - 2 * view.t),
+  const e = ease(view.t),
     a = view.from,
     b = view.to;
   for (const k of ['th', 'tilt', 'el', 'az', 'k']) view[k] = lerp(a[k] || 0, b[k] || 0, e);

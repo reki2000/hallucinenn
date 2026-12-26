@@ -3,10 +3,10 @@ const { sin, cos, PI, abs, min, max, floor, sqrt, atan2, exp, pow, hypot, sign }
   TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
   lerp = (a, b, t) => a + (b - a) * t,
-  smooth = (a, b, x) => {
-    x = clamp((x - a) / (b - a));
-    return x * x * (3 - 2 * x);
-  };
+  ease = (x) => x * x * (3 - 2 * x),
+  smooth = (a, b, x) => ease(clamp((x - a) / (b - a))),
+  // x brought into 0..L, negative x as well
+  wrap = (x, L) => ((x % L) + L) % L;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - exp(-k * dt));
 const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 const pick = (a) => a[(Math.random() * a.length) | 0];

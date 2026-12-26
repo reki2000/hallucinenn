@@ -1,11 +1,8 @@
 // Jointed craft: moving parts, attitude, contact shadow
 
-// Each stage introduces a new hull or a new pairing of heavy and escort craft.
-const capitalTypes = [
-  [null, null], [0, 0], [1, 1], [2, 2], [3, 3], [0, 3], [1, 0], [3, 2],
-];
+// heavy and escort craft wear the hulls named in STAGES
 function capitalHull(bomber) {
-  const n = capitalTypes[gm.stage]?.[bomber ? 0 : 1];
+  const n = STAGES[gm.stage].hulls?.[bomber ? 0 : 1];
   return n == null ? (bomber ? 'bomB' : 'frig') : 'capital' + n;
 }
 // ---- joints: hang a child model on the matrix pushed last ----

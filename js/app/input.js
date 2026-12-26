@@ -102,7 +102,7 @@ const ACT = {
   },
   'm-op': () => startOpening(),
   'm-diff': () => {
-    gm.diff = (gm.diff + 1) % 3;
+    gm.diff = (gm.diff + 1) % DIFF.length;
     store.set({ diff: gm.diff });
     paintMenu();
   },

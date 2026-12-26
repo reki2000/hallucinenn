@@ -655,8 +655,8 @@ const heights = districts([
 // the railway runs the whole length of the stage
 const mountains = (R, k, A) => {
   // nothing grows on the line
-  heights(R, k, (n, x, ...r) => (abs(x + 31) > 4.5 || n === 'dam' ? A(n, x, ...r) : 0));
-  A('via', -31, -33, -10, 0, 0, 0, 1, 0.72, 1);
+  heights(R, k, (n, x, ...r) => (abs(x - RAILX) > 4.5 || n === 'dam' ? A(n, x, ...r) : 0));
+  A('via', RAILX, -33, -10, 0, 0, 0, 1, 0.72, 1);
 };
 
 // ---------- 4: the temple valley ----------

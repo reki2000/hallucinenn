@@ -15,7 +15,6 @@ const ATT = [
   (b, t) => [0.34 * cos(t * 0.55), 0.34 * sin(t * 0.55), t * 0.24],
   (b, t) => [0.55 * sin(t * 0.43), 0.55 * cos(t * 0.37), t * 0.32],
 ];
-const BVW = ['B', null, 'H', null, null, null, 'C', null];
 function attitude(b, t) {
   const f = ATT[gm.stage];
   if (!f) return;
@@ -25,9 +24,9 @@ function attitude(b, t) {
   for (let i = 0; i < 3; i++) b.at[i] = a[i] * k;
   const li = b.list || 0;
   b.q.setFromEuler(_eu.set(b.at[1], b.at[2], b.at[0] + li, 'YXZ')).premultiply(_q.setFromAxisAngle(ZAX, view.th));
-  if (!b.vw && b.hpk < 0.62 && BVW[gm.stage] && t > b.E + 6) {
+  if (!b.vw && b.hpk < 0.62 && STAGES[gm.stage].bossView && t > b.E + 6) {
     b.vw = 1;
-    setView(BVW[gm.stage]);
+    setView(STAGES[gm.stage].bossView);
   }
 }
 function bossBreak(b) {

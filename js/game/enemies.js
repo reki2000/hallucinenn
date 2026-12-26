@@ -123,6 +123,8 @@ function placeGround(e) {
   e.l = X * c - Y * s;
   e.h = X * s + Y * c;
 }
+// how far forward a craft on the 'hold' path stops: three ranks
+const holdLine = (e) => view.F * (0.62 - 0.18 * (e.i % 3));
 function updEnemy(e, dt) {
   const oh = e.h;
   updEnemy0(e, dt);
@@ -176,7 +178,7 @@ function updEnemy0(e, dt) {
       break;
     }
     case 'hold': {
-      const tf = F * (0.62 - 0.18 * (e.i % 3));
+      const tf = holdLine(e);
       if (a < 9.4) {
         const q = smooth(1.4, 2.6, a);
         e.f = tf + sin(a * 1.05 + e.i * 2) * F * 0.2 * q;
@@ -340,9 +342,9 @@ const ITEM = {
 function take(k) {
   sfx('item');
   gm.score += 500;
-  if (k === 'P') P.pow = min(5, P.pow + 1);
-  if (k === 'O') P.opt = min(4, P.opt + 1);
-  if (k === 'S') P.sh = min(5, P.sh + 2);
-  if (k === 'B') P.bomb = min(5, P.bomb + 1);
+  if (k === 'P') P.pow = min(MAX.pow, P.pow + 1);
+  if (k === 'O') P.opt = min(MAX.opt, P.opt + 1);
+  if (k === 'S') P.sh = min(MAX.sh, P.sh + 2);
+  if (k === 'B') P.bomb = min(MAX.bomb, P.bomb + 1);
   toast(ITEM[k][0]);
 }

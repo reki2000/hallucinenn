@@ -905,7 +905,7 @@ function dieBoss(b, dt) {
       for (let i = 0; i < 6; i++) later(i * 0.12, () => splash(x + rnd(-12, 12), z + rnd(-12, 12), 4));
     } else if (!sp) {
       scar(x, z, 17);
-      for (let i = 0; i < 8; i++) dust(x + rnd(-14, 14), Y, z + rnd(-12, 12), 4.5, DC[STY[gm.stage]], 9);
+      for (let i = 0; i < 8; i++) dust(x + rnd(-14, 14), Y, z + rnd(-12, 12), 4.5, DC[STAGES[gm.stage].ground], 9);
     }
     for (let i = 0; i < 9; i++)
       wreck('chunk', x + rnd(-4, 4), Y + 2, z + rnd(-4, 4), {

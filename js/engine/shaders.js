@@ -61,6 +61,7 @@ float vz(vec3 w){return -(viewMatrix*vec4(w,1.)).z;}
 vec3 dyn(vec3 w,vec3 n){vec3 s=vec3(0);for(int i=0;i<4;i++){vec3 d=uL[i].xyz-w;float r=dot(d,d);s+=uLC[i]*(.35+.65*max(dot(n,normalize(d)),0.))*uL[i].w/(uL[i].w+r);}return s;}
 `;
 // ground height, shared by the terrain mesh and by everything that stands on it
+const RAILX = -31; // the railway of stage 3
 const GLSL_HEIGHT = `
 uniform vec4 uPit[2];uniform float uBase,uAmp;
 // silo pits open and close, so they stay out of the height map
@@ -86,7 +87,7 @@ float H(vec2 p){float sx=walls(p.x,-p.y);
 #elif TYPE==1
  float n=fbm4(p*.021+3.);float h=-21.+(n-.37)*46.+land(-p.y);h+=smoothstep(26.,90.,sx)*26.*fbm4(p*.04);h-=smoothstep(4.,40.,p.x)*5.;h=min(h,mix(-9.,30.,smoothstep(24.,60.,sx)));h-=13.*(1.-smoothstep(7.,13.,abs(p.x)))+13.*(1.-smoothstep(6.,13.,abs(p.x+27.+5.*sin(p.y*.011))));return h;
 #elif TYPE==2
- float r=ridge(p*.018);float l=smoothstep(12.,75.,sx);float h=-29.+r*mix(20.,66.,l)-smoothstep(0.,30.,p.x)*(1.-smoothstep(34.,60.,p.x))*5.;return min(h,-14.5+80.*smoothstep(3.5,26.,abs(p.x+31.)));
+ float r=ridge(p*.018);float l=smoothstep(12.,75.,sx);float h=-29.+r*mix(20.,66.,l)-smoothstep(0.,30.,p.x)*(1.-smoothstep(34.,60.,p.x))*5.;return min(h,-14.5+80.*smoothstep(3.5,26.,abs(p.x-(${RAILX}.))));
 #elif TYPE==3
  float w=smoothstep(30.,62.,sx);float d=fbm4(p*.05)*2.5;float st=floor(ridge(p*.02+9.)*7.)/7.;return -18.6+d*(1.-smoothstep(16.,9.,abs(p.x)))+w*st*42.;
 #elif TYPE==5

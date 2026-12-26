@@ -81,7 +81,7 @@ const ENTER = [
             4,
             3,
             3,
-            ...CLC[0],
+            ...STAGES[0].cloud.c,
             0.5,
             1.1,
           );

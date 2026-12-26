@@ -20,6 +20,7 @@ const JOURNEY = {
   6: {
     gate: 1240,
     lock: 132,
+    swell: [1390, 1800], // the land lies flat until here
     turn: [760, 930, PI / 3],
     from: {
       fog: [0.003, 0.004, 0.009],
@@ -32,7 +33,7 @@ const JOURNEY = {
       hz: 0,
     },
   },
-  7: { gate: 1000, ring: 52, turn: [560, 705, -PI / 4] },
+  7: { gate: 1000, ring: 52, swell: [1010, 1400], turn: [560, 705, -PI / 4] },
 };
 const RINGX = -5,
   RINGY = 9;
@@ -86,7 +87,7 @@ function updJourney(dt) {
       mix('uAmbB', f.aB, s.aB);
       mix('uSunC', f.sunC, s.sunC);
       U.uFogD.value = lerp(f.fd, s.fd, k);
-      U.uHz.value = lerp(f.hz, HAZE[s.type], k);
+      U.uHz.value = lerp(f.hz, s.haze, k);
     }
     if (J.from && abs(k - trip.cap) > 0.24) {
       trip.cap = k;
@@ -114,7 +115,7 @@ const bearing = (x, y, z) => {
 };
 const say = (id, at, text) => {
   if (gm.phase === 'run' && !gm.said?.[id] && gm.scroll > at) {
-    if (gm.stage === 7 && !gm.demo) {
+    if (gm.stage === LAST && !gm.demo) {
       // The first two distance marks can both be behind us on gaining control.
       if (AU.line || gm.pt < (gm.nextArkLine || 0)) return;
       const index = 'ijkl'.indexOf(id);
@@ -140,7 +141,7 @@ const DRAWTRIP = {
     if (air > 0.01)
       for (let i = 0; i < 46 * quality.fx; i++) {
         const L = 170,
-          z = ((((AR[i * 4] * L + gm.scroll * 1.5) % L) + L) % L) - L + 40,
+          z = wrap(AR[i * 4] * L + gm.scroll * 1.5, L) - L + 40,
           s = i % 3 ? -1 : 1;
         S1.add(
           SP.PUFF,
@@ -173,7 +174,7 @@ const DRAWTRIP = {
     if (ALT > 12 && trip.asc > 0.7)
       for (let i = 0; i < 14; i++) {
         const L = 150,
-          z = ((((AR[i * 4] * L + gm.scroll * 2) % L) + L) % L) - L + 30;
+          z = wrap(AR[i * 4] * L + gm.scroll * 2, L) - L + 30;
         S1.add(SP.STREAK, -40 + AR[i * 4 + 1] * 70, -26 + AR[i * 4 + 2] * 36, z, 0.03, 0.6, 0.65, 0.8, 0.35, 0, 0, 0, 0, 3);
       }
   },
@@ -273,7 +274,7 @@ const DRAWTRIP = {
     if (d > -10)
       for (let i = 0; i < 14; i++) {
         const L = 150,
-          z = ((((AR[i * 4] * L + gm.scroll * 0.7) % L) + L) % L) - L + 30,
+          z = wrap(AR[i * 4] * L + gm.scroll * 0.7, L) - L + 30,
           a = bearing(-40 + AR[i * 4 + 1] * 72, -26 + AR[i * 4 + 2] * 34, z);
         drawE(i % 4 ? 'jelly' : 'crys', a[0], a[1] + sin(t + i) * 1.5, a[2], 0.3, t * 0.3 + i, 0.2, i % 4 ? 1.5 : 1.1);
       }
@@ -288,7 +289,7 @@ function runTrain(t) {
 }
 // Match the viaduct deck and the same world-space bend as the ground shader.
 function railHeight(z) {
-  return -33 + 31.7 * 0.72 + prof(z - gm.scroll) - BASE - U.uCurve.value * (31**2 + z*z);
+  return -33 + 31.7 * 0.72 + prof(z - gm.scroll) - BASE - U.uCurve.value * (RAILX ** 2 + z * z);
 }
 function railCars(front, b, t = 0) {
   for (let i = 0; i < 8; i++) {
@@ -298,7 +299,7 @@ function railCars(front, b, t = 0) {
     const nose = railHeight(z - 2.8), rear = railHeight(z + 2.8);
     const slope = atan2(nose - rear, 5.6);
     const y = (nose + rear) / 2 + 1.28 / cos(slope);
-    let x1 = -31, y1 = y, z1 = z, roll = 0, yaw = i === 7 ? PI : 0, u = 0;
+    let x1 = RAILX, y1 = y, z1 = z, roll = 0, yaw = i === 7 ? PI : 0, u = 0;
     const pitch = i === 7 ? -slope : slope;
     let scale = 0.8;
     if (b) {
@@ -314,7 +315,7 @@ function railCars(front, b, t = 0) {
         yaw = side * PI * 0.5 * u;
         roll = -side * e.ra * u;
       }
-      x1 = lerp(-31, wx, u);
+      x1 = lerp(RAILX, wx, u);
       y1 = lerp(y + lift * 12, wy, u) + (9 + i) * sin(PI * u);
       z1 = lerp(z, wz, u);
       const thrust = smooth(start - 1, start - 0.65, t) * (1 - smooth(0.03, 0.38, u));

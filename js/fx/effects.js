@@ -64,7 +64,7 @@ function ringUp(x, y, z, r, w, c, a, n = [0, 0, 1]) {
 }
 const SCR = () =>
   gm.state === 'play'
-    ? gm.spd * (gm.phase === 'boss' ? 0.8 : 1)
+    ? gm.spd * (gm.phase === 'boss' ? BOSS_PACE : 1)
     : gm.state === 'opening'
       ? SHOTS[gm.si].spd
       : gm.state === 'end' && ENDS[gm.si]
@@ -387,7 +387,6 @@ const flyby = (n, s, life, path, o = {}) =>
 const arc = (a, b, h) => (u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + 4 * h * u * (1 - u), lerp(a[2], b[2], u)];
 
 // ---------- entrances ----------
-const STY = ['street', 'sea', 'snow', 'ruin', 'warp', 'moon', 'fort', 'portal'];
 const DC = {
   cloud: [0.95, 0.93, 0.97],
   street: [0.36, 0.33, 0.36],
@@ -401,7 +400,7 @@ const DC = {
 };
 function erupt(st, x, z, k, y = GY) {
   if (st === 'cloud') {
-    for (let i = 0; i < 4; i++) dust(x + rnd(-2, 2) * k, y, z + rnd(-2, 2) * k, k * 1.1, CLC[gm.stage], 9);
+    for (let i = 0; i < 4; i++) dust(x + rnd(-2, 2) * k, y, z + rnd(-2, 2) * k, k * 1.1, STAGES[gm.stage].cloud.c, 9);
   } else if (st === 'sea') splash(x, z, k, y);
   else if (st === 'snow') dust(x, y, z, k * 1.4, DC.snow, 12);
   else if (st === 'street') {

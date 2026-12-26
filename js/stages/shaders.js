@@ -1,7 +1,16 @@
 // Ground and sky shaders
 // Keep the front edge at -340 and append rows on the existing 1.5-unit lattice.
 const terrainSegments = 327;
-const terrainRear = terrainSegments * 1.5 - 340;
+// The ground lattice: columns, distance between rows, front edge, and x of a column for t = -1..1 (finer in the middle).
+// x and glsl are the same formula: change them together.
+const TER = {
+  cols: 133,
+  step: 1.5,
+  front: -340,
+  x: (t) => -8 + t * 62 + sign(t) * max(0, abs(t) - 0.62) ** 1.6 * 560,
+  glsl: '-8.+t*62.+sign(t)*pow(max(0.,abs(t)-.62),1.6)*560.',
+};
+const terrainRear = terrainSegments * TER.step + TER.front;
 
 const GLSL_MOON = `// the moon as a ball, from the map below: craters stand out only where the light rakes them
 vec4 moon(vec3 d,vec3 c,float rad){float ca=dot(d,c),sr=sin(rad);if(ca<0.)return vec4(0);float b2=max(0.,1.-ca*ca);if(b2>sr*sr)return vec4(0);float t=ca-sqrt(max(sr*sr-b2,0.));vec3 n=normalize(d*t-c);float cl=sqrt(max(1.-n.x*n.x,.05));vec2 uv=vec2(atan(n.y,n.z)/6.2831853+.1+uScroll*.00005,asin(clamp(n.x,-1.,1.))/3.1415927+.5);
@@ -21,14 +30,14 @@ vec4 moonNow(vec3 d,float base){float u=uAsc;return moon(d,normalize(mix(vec3(-.
 const GLSL_HMAP = `vec4 hmap(vec2 q){return vec4(H(q),H(q-vec2(1,0))-H(q+vec2(1,0)),H(q-vec2(0,1))-H(q+vec2(0,1)),1.);}`;
 // fills rows of the height map, one texel per vertex of the ground mesh; uRow is the lattice row of texel row 0
 const FS_HMAP = `precision highp float;varying vec2 u;uniform float uFirst;${GLSL_COMMON}${GLSL_HEIGHT}${GLSL_HMAP}
-void main(){float t=floor(gl_FragCoord.x)/66.-1.;gl_FragColor=hmap(vec2(-8.+t*62.+sign(t)*pow(max(0.,abs(t)-.62),1.6)*560.,-340.+1.5*(floor(gl_FragCoord.y)+uFirst)));}`;
+void main(){float t=floor(gl_FragCoord.x)/${(TER.cols - 1) / 2}.-1.;gl_FragColor=hmap(vec2(${TER.glsl},${TER.front}.+${TER.step}*(floor(gl_FragCoord.y)+uFirst)));}`;
 // the same for a list of points
 const FS_STAND = `precision highp float;varying vec2 u;uniform vec2 uAt[N];${GLSL_COMMON}${GLSL_HEIGHT}
 void main(){gl_FragColor=vec4(H(uAt[int(gl_FragCoord.x)]),0.,0.,1.);}`;
 const VS_TER = `varying vec3 vW,vN;varying float vH;uniform highp sampler2D tH;uniform float uRow;${GLSL_COMMON}${GLSL_HEIGHT}${GLSL_HMAP}
-void main(){vec3 p=position;p.z+=mod(uScroll,1.5);vec2 q=vec2(p.x,p.z-uScroll);
+void main(){vec3 p=position;p.z+=mod(uScroll,${TER.step});vec2 q=vec2(p.x,p.z-uScroll);
 #ifdef BAKED
- vec4 hm=texelFetch(tH,ivec2(gl_VertexID%133,(gl_VertexID/133+textureSize(tH,0).y-int(uRow))%textureSize(tH,0).y),0);
+ vec4 hm=texelFetch(tH,ivec2(gl_VertexID%${TER.cols},(gl_VertexID/${TER.cols}+textureSize(tH,0).y-int(uRow))%textureSize(tH,0).y),0);
 #else
  vec4 hm=hmap(q);
 #endif

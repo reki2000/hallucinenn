@@ -67,7 +67,7 @@ function drawPlayer() {
     if (P.beam > 0.02)
       for (let i = -1; i < P.opt; i++) {
         const o = i < 0 ? P : P.o[i],
-          w = (i < 0 ? 0.45 + P.pow * 0.12 : 0.26) * P.beam;
+          w = laserWidth(i) * P.beam;
         W3(o.f + 1, o.l);
         const X = wx,
           Y = wy,
@@ -269,7 +269,7 @@ function drawEntities(dt) {
     tag(t.k, wx, wy, wz);
   }
   if (gm.bombT > 0) {
-    const r = (1.7 - gm.bombT) * 24,
+    const r = bombRadius(),
       a = clamp(gm.bombT);
     S2.add(SP.RING, gm.bx, gm.by, gm.bz, r + 1, 0.3, 1.6, 1.4, a, 0, 0.12);
     S2.add(SP.RING, gm.bx, gm.by, gm.bz, r * 0.7 + 1, 1.4, 0.7, 0.2, a * 0.8, 0, 0.08);

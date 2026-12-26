@@ -14,19 +14,16 @@ function startOpening() {
   post.fade = 0;
   nextShot();
 }
+// everything that flies, burns or lies about
+function clearScene() {
+  FX.length = wrecks.length = scars.length = parts.length = debris.length = 0;
+  for (const p of pits) p.to = p.d = p.fol = p.h = 0;
+}
 function nextShot() {
   gm.si++;
   gm.st = 0;
   gm.cs = {};
-  FX.length = 0;
-  wrecks.length = scars.length = 0;
-  pits.forEach((p) => {
-    p.to = p.d = 0;
-    p.fol = 0;
-    p.h = 0;
-  });
-  parts.length = 0;
-  debris.length = 0;
+  clearScene();
   const E = gm.state === 'end',
     L = E ? ENDS : SHOTS;
   if (gm.si >= L.length) return E ? creditScene() : toTitle(true);
@@ -56,25 +53,19 @@ function clearAll() {
   $('card').className = $('warn').className = $('radio').className = '';
   radioT = briefingT = 0;
   $('briefing').textContent = $('notice').textContent = '';
-  ens.length = ebs.length = pshots.length = homs.length = items.length = beams.length = parts.length = debris.length = 0;
+  ens.length = ebs.length = pshots.length = homs.length = items.length = beams.length = 0;
+  clearScene();
   gm.boss = null;
   P.locks = [];
   gm.fly = gm.roll = 0;
   gm.bombT = 0;
   post.shocks.length = 0;
   view.th = 0;
-  FX.length = 0;
   HO = 0;
   BT = null;
-  wrecks.length = scars.length = 0;
   ALT = 0;
   gm.up = undefined;
   gm.hold = gm.ec = 0;
-  pits.forEach((p) => {
-    p.to = p.d = 0;
-    p.fol = 0;
-    p.h = 0;
-  });
 }
 function toTitle(fl) {
   stopVoice();
@@ -146,7 +137,7 @@ function startStage(i, full = true) {
   document.body.classList.add('stage-intro');
   post.fade = post.flash = 0;
   if (AU.ctx && !SIM.on) {
-    if (i < 7) effectBuffer('radio' + i);
+    if (STAGES[i].briefing) effectBuffer('radio' + i);
     else for (let n = 0; n < 4; n++) effectBuffer('ark' + n);
   }
 }
@@ -173,15 +164,6 @@ function typeTitle(t) {
 // Keep the opening year's timing. Hold stage names fully spelled out for three seconds.
 const stageHold = 2.6;
 const stageIntroDuration = 3 + stageHold;
-const briefings = [
-  'City lights below. Follow the canal. Keep the fighting above the rooftops.',
-  'Island chain ahead. Watch the water. That thing can strike from below.',
-  'Over the ridge at dawn. Follow the railway through the pass.',
-  'The temple lies in the valley. Stay clear of the falling pillars.',
-  'Ride the tether into orbit. Break through the blockade.',
-  'Lunar foundry. Low gravity. Mind the walkers on the surface.',
-  'Fortress approach. Find the airlock, then follow the shaft to the core.',
-];
 function stageTitle(t) {
   typeTitle(t - clamp(t - 2, 0, stageHold));
   if (t >= 2.9 + stageHold) document.body.classList.remove('stage-intro');
@@ -193,16 +175,26 @@ function newGame(i) {
   gm.demo = false;
   startStage(i, true);
 }
+// the demos in order: [stage, seconds to skip]
+const DEMOS = [
+  [0, 8],
+  [3, 20],
+  [1, 18],
+  [4, 8],
+  [2, 24],
+  [7, 22],
+  [5, 20],
+  [6, 22],
+];
 function startDemo() {
   gm.demo = true;
   gm.score = 0;
   gm.chain = 1;
-  const l = (gm.dl = ((gm.dl ?? -1) + 1) % 8);
-  startStage([0, 3, 1, 4, 2, 7, 5, 6][l], true);
+  const [stage, skip] = DEMOS[(gm.dl = ((gm.dl ?? -1) + 1) % DEMOS.length)];
+  startStage(stage, true);
   P.pow = 4;
   P.opt = 4;
   gm.dt = 0;
-  const skip = [8, 20, 18, 8, 24, 22, 20, 22][l];
   gm.phase = 'run';
   gm.pt = skip;
   while (gm.wi < gm.waves.length && gm.waves[gm.wi].t < skip) gm.wi++;
@@ -231,7 +223,7 @@ function checkWarning() {
 function startClear() {
   gm.phase = 'clear';
   gm.clearCue = false;
-  if (gm.stage === 7 && AU.ctx && !SIM.on && (AU.sfx || AU.bgm))
+  if (gm.stage === LAST && AU.ctx && !SIM.on && (AU.sfx || AU.bgm))
     ENDS.forEach((_, i) => effectBuffer('ending' + i));
   gm.pt = 0;
   gm.spdT = STAGES[gm.stage].spd;
