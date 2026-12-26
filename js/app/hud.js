@@ -50,5 +50,12 @@ function hud() {
     }
   }
   if (toastT > 0 && (toastT -= gm.dtr) <= 0) $('toast').className = '';
-  if (radioT > 0 && (radioT -= gm.dtr) <= 0) $('radio').className = '';
+  if (!gm.paused && (radioT > 0 || briefingT > 0)) {
+    if (radioT > 0 && (radioT -= gm.dtr) <= 0) $('notice').textContent = '';
+    if (briefingT > 0 && (briefingT -= gm.dtr) <= 0) {
+      if (AU.line) briefingT = 0.1;
+      else $('briefing').textContent = '';
+    }
+    if (radioT <= 0 && briefingT <= 0) $('radio').className = '';
+  }
 }

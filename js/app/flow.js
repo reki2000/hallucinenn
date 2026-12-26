@@ -54,7 +54,8 @@ function clearAll() {
   $('stage-name').hidden = true;
   document.body.classList.remove('stage-intro');
   $('card').className = $('warn').className = $('radio').className = '';
-  radioT = 0;
+  radioT = briefingT = 0;
+  $('briefing').textContent = $('notice').textContent = '';
   ens.length = ebs.length = pshots.length = homs.length = items.length = beams.length = parts.length = debris.length = 0;
   gm.boss = null;
   P.locks = [];
@@ -143,7 +144,6 @@ function startStage(i, full = true) {
   if (gm.demo) return;
   prepareTitle(STAGES[i].jp);
   document.body.classList.add('stage-intro');
-  gm.briefed = false;
   post.fade = post.flash = 0;
   if (AU.ctx && !SIM.on) {
     if (i < 7) effectBuffer('radio' + i);
@@ -170,14 +170,21 @@ function typeTitle(t) {
     letters[i].style.visibility = i >= first && i < end ? 'visible' : 'hidden';
   if (t >= 2.9) name.hidden = true;
 }
+// Keep the opening year's timing. Hold stage names fully spelled out for three seconds.
+const stageHold = 2.6;
+const stageIntroDuration = 3 + stageHold;
+const briefings = [
+  'City lights below. Follow the canal. Keep the fighting above the rooftops.',
+  'Island chain ahead. Watch the water. That thing can strike from below.',
+  'Over the ridge at dawn. Follow the railway through the pass.',
+  'The temple lies in the valley. Stay clear of the falling pillars.',
+  'Ride the tether into orbit. Break through the blockade.',
+  'Lunar foundry. Low gravity. Mind the walkers on the surface.',
+  'Fortress approach. Find the airlock, then follow the shaft to the core.',
+];
 function stageTitle(t) {
-  typeTitle(t);
-  if (t >= 0.9 && !gm.briefed) {
-    gm.briefed = true;
-    if (gm.stage < 7) speakLine('radio' + gm.stage);
-    sfx('fly', 0.4);
-  }
-  if (t >= 2.9) document.body.classList.remove('stage-intro');
+  typeTitle(t - clamp(t - 2, 0, stageHold));
+  if (t >= 2.9 + stageHold) document.body.classList.remove('stage-intro');
 }
 function newGame(i) {
   gm.score = 0;

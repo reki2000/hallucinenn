@@ -7,13 +7,17 @@ function simFrame(dt) {
   if (gm.hold > 0) gm.hold -= dt;
   gm.spd = damp(gm.spd, gm.hold > 0 ? 0 : gm.spdT, gm.hold > 0 ? 2.6 : 1.2, dt);
   if (gm.state === 'play') {
-    gm.scroll += gm.spd * (gm.phase === 'boss' ? 0.8 : 1) * dt;
+    // Travel the same distance before control returns, including at the Ark gates.
+    const pace = gm.phase === 'intro' ? 3 / stageIntroDuration : gm.phase === 'boss' ? 0.8 : 1;
+    gm.scroll += gm.spd * pace * dt;
     stepPlay(dt);
     if (gm.state !== 'play') return;
     if (gm.phase === 'intro') {
       stageTitle(gm.pt);
       gm.roll = (1 - smooth(0.3, 2.2, gm.pt)) * TAU;
-      if (gm.pt > 3) {
+      if (gm.pt > stageIntroDuration) {
+        if (gm.stage < 7) pilotRadio('radio' + gm.stage, briefings[gm.stage], 5.6);
+        sfx('fly', 0.4);
         gm.phase = 'run';
         gm.pt = 0;
         gm.roll = 0;
@@ -47,7 +51,7 @@ function camPlay(dt) {
   U.uFogS.value = view.D + 6;
   let k = 0;
   const pt = gm.pt;
-  if (gm.phase === 'intro') k = 1 - smooth(1.3, 3, pt);
+  if (gm.phase === 'intro') k = 1 - smooth(1.3, stageIntroDuration, pt);
   else if (gm.phase === 'clear') k = smooth(0.6, 2, pt);
   const B = gm.boss;
   if (B && B.t < B.E && B.die === undefined) {

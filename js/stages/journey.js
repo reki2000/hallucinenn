@@ -117,11 +117,12 @@ const say = (id, at, text) => {
     if (gm.stage === 7 && !gm.demo) {
       // The first two distance marks can both be behind us on gaining control.
       if (AU.line || gm.pt < (gm.nextArkLine || 0)) return;
-      speakLine('ark' + 'ijkl'.indexOf(id));
-      gm.nextArkLine = gm.pt + 3.45;
-    }
+      const index = 'ijkl'.indexOf(id);
+      const duration = [3.45, 3.45, 4, 3.45][index];
+      pilotRadio('ark' + index, text, duration);
+      gm.nextArkLine = gm.pt + duration;
+    } else radio(text);
     (gm.said = gm.said || {})[id] = 1;
-    radio(text);
   }
 };
 const DRAWTRIP = {
