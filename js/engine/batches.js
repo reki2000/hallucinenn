@@ -65,21 +65,40 @@ function simplify(g, size = 1) {
   const b = g.boundingBox,
     d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z],
     cell = size * min(max(...d) / 26, Math.cbrt(d[0] * d[1] * d[2]) / 12) || 0.1,
-    map = new Map(),
+    key = new Int32Array(8),
+    keys = [], // of all vertices so far, eight numbers each
     to = new Uint32Array(n),
     sum = [];
+  let slots = 1;
+  while (slots < n * 2) slots *= 2;
+  const tab = new Int32Array(slots).fill(-1);
   for (let i = 0; i < n; i++) {
     const j = i * 3,
       q = i * 4,
       ax = abs(N[j]),
       ay = abs(N[j + 1]),
-      az = abs(N[j + 2]),
-      f = ax > ay && ax > az ? (N[j] > 0 ? 0 : 1) : ay > az ? (N[j + 1] > 0 ? 2 : 3) : N[j + 2] > 0 ? 4 : 5;
-    const k = `${floor(P[j] / cell)},${floor(P[j + 1] / cell)},${floor(P[j + 2] / cell)},${f},${(C[q] * 50) | 0},${(C[q + 1] * 50) | 0},${(C[q + 2] * 50) | 0},${(C[q + 3] * 20) | 0}`;
-    let m = map.get(k);
-    if (m === undefined) {
-      m = sum.length;
-      map.set(k, m);
+      az = abs(N[j + 2]);
+    key[3] = ax > ay && ax > az ? (N[j] > 0 ? 0 : 1) : ay > az ? (N[j + 1] > 0 ? 2 : 3) : N[j + 2] > 0 ? 4 : 5;
+    for (let a = 0; a < 3; a++) {
+      key[a] = floor(P[j + a] / cell);
+      key[a + 4] = C[q + a] * 50;
+    }
+    key[7] = C[q + 3] * 20;
+    let h = 2166136261;
+    for (let a = 0; a < 8; a++) {
+      h = Math.imul(h ^ key[a], 16777619);
+      h ^= h >>> 13;
+    }
+    let slot = h & (slots - 1),
+      m;
+    for (; (m = tab[slot]) >= 0; slot = (slot + 1) & (slots - 1)) {
+      let a = 0;
+      while (a < 8 && keys[m * 8 + a] === key[a]) a++;
+      if (a === 8) break;
+    }
+    if (m < 0) {
+      m = tab[slot] = sum.length;
+      keys.push(...key);
       sum.push([0, 0, 0, 0, 0, 0, 0, q]);
     }
     to[i] = m;
