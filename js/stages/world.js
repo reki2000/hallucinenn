@@ -13,9 +13,10 @@ function buildEnv(i) {
   const terG =
     buildEnv.tg ||
     (buildEnv.tg = (() => {
-      const g = new THREE.PlaneGeometry(2, 381, 132, 254);
+      const depth = terrainSegments * 1.5;
+      const g = new THREE.PlaneGeometry(2, depth, 132, terrainSegments);
       g.rotateX(-PI / 2);
-      g.translate(0, 0, -149.5);
+      g.translate(0, 0, terrainRear - depth / 2);
       const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const t = p.getX(i);
@@ -74,12 +75,12 @@ function buildEnv(i) {
   return (envs[i] = { i, st, ter, sky, dm, hm, stand, chunks: new Map() });
 }
 // The ground mesh slides over a fixed lattice, so each of its rows is worked out once, when it comes into view, and kept
-// in a texture used as a ring of 256 rows
-const HMAP = { w: 133, h: 255, rt: null, env: null, at: 0 };
+// in a texture used as a ring of rows
+const HMAP = { w: 133, h: terrainSegments + 1, rt: null, env: null, at: 0 };
 function updHeightMap(scroll) {
   if (!post.float || env.ter.userData.off) return;
   if (!HMAP.rt) {
-    HMAP.rt = new THREE.WebGLRenderTarget(HMAP.w, 256, {
+    HMAP.rt = new THREE.WebGLRenderTarget(HMAP.w, HMAP.h, {
       type: THREE.FloatType,
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
@@ -87,7 +88,7 @@ function updHeightMap(scroll) {
     });
     U.tH.value = HMAP.rt.texture;
   }
-  const mod = (a) => ((a % 256) + 256) % 256,
+  const mod = (a) => ((a % HMAP.h) + HMAP.h) % HMAP.h,
     at = -floor(scroll / 1.5);
   U.uRow.value = mod(-at);
   let a = at,
@@ -101,7 +102,7 @@ function updHeightMap(scroll) {
   renderer.autoClear = false;
   while (a < b) {
     const y = mod(a),
-      n = min(b - a, 256 - y);
+      n = min(b - a, HMAP.h - y);
     HMAP.rt.viewport.set(0, y, HMAP.w, n);
     env.hm.uniforms.uFirst.value = a - y;
     pass(env.hm, HMAP.rt);
@@ -332,7 +333,7 @@ function drawWorld(scroll, time) {
   U.uScroll.value = scroll;
   updHeightMap(scroll);
   takeHeights();
-  const k0 = floor((scroll - 45) / CH),
+  const k0 = floor((scroll - terrainRear) / CH),
     k1 = floor((scroll + 325) / CH);
   for (let k = k0; k <= k1; k++) {
     const base = scroll - k * CH;
@@ -340,7 +341,7 @@ function drawWorld(scroll, time) {
       // Keep the alpine flyby clear without modifying the shared stage scenery.
       if (gm.state === 'opening' && env.i === 2 && o.n === 'd_guard') continue;
       const z = o.z + base;
-      if (z > 50 || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value)) continue;
+      if (z > terrainRear || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value)) continue;
       if (!o.br) {
         const g = models[o.n];
         if (!g.boundingSphere) g.computeBoundingSphere();

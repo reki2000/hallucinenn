@@ -1,4 +1,7 @@
 // Ground and sky shaders
+// Keep the front edge at -340 and append rows on the existing 1.5-unit lattice.
+const terrainSegments = 327;
+const terrainRear = terrainSegments * 1.5 - 340;
 
 const GLSL_MOON = `// the moon as a ball, from the map below: craters stand out only where the light rakes them
 vec4 moon(vec3 d,vec3 c,float rad){float ca=dot(d,c),sr=sin(rad);if(ca<0.)return vec4(0);float b2=max(0.,1.-ca*ca);if(b2>sr*sr)return vec4(0);float t=ca-sqrt(max(sr*sr-b2,0.));vec3 n=normalize(d*t-c);float cl=sqrt(max(1.-n.x*n.x,.05));vec2 uv=vec2(atan(n.y,n.z)/6.2831853+.1+uScroll*.00005,asin(clamp(n.x,-1.,1.))/3.1415927+.5);
@@ -25,7 +28,7 @@ void main(){gl_FragColor=vec4(H(uAt[int(gl_FragCoord.x)]),0.,0.,1.);}`;
 const VS_TER = `varying vec3 vW,vN;varying float vH;uniform highp sampler2D tH;uniform float uRow;${GLSL_COMMON}${GLSL_HEIGHT}${GLSL_HMAP}
 void main(){vec3 p=position;p.z+=mod(uScroll,1.5);vec2 q=vec2(p.x,p.z-uScroll);
 #ifdef BAKED
- vec4 hm=texelFetch(tH,ivec2(gl_VertexID%133,int(mod(float(gl_VertexID/133)-uRow,256.))),0);
+ vec4 hm=texelFetch(tH,ivec2(gl_VertexID%133,(gl_VertexID/133+textureSize(tH,0).y-int(uRow))%textureSize(tH,0).y),0);
 #else
  vec4 hm=hmap(q);
 #endif
@@ -60,7 +63,7 @@ void main(){if(vW.z-uScroll>uGate)discard;
 #if TYPE==5
  // from high up the ground is painted over the globe behind it and gives way to it towards the rim of the mesh
  float solid=1.;vec4 far=vec4(0.);
- if(uOut>.001){float rim=min(min((172.-abs(vW.x+8.))/110.,(41.-vW.z)/40.),(vW.z+336.)/190.);solid=mix(1.,smoothstep(0.,1.,rim)*uGrow,uOut);far=moonNow(normalize(vW-cameraPosition),uBase);if(solid<.004)discard;
+ if(uOut>.001){float rim=min(min((172.-abs(vW.x+8.))/110.,(${terrainRear}-vW.z)/40.),(vW.z+336.)/190.);solid=mix(1.,smoothstep(0.,1.,rim)*uGrow,uOut);far=moonNow(normalize(vW-cameraPosition),uBase);if(solid<.004)discard;
  if(far.a<.5 && solid<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;}
 #endif
 if(uPass>.5){gl_FragColor=vec4(1.);return;}
