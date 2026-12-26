@@ -266,6 +266,7 @@ const SHOTS = [
         boil(-20, -52, 7, 1);
         sfx('rumble');
       });
+      setPose(lerp(11, 13, k), lerp(-13.5, -10.5, k), lerp(11, 14, k), lerp(-6, 0, k), lerp(-11, -3, k), -24);
       const N = 15,
         seen = (gm.cs.s = gm.cs.s || []);
       for (let i = N - 1; i >= 0; i--) {
@@ -275,6 +276,7 @@ const SHOTS = [
           p = pos(q),
           n = pos(q + 0.015);
         drawDir(i ? 'b2B' : 'b2S', ...p, n[0] - p[0], n[1] - p[1], n[2] - p[2], 0, 1, 0.2, 0, (i ? 1 - i * 0.034 : 1) * 2.1);
+        if (i === N - 1) drawLevTail(saveM(), t, 2.1, 0, pose.p);
         const up = p[1] > GY;
         if (seen[i] !== undefined && seen[i] !== up) {
           splash(p[0], p[2], i ? 1.8 : 4.5);
@@ -287,7 +289,6 @@ const SHOTS = [
       }
       drawShip(lerp(3, 5, k), -10.5 + k * 4.5 + sin(t * 2) * 0.2, 2, 0, 0.05, -1, 0, 1, 0, -0.3 + sin(t * 1.7) * 0.35, 1.1, 1.3);
       if (rnd() < 0.6) pt(SP.PUFF, 3 + rnd(-1, 1), GY, 4, rnd(-3, 3), rnd(2, 5), 12, 0.7, 1.4, 0.85, 0.95, 1, 0.4, 0.6);
-      setPose(lerp(11, 13, k), lerp(-13.5, -10.5, k), lerp(11, 14, k), lerp(-6, 0, k), lerp(-11, -3, k), -24);
     },
   },
 ];

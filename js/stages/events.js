@@ -492,7 +492,8 @@ function leap(x, z0, z1, kind) {
         const M = saveM(),
           fp = 0.5 * sin(t * 5 - i * 0.6);
         if (!i) attach(M, 'b2J', 0, -0.5, -0.6, 0.15 + 0.4 * max(0, sin(t * 2.4)), 0, 0, 1);
-        if (i % 2 === 0) {
+        if (i === N - 1) drawLevTail(M, t, s);
+        else if (i % 2 === 0) {
           attach(M, 'b2FR', 1.3, 0.1, -0.2, 0, 0, 0.3 + fp, i ? 0.62 : 1);
           attach(M, 'b2FL', -1.3, 0.1, -0.2, 0, 0, -0.3 - fp, i ? 0.62 : 1);
         }

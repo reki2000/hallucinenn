@@ -241,10 +241,7 @@ const BOSS = [
           attach(M, 'b2FR', 1.6, 0.3, -0.4, 0, 0, 0.3 + fp, 1, WHITE, e.fl);
           attach(M, 'b2FL', -1.6, 0.3, -0.4, 0, 0, -0.3 - fp, 1, WHITE, e.fl);
         } else if (g === tip) {
-          // The field normal is the fluke's up vector, so the fan spans the screen.
-          drawDir('levFluke', wx, wy, wz, e.vl * c, -e.vl * q, -e.vf,
-            q, c, 0, 0.23 * sin(t * 4), 1.65 * b.s, WHITE, e.fl);
-          flame(M, 0, 0, 1.9, 0.65, [0.1, 1.2, 2]);
+          drawLevTail(M, t, b.s, e.fl, null);
         } else if (g % 2) {
           attach(M, 'b2FR', 1.2, 0.05, -0.2, 0, 0, 0.25 + fp, 0.62, WHITE, e.fl);
           attach(M, 'b2FL', -1.2, 0.05, -0.2, 0, 0, -0.25 - fp, 0.62, WHITE, e.fl);

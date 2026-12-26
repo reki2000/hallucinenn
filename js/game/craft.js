@@ -28,6 +28,14 @@ const flame = (M, x, y, z, s, c = [1.5, 0.6, 0.2]) => {
   const p = at(M, x, y, z);
   S1.add(SP.GLOW, p.x, p.y, p.z, s * (0.9 + 0.15 * sin(gm.time * 60 + x * 9)), ...c, 0.95);
 };
+// Follow the last segment's tangent, keeping the fork broadside to the viewer.
+function drawLevTail(M, t, scale, flash = 0, eye = camera.position) {
+  const x = M[12], y = M[13], z = M[14];
+  drawDir('levFluke', x, y, z, -M[8], -M[9], -M[10],
+    eye ? eye.x - x : sin(view.th), eye ? eye.y - y : cos(view.th), eye ? eye.z - z : 0,
+    0.23 * sin(t * 4), 1.65 * scale, WHITE, flash);
+  flame(M, 0, 0, 1.9, 0.65 * scale, [0.1, 1.2, 2]);
+}
 const burn = (p, k, dt) => {
   if (rnd() < dt * 22) {
     pt(

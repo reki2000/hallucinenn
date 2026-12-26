@@ -753,8 +753,9 @@ function buildModels() {
     }
     m.dome(cRed, 0.32, 0, 0, 0, { n: 14 }).cyl(cEnD, 0.3, 0.3, 0.16, 0, -0.06, 0);
   });
-  def('b2B', 22, HULLS.b2B);
-  def('levFluke', 1, (m) => {
+  // Two serpents can breach together in the archipelago.
+  def('b2B', 32, HULLS.b2B);
+  def('levFluke', 2, (m) => {
     m.cyl(cEnD, 0.46, 0.23, 2.5, 0, 0, 0.86, { r: [PI / 2, 0, 0] })
       .pipe('#77ffff', [0, 0.35, 0], [0, 0.22, 2.25], 0.11, { id: 1 })
       .fin(cTeal, [[0, 0, 0, 1.8, 0.24], [1.1, 0, 0.32, 1.2, 0.15], [2.5, 0.15, 1.95, 0.2, 0.04]],
