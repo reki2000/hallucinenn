@@ -305,6 +305,13 @@ async function boot() {
   initEnvMap();
   initShadow();
   await buildTextures((v) => bar(4 + v * 26));
+  try {
+    await bakedReady;
+  } catch (e) {
+    console.warn(e);
+    $('bootm').textContent = 'Could not load the models. Reload the page to try again';
+    return;
+  }
   buildModels();
   bar(38);
   await yieldF();

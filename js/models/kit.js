@@ -387,13 +387,7 @@ class Mk {
   // a mesh modelled in sculta (tools/models)
   bake(n, o = {}) {
     const B = BAKED[n],
-      bin = atob(B.d),
-      L = bin.length,
-      u = new Uint8Array(L);
-    for (let i = 0; i < L; i++) u[i] = bin.charCodeAt(i);
-    const p = new Int16Array(u.buffer, 0, B.v * 3),
-      ix = new Uint16Array(u.buffer, B.v * 6, B.i),
-      nr = new Int8Array(u.buffer, B.v * 6 + B.i * 2, B.v * 3);
+      { pos: p, idx: ix, nor: nr } = B;
     const P = new Float32Array(B.i * 3),
       N = new Float32Array(B.i * 3),
       C = new Float32Array(B.i * 4),

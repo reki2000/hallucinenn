@@ -32,7 +32,7 @@ Drawing code that throws out particles every frame must use `often(p)` and `time
 ## Drawing
 
 - **Models** are vertex lists with a colour and a material number per vertex. `js/models/kit.js` builds them from
-  primitives; `js/models/baked.js` holds meshes exported from sculta. One shader (`js/engine/shaders.js`) draws every
+  primitives; `js/models/baked.bin` holds meshes exported from sculta. One shader (`js/engine/shaders.js`) draws every
   material.
 - **Batches** (`js/engine/batches.js`): one instanced draw call per model. Shared vertices are welded at load, and large
   scenery gets a coarse copy (`name~`) used when it is small on screen.
@@ -89,5 +89,6 @@ npm install
 npm run models
 ```
 
-This evaluates `tools/models/*.sculta` and rewrites `js/models/baked.js`. After adding a model, use it through
+This evaluates `tools/models/*.sculta` and rewrites `js/models/baked.bin` (raise its `?v=` in
+`js/models/baked.js`). After adding a model, use it through
 `m.bake('name')` in `js/models`.
