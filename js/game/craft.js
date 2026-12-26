@@ -27,10 +27,25 @@ const flame = (M, x, y, z, s, c = [1.5, 0.6, 0.2]) => {
 };
 // Follow the last segment's tangent, keeping the fork broadside to the viewer.
 function drawLevTail(M, t, scale, flash = 0, eye = camera.position) {
-  const x = M[12], y = M[13], z = M[14];
-  drawDir('levFluke', x, y, z, -M[8], -M[9], -M[10],
-    eye ? eye.x - x : sin(view.th), eye ? eye.y - y : cos(view.th), eye ? eye.z - z : 0,
-    0.23 * sin(t * 4), 1.65 * scale, WHITE, flash);
+  const x = M[12],
+    y = M[13],
+    z = M[14];
+  drawDir(
+    'levFluke',
+    x,
+    y,
+    z,
+    -M[8],
+    -M[9],
+    -M[10],
+    eye ? eye.x - x : sin(view.th),
+    eye ? eye.y - y : cos(view.th),
+    eye ? eye.z - z : 0,
+    0.23 * sin(t * 4),
+    1.65 * scale,
+    WHITE,
+    flash,
+  );
   flame(M, 0, 0, 1.9, 0.65 * scale, [0.1, 1.2, 2]);
 }
 const burn = (p, k, dt) => {
@@ -632,7 +647,11 @@ const CRAFT = {
   bomber(e, s, T, fl) {
     const en = e.en ? 1 - clamp((e.en.t - e.en.w) / e.en.T) : 0,
       y = clamp((P.l - e.l) * 0.03, -0.3, 0.3) + 0.3 * sin(e.a * 0.55);
-    poseF(capitalHull(true), e, clamp(e.vl * 0.1, -0.5, 0.5) + 0.32 * sin(e.a * 0.8), s, T, fl, [-1, y, 0.2 * sin(e.a * 0.7) + en * 0.4]);
+    poseF(capitalHull(true), e, clamp(e.vl * 0.1, -0.5, 0.5) + 0.32 * sin(e.a * 0.8), s, T, fl, [
+      -1,
+      y,
+      0.2 * sin(e.a * 0.7) + en * 0.4,
+    ]);
     const M = saveM(),
       a = aimLocal(e) - y;
     [

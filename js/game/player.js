@@ -166,7 +166,8 @@ function updPlayer(dt, ctrl) {
     if (P.cd <= 0) {
       P.cd = SHOT.every;
       const w = P.pow,
-        s = (dl, a, d) => pshots.push({ f: P.f + 1, l: P.l + dl, vf: cos(a) * SHOT.speed, vl: sin(a) * SHOT.speed, d, o: 0, t: 0 });
+        s = (dl, a, d) =>
+          pshots.push({ f: P.f + 1, l: P.l + dl, vf: cos(a) * SHOT.speed, vl: sin(a) * SHOT.speed, d, o: 0, t: 0 });
       const d = 1 + (w >= 5 ? 0.4 : 0);
       s(-0.35, 0, d);
       s(0.35, 0, d);

@@ -120,7 +120,7 @@ function apply(c) {
     camera.position.x += sin(t * 1.1) * a;
     camera.position.y += sin(t * 1.37 + 2) * a;
     camera.position.z += sin(t * 0.93 + 4) * a;
-    camera.rotation.z += sin(t * 0.8) * a * 0.02 * (gm.state === "play" ? sin(view.th) : 1);
+    camera.rotation.z += sin(t * 0.8) * a * 0.02 * (gm.state === 'play' ? sin(view.th) : 1);
   }
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();

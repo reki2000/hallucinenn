@@ -149,7 +149,9 @@ vec2 cr(vec3 p){vec3 i=floor(p),f=p-i;vec2 o=vec2(0);for(int z=-1;z<=1;z++)for(i
 void main(){float lo=u.x*6.2831853,la=(u.y-.5)*3.1415927;vec3 p=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));vec2 a=cr(p*2.3+4.),b=cr(p*5.7+9.),c=cr(p*13.+2.),d=cr(p*29.),e=cr(p*63.+5.);float mare=smoothstep(.46,.58,f3(p*1.35+vec3(5.)));float rough=1.-.75*mare;
  float h=.5+.50*a.x+(.34*b.x+.20*c.x)*rough+.12*d.x+.06*e.x+.05*(f3(p*9.)-.5)*rough;float al=mix(.95,.42,mare)*(.72+.55*f3(p*6.+2.))+.30*(b.y+c.y)*rough;gl_FragColor=vec4(clamp(h,0.,1.),clamp(al,0.,1.),0.,1.);}`;
 // Tile a second crater field over the closing hemisphere.
-const FS_MOON_DETAIL = FS_MOON.slice(0, FS_MOON.indexOf('void main()')) + `
+const FS_MOON_DETAIL =
+  FS_MOON.slice(0, FS_MOON.indexOf('void main()')) +
+  `
 void main(){
  vec2 a=u*6.2831853;
  vec3 p=vec3((2.+cos(a.y))*cos(a.x),(2.+cos(a.y))*sin(a.x),sin(a.y));

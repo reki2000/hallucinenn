@@ -356,7 +356,8 @@ function drawWorld(scroll, time) {
       // Keep the alpine flyby clear without modifying the shared stage scenery.
       if (gm.state === 'opening' && env.i === 2 && o.n === 'd_guard') continue;
       const z = o.z + base;
-      if (z > terrainRear || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value)) continue;
+      if (z > terrainRear || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value))
+        continue;
       if (!o.br) {
         const g = models[o.n];
         if (!g.boundingSphere) g.computeBoundingSphere();

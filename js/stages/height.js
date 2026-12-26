@@ -185,9 +185,7 @@ function groundAt(x, z) {
     const k0 = floor((gm.scroll - z) / CH);
     for (let k = k0; k <= k0 + 1; k++) {
       const c = env.chunks.get(k);
-      if (c)
-        for (const o of c.roofs)
-          if (abs(o.x - x) < o.hx && abs(o.z - zw) < o.hz) y = max(y, -18 + o.top + prof(zw) - BASE);
+      if (c) for (const o of c.roofs) if (abs(o.x - x) < o.hx && abs(o.z - zw) < o.hz) y = max(y, -18 + o.top + prof(zw) - BASE);
     }
   }
   return y;

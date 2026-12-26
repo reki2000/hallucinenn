@@ -293,13 +293,20 @@ function railHeight(z) {
 }
 function railCars(front, b, t = 0) {
   for (let i = 0; i < 8; i++) {
-    const cab = i === 0 || i === 7, side = i < 4 ? -1 : 1;
+    const cab = i === 0 || i === 7,
+      side = i < 4 ? -1 : 1;
     const section = min(i, 7 - i) - 1;
     const z = front + i * 8.48;
-    const nose = railHeight(z - 2.8), rear = railHeight(z + 2.8);
+    const nose = railHeight(z - 2.8),
+      rear = railHeight(z + 2.8);
     const slope = atan2(nose - rear, 5.6);
     const y = (nose + rear) / 2 + 1.28 / cos(slope);
-    let x1 = RAILX, y1 = y, z1 = z, roll = 0, yaw = i === 7 ? PI : 0, u = 0;
+    let x1 = RAILX,
+      y1 = y,
+      z1 = z,
+      roll = 0,
+      yaw = i === 7 ? PI : 0,
+      u = 0;
     const pitch = i === 7 ? -slope : slope;
     let scale = 0.8;
     if (b) {
@@ -309,7 +316,7 @@ function railCars(front, b, t = 0) {
       if (cab) {
         W3(b.f + 1.4 * b.s, b.l + side * b.s, 1.1 * b.s);
       } else {
-        const e = b.parts.find(p => p.sd === side && p.i === section);
+        const e = b.parts.find((p) => p.sd === side && p.i === section);
         if (e.dead) continue;
         W3(e.pf, e.pl, e.h + 0.55 * b.s);
         yaw = side * PI * 0.5 * u;
@@ -319,17 +326,18 @@ function railCars(front, b, t = 0) {
       y1 = lerp(y + lift * 12, wy, u) + (9 + i) * sin(PI * u);
       z1 = lerp(z, wz, u);
       const thrust = smooth(start - 1, start - 0.65, t) * (1 - smooth(0.03, 0.38, u));
-      if (thrust > 0) for (const offset of [-2.6, 2.6]) {
-        const length = thrust * (4.2 + 0.65 * sin(t * 42 + i));
-        S1.add(SP.GLOW, x1, y1 - 1, z1 + offset, 2.8 * thrust, 0.25, 1, 2, 1);
-        RW.line(x1, y1 - 1, z1 + offset, x1, y1 - 1 - length, z1 + offset, 0.48, 0.2, 1, 2, thrust);
-      }
+      if (thrust > 0)
+        for (const offset of [-2.6, 2.6]) {
+          const length = thrust * (4.2 + 0.65 * sin(t * 42 + i));
+          S1.add(SP.GLOW, x1, y1 - 1, z1 + offset, 2.8 * thrust, 0.25, 1, 2, 1);
+          RW.line(x1, y1 - 1, z1 + offset, x1, y1 - 1 - length, z1 + offset, 0.48, 0.2, 1, 2, thrust);
+        }
       qPl.setFromAxisAngle(ZAX, -view.th).multiply(b.q);
       railRotation.identity().slerp(qPl, u);
-      scale = [lerp(0.8, 0.54*b.s, u), lerp(0.8, 0.25*b.s, u), lerp(0.8, 0.29*b.s, u)];
-      if (u > 0 && u < 1) S1.add(SP.GLOW, x1, y1 - 0.6, z1, 4 * sin(PI*u), 0.4, 1, 1.6, 0.9);
+      scale = [lerp(0.8, 0.54 * b.s, u), lerp(0.8, 0.25 * b.s, u), lerp(0.8, 0.29 * b.s, u)];
+      if (u > 0 && u < 1) S1.add(SP.GLOW, x1, y1 - 0.6, z1, 4 * sin(PI * u), 0.4, 1, 1.6, 0.9);
     }
-    drawE(cab ? 'rocCab' : 'rocCar', x1, y1, z1, pitch * (1-u), yaw, roll, scale, WHITE, 0.5 * sin(PI*u), b && railRotation);
+    drawE(cab ? 'rocCab' : 'rocCar', x1, y1, z1, pitch * (1 - u), yaw, roll, scale, WHITE, 0.5 * sin(PI * u), b && railRotation);
   }
 }
 // the tether as seen from orbit: a line of truss running down to the planet, with cars that never leave it in view

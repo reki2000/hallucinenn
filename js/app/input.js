@@ -41,11 +41,29 @@ const tracks = [
 ];
 let savedBgm, musicTimer;
 const effectNames = {
-  dock: 'Magnetic coupling', down: 'Reactor failure', impact: 'Hull crash',
-  shot: 'Main shot', laser: 'Homing laser', lock: 'Target lock', hit: 'Impact', eshot: 'Enemy shot',
-  big: 'Large explosion', hurt: 'Damage', item: 'Power-up', bomb: 'Bomb',
-  warn: 'Warning', charge: 'Charge', beam: 'Beam', view: 'Camera shift', warp: 'Warp', fly: 'Flyby',
-  splash: 'Splash', rumble: 'Rumble', breach: 'Leviathan', ui: 'Menu move', ok: 'Confirm',
+  dock: 'Magnetic coupling',
+  down: 'Reactor failure',
+  impact: 'Hull crash',
+  shot: 'Main shot',
+  laser: 'Homing laser',
+  lock: 'Target lock',
+  hit: 'Impact',
+  eshot: 'Enemy shot',
+  big: 'Large explosion',
+  hurt: 'Damage',
+  item: 'Power-up',
+  bomb: 'Bomb',
+  warn: 'Warning',
+  charge: 'Charge',
+  beam: 'Beam',
+  view: 'Camera shift',
+  warp: 'Warp',
+  fly: 'Flyby',
+  splash: 'Splash',
+  rumble: 'Rumble',
+  breach: 'Leviathan',
+  ui: 'Menu move',
+  ok: 'Confirm',
 };
 function setMusicMute(muted) {
   const button = $('music-mute');
