@@ -158,12 +158,24 @@ button {
   color: var(--or);
   font-size: 18px;
 }
-#briefing:not(:empty) {
+#briefing {
+  display: none;
+}
+body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
+  display: block;
+  position: fixed;
+  pointer-events: none;
+  top: max(208px, 32vh);
+  inset-inline: 0;
+  margin: auto;
   width: fit-content;
-  max-width: min(92vw, 44em);
-  margin: 0 auto 5px;
-  padding: 4px 12px;
-  background: #001421ae;
+  max-width: min(94vw, 34em);
+  padding: 8px 16px;
+  font-size: clamp(16px, 2.5vw, 24px);
+  font-weight: 700;
+  text-align: center;
+  color: white;
+  background: #001421ed;
   border-radius: 4px;
   line-height: 1.35;
   text-wrap: balance;
@@ -363,6 +375,10 @@ button {
   }
   #toast {
     top: 60px;
+  }
+  body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
+    top: max(120px, 30vh);
+    font-size: 16px;
   }
   #radio {
     top: 84px;

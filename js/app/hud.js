@@ -56,6 +56,6 @@ function hud() {
       if (AU.line) briefingT = 0.1;
       else $('briefing').textContent = '';
     }
-    if (radioT <= 0 && briefingT <= 0) $('radio').className = '';
+    if (radioT <= 0) $('radio').className = '';
   }
 }

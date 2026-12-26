@@ -27,7 +27,6 @@ function toast(s) {
 function pilotRadio(key, text, duration) {
   if (gm.demo || SIM.on) return;
   $('briefing').textContent = text;
-  $('radio').className = 'on';
   briefingT = duration;
   speakLine(key);
 }
