@@ -10,15 +10,17 @@ const setPose = (a, b, c, d, e, f, ux = 0, uy = 1, uz = 0) => {
 const ease = (x) => x * x * (3 - 2 * x);
 const narration = [
   [0, ''],
-  [4.35, 'It began with a hallucination.'],
-  [6.9, 'An artificial intelligence saw a fleet where there was none.'],
-  [11.2, 'From that vision, Singularity was born.'],
-  [16.4, 'Now its army, Hallucinenn, has come to conquer Earth.'],
-  [22.2, 'We built one interceptor, and placed all our hopes in it.'],
-  [26.6, 'We named it Confidence.'],
-  [29.4, 'Beyond the Moon lies the Ark, the heart of the invasion.'],
-  [35.2, 'Break through the blockade. Destroy Singularity.'],
-  [40.9, 'Confidence. Launch.'],
+  [4.3, 'I was on watch the night the stars went out.'],
+  [8.1, 'Our AI kept counting ships.'],
+  [11.5, 'We called it a hallucination.'],
+  [14.7, 'Then they opened fire.'],
+  [18.5, 'Singularity was born that night.'],
+  [21.3, 'Its army, Hallucinenn, came for Earth.'],
+  [25.6, 'They put the hopes of a whole world in my hands.'],
+  [29.4, 'One fighter. Confidence.'],
+  [33, 'I can see the Ark now, just beyond the Moon.'],
+  [38, 'Leave a light on for me.'],
+  [40.6, 'Confidence, launching.'],
   [44, ''],
 ];
 function openingTime(dt) {

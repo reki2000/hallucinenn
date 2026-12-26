@@ -3,20 +3,20 @@ function avalanche(z0 = -60, side = -1, life = 7.5) {
   sfx('big');
   sfx('rumble');
   shakeIt(0.5);
-  const pcs = Array.from({ length: 30 }, () => ({
+  const pcs = Array.from({ length: 46 }, () => ({
     z: rnd(-75, 60),
     o: rnd(0.0, 0.22),
     r: rnd(6),
     s: rnd(0.7, 1.8),
     p: rnd() < 0.45,
   }));
-  const X = (u) => (side < 0 ? lerp(-78, 2, u) : lerp(112, 30, u));
+  const X = (u) => (side < 0 ? lerp(-69, 10, u) : lerp(78, -8, u));
   fx(
     life,
     (u, t, dt) => {
       const zc = z0 + t * SCR() * 0.55,
-        fr = u * u * 0.35 + u * 0.65;
-      shakeIt(0.16);
+        fr = smooth(0, 0.85, u);
+      shakeIt(0.13 + sin(PI * fr) * 0.32);
       if (t < 1.1) {
         const p = new Float32Array(60);
         for (let i = 0; i < 20; i++) {
@@ -27,7 +27,7 @@ function avalanche(z0 = -60, side = -1, life = 7.5) {
         }
         RW.add(p, 20, 0.8 * t, 1, 1.1, 1.4, 1 - t / 1.1);
       }
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < 13; i++) {
         const z = zc + rnd(-75, 60),
           lag = rnd() * rnd(0.0, 0.34),
           q = max(0, fr - lag),
@@ -39,10 +39,10 @@ function avalanche(z0 = -60, side = -1, life = 7.5) {
           y + rnd(0.5, 3),
           z,
           (side < 0 ? 1 : -1) * rnd(8, 17),
-          rnd(1, lag < 0.05 ? 11 : 5),
+          rnd(1, lag < 0.09 ? 17 : 8),
           SCR() * 0.8,
-          rnd(2.4, 4.6),
-          rnd(3, 6),
+          rnd(4, 7),
+          rnd(6, 10),
           0.8,
           0.82,
           0.92,
@@ -56,7 +56,7 @@ function avalanche(z0 = -60, side = -1, life = 7.5) {
         if (q < 0 || q > 1.02) continue;
         const x = X(q),
           z = zc + o.z,
-          y = groundAt(x, z) + abs(sin(t * 5 + o.r)) * 2.6;
+          y = groundAt(x, z) + abs(sin(t * 5 + o.r)) * 5.2;
         drawE(o.p ? 'd_pine' : 'rock', x, y, z, t * 4 + o.r, o.r, t * 3, o.s * (o.p ? 1.2 : 1.1));
       }
     },

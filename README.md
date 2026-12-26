@@ -1,7 +1,5 @@
 # HALLUCINENN
 
-*Generated with confidence.*
-
 **A.D. 2027.** An AI saw a fleet where there was none. From that hallucination,
 **Singularity** was born. Now its army, **Hallucinenn**, is invading Earth.
 
@@ -35,7 +33,7 @@ bosses, and a play field that rolls between overhead, chase and side views while
 
 ## Soundtrack
 
-Choose **Music Mode** on the title screen to play all 15 tracks. Select a track with a tap or
+Choose **Music Mode** on the title screen to play all 17 tracks. Select a track with a tap or
 the arrow keys and Enter. Drag the position bar to seek. **Mute BGM** silences the track while
 playback continues. Choose an effect and press **Play SFX** to audition it even when game effects
 are off. Back or Escape restores your music setting.
@@ -47,12 +45,12 @@ gives way to spacious chords on the Moon, a grinding industrial riff in the spac
 symphonic theme inside the Ark. Singularity has its own final battle track.
 
 Music Mode keeps the earlier flute and bass versions of Emerald Drift as tracks 13 and 14.
-Track 15 is the stage-clear fanfare.
+Tracks 15–17 let you compare three stage-clear cues. The original plays after each boss.
 Each stage opens with four or eight bars of accompaniment. Web Audio plays this intro once,
 then loops the main section of the same MP3. Neon Meridian and Iron Artery loop on the downbeat.
 The other tracks blend into the first second of the main section before looping.
 
-The fifteen tracks, English opening narration and nineteen effects in `audio/` were generated
+The seventeen tracks, English opening narration and twenty-two effects in `audio/` were generated
 with OpenAI Sound and edited for the game. Lock-on uses a soft 68 ms sine tone.
 
 ## Controls

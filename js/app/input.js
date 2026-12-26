@@ -38,10 +38,13 @@ const tracks = [
   ['end', 'Ending'],
   ['emerald-flute', 'Emerald Drift · Flute'],
   ['emerald-bass', 'Emerald Drift · Bass'],
-  ['clear', 'Stage clear'],
+  ['clear', 'Clear A · Original'],
+  ['clearB', 'Clear B · Skylight'],
+  ['clearC', 'Clear C · Overdrive'],
 ];
 let savedBgm, musicTimer;
 const effectNames = {
+  dock: 'Magnetic coupling', down: 'Reactor failure', impact: 'Hull crash',
   shot: 'Main shot', laser: 'Homing laser', lock: 'Target lock', hit: 'Impact', eshot: 'Enemy shot',
   big: 'Large explosion', hurt: 'Damage', item: 'Power-up', bomb: 'Bomb',
   warn: 'Warning', charge: 'Charge', beam: 'Beam', view: 'Camera shift', warp: 'Warp', fly: 'Flyby',

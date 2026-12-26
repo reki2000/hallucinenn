@@ -650,6 +650,35 @@ function buildModels() {
   def('rock', 50, (m) => m.add(blob(6, bumpy(1)), '#8f857c', 12, 0, 0, 0, { sm: true }));
 
   def('frig', 14, HULLS.frig);
+  // Shared spine carries the existing turrets, engines and damage anchors.
+  for (const [i, light] of ['#53fff4', '#ff962b', '#fee078', '#ed63ff'].entries()) {
+    def('capital' + i, 16, (m) => {
+      m.box(cEnD, 1.9, 1.38, 9.6, 0, 0, -0.1, { b: 0.4 })
+        .box(cEn, 1.36, 1.9, 2.6, 0, 1.14, 1.6, { b: 0.28 })
+        .box(light, 1.39, 0.17, 2.1, 0, 1.63, 1.5, { id: 1 })
+        .noz(0.4, 0.5, -0.1, 4.4, { mir: true, l: 0.65 });
+      const pair = { mir: true, b: 0.24 }, glow = { mir: true, id: 1 };
+      if (i === 0) { // Catamaran
+        m.box(cTeal, 5.9, 0.7, 3.2, 0, 0, 0, { b: 0.2 })
+          .box(cWhite, 1.25, 1.65, 10.3, 2.55, 0.15, -0.7, pair)
+          .box(light, 0.16, 0.3, 8.7, 3.16, 0.1, -0.8, glow);
+      } else if (i === 1) { // Armoured railgun
+        m.box(cEn, 6.3, 1.65, 4.4, 0, 0, 1, { b: 0.48 })
+          .box(cOr, 1.1, 1.1, 7.4, 1.7, 0.3, -2.1, pair)
+          .pipe(light, [1.7, 0.88, -5.7], [1.7, 0.88, 1], 0.11, glow);
+        for (let j=-1;j<=2;j++) m.box(cDk,1,2.1,.72,2.8,0,j,pair);
+      } else if (i === 2) { // Solar wings
+        m.fin(cOr, [[0,0,0,8,0.55],[2,0,-1,6,0.4],[5,0.55,2,1.6,0.12]],0,0,0,0,pair)
+          .pipe(light,[0,0.4,-4],[5,0.7,1.3],0.13,glow)
+          .dome(light,0.86,0,1,-0.6,{id:1});
+      } else { // Orbital ring
+        m.tor(cEn, 3.6, 0.65, 0, 0, 0, { n: 40 })
+          .tor(light, 3.65, 0.13, 0, 0.63, 0, { n: 40, id: 1 })
+          .box(cDk, 7.6, 0.6, 1, 0, 0, 0)
+          .box(cEn, 1.25, 1.4, 4.4, 3.4, 0, 0, pair);
+      }
+    });
+  }
   def('shard', 160, (m) =>
     m
       .plate(
@@ -726,7 +755,9 @@ function buildModels() {
   });
   def('b2B', 22, HULLS.b2B);
   def('levFluke', 1, (m) => {
-    m.fin(cTeal, [[0, 0, 0, 1.8, 0.24], [1.1, 0, 0.32, 1.2, 0.15], [2.5, 0.15, 1.95, 0.2, 0.04]],
+    m.cyl(cEnD, 0.46, 0.23, 2.5, 0, 0, 0.86, { r: [PI / 2, 0, 0] })
+      .pipe('#77ffff', [0, 0.35, 0], [0, 0.22, 2.25], 0.11, { id: 1 })
+      .fin(cTeal, [[0, 0, 0, 1.8, 0.24], [1.1, 0, 0.32, 1.2, 0.15], [2.5, 0.15, 1.95, 0.2, 0.04]],
       0, 0, 0.85, 0.1, { mir: true })
       .pipe('#67faff', [0.2, 0.2, 0.4], [2.45, 0.2, 2.78], 0.06, { mir: true, id: 1 })
       .tor('#6fffff', 0.54, 0.09, 0, 0, 1, { id: 1, r: [PI / 2, 0, 0] });

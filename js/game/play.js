@@ -22,7 +22,7 @@ function stepPlay(dt) {
     runEvents(dt);
     const v = STAGES[gm.stage].views;
     for (let i = v.length - 1; i >= 0; i--)
-      if (gm.pt >= v[i][0]) {
+      if (v[i][2] !== undefined ? gm.scroll >= v[i][2] : gm.pt >= v[i][0]) {
         if (gm.vi !== i) {
           gm.vi = i;
           setView(v[i][1]);
@@ -52,8 +52,8 @@ function stepPlay(dt) {
     const s = pshots[i];
     s.f += s.vf * dt;
     s.l += s.vl * dt;
-    let hit = s.f > view.vf + 2 || abs(s.l) > view.vl + 2;
-    if (!hit)
+    let hit = s.f > view.vf + 36 || abs(s.l) > view.vl + 2;
+    if (!hit && s.f <= view.vf + 2)
       for (const e of ens)
         if (!e.dead && !e.deep && abs(e.h) < 3.5 && abs(e.f - s.f) < e.r + 0.5 && hypot(e.f - s.f, e.l - s.l) < e.r + 0.3) {
           hurt(e, s.d);

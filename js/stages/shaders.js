@@ -2,7 +2,14 @@
 
 const GLSL_MOON = `// the moon as a ball, from the map below: craters stand out only where the light rakes them
 vec4 moon(vec3 d,vec3 c,float rad){float ca=dot(d,c),sr=sin(rad);if(ca<0.)return vec4(0);float b2=max(0.,1.-ca*ca);if(b2>sr*sr)return vec4(0);float t=ca-sqrt(max(sr*sr-b2,0.));vec3 n=normalize(d*t-c);float cl=sqrt(max(1.-n.x*n.x,.05));vec2 uv=vec2(atan(n.y,n.z)/6.2831853+.1+uScroll*.00005,asin(clamp(n.x,-1.,1.))/3.1415927+.5);
- vec2 e=vec2(.0011,.0022);vec4 m=textureLod(uMoon,uv,0.);float hx=textureLod(uMoon,uv+vec2(e.x,0.),0.).r-m.r,hy=textureLod(uMoon,uv+vec2(0.,e.y),0.).r-m.r;vec3 te=normalize(cross(vec3(1,0,0),n)),tn=cross(n,te);vec3 N=normalize(n-(te*hx/cl+tn*hy)*11.);
+ vec2 e=vec2(.0011,.0022);vec4 m=textureLod(uMoon,uv,0.);float hx=textureLod(uMoon,uv+vec2(e.x,0.),0.).r-m.r,hy=textureLod(uMoon,uv+vec2(0.,e.y),0.).r-m.r;float zoom=smoothstep(.48,.9,uAsc);
+ if(zoom>0.){
+   vec2 fine=uv*8.;vec2 h=texture2D(uMoonDetail,fine).rg;
+   m.g*=1.+zoom*(h.g-.5)*.43;
+   hx+=zoom*.045*(texture2D(uMoonDetail,fine+vec2(.001,0.)).r-h.r);
+   hy+=zoom*.045*(texture2D(uMoonDetail,fine+vec2(0.,.002)).r-h.r);
+ }
+ vec3 te=normalize(cross(vec3(1,0,0),n)),tn=cross(n,te);vec3 N=normalize(n-(te*hx/cl+tn*hy)*11.);
  float l=max(dot(N,uSun),0.)*smoothstep(-.02,.10,dot(n,uSun));return vec4(m.g*vec3(.60,.59,.57)*(l*uSunC*.95+.010),1.);}
 // where the moon stands during the approach: ahead, then underneath, its horizon rising to meet the real one
 vec4 moonNow(vec3 d,float base){float u=uAsc;return moon(d,normalize(mix(vec3(-.02,-.52,-.86),vec3(0.,-1.,-.12),smoothstep(.35,1.,u))),mix(.10,1.36,pow(u,2.3))+.15*(1.-smoothstep(4.,70.,base))*smoothstep(.9,1.,u));}
@@ -32,7 +39,7 @@ void main(){vec3 p=position;p.z+=mod(uScroll,1.5);vec2 q=vec2(p.x,p.z-uScroll);
  vec3 n=normalize(vec3(hm.y,2.,hm.z+prof(q.y-1.)-prof(q.y+1.)));vN=n;p.y=h+pf-uBase-uCurve*dot(p.xz,p.xz);vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
 const FS_TER = `precision highp float;varying vec3 vW,vN;varying float vH;${GLSL_COMMON}${GLSL_PBR}
 float line(float x,float w){float f=fwidth(x);return smoothstep(w+f,w,abs(x));}
-uniform vec4 uScar[8];uniform float uBase;uniform sampler2D uMoon;
+uniform vec4 uScar[8];uniform float uBase;uniform sampler2D uMoon,uMoonDetail;
 ${GLSL_MOON}
 float canal(float d){float c=mod(d,960.);return smoothstep(800.,808.,c)*(1.-smoothstep(952.,960.,c));}
 struct Sf{vec3 c;float ao,ro,me;vec3 n;};
@@ -53,7 +60,8 @@ void main(){if(vW.z-uScroll>uGate)discard;
 #if TYPE==5
  // from high up the ground is painted over the globe behind it and gives way to it towards the rim of the mesh
  float solid=1.;vec4 far=vec4(0.);
- if(uOut>.001){float rim=min(min((172.-abs(vW.x+8.))/110.,(41.-vW.z)/40.),(vW.z+336.)/190.);solid=mix(1.,smoothstep(0.,1.,rim)*uGrow,uOut);far=moonNow(normalize(vW-cameraPosition),uBase);if(solid<.004||(far.a<.5&&solid<.5))discard;}
+ if(uOut>.001){float rim=min(min((172.-abs(vW.x+8.))/110.,(41.-vW.z)/40.),(vW.z+336.)/190.);solid=mix(1.,smoothstep(0.,1.,rim)*uGrow,uOut);far=moonNow(normalize(vW-cameraPosition),uBase);if(solid<.004)discard;
+ if(far.a<.5 && solid<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;}
 #endif
 if(uPass>.5){gl_FragColor=vec4(1.);return;}
  vec2 q=vec2(vW.x,vW.z-uScroll);vec3 p=vec3(q.x,vH,q.y);vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vW);vec3 em=vec3(0),add=vec3(0);Sf s;
@@ -128,12 +136,21 @@ float f3(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n3(p);p=p.yzx*2.03+ve
 vec2 cr(vec3 p){vec3 i=floor(p),f=p-i;vec2 o=vec2(0);for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 g=vec3(float(x),float(y),float(z)),id=i+g;vec3 c=g+.2+.6*vec3(h3(id),h3(id+7.1),h3(id+3.7));float r=.14+.36*pow(h3(id+11.3),2.);float d=length(f-c)/r;if(d<2.4){o.x+=r*(d<1.?(d*d-1.)*.9+.28:.28*exp(-(d-1.)*3.6));o.y+=step(.86,h3(id+5.))*exp(-d*1.4);}}return o;}
 void main(){float lo=u.x*6.2831853,la=(u.y-.5)*3.1415927;vec3 p=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));vec2 a=cr(p*2.3+4.),b=cr(p*5.7+9.),c=cr(p*13.+2.),d=cr(p*29.),e=cr(p*63.+5.);float mare=smoothstep(.46,.58,f3(p*1.35+vec3(5.)));float rough=1.-.75*mare;
  float h=.5+.50*a.x+(.34*b.x+.20*c.x)*rough+.12*d.x+.06*e.x+.05*(f3(p*9.)-.5)*rough;float al=mix(.95,.42,mare)*(.72+.55*f3(p*6.+2.))+.30*(b.y+c.y)*rough;gl_FragColor=vec4(clamp(h,0.,1.),clamp(al,0.,1.),0.,1.);}`;
+// Tile a second crater field over the closing hemisphere.
+const FS_MOON_DETAIL = FS_MOON.slice(0, FS_MOON.indexOf('void main()')) + `
+void main(){
+ vec2 a=u*6.2831853;
+ vec3 p=vec3((2.+cos(a.y))*cos(a.x),(2.+cos(a.y))*sin(a.x),sin(a.y));
+ vec2 c=cr(p*7.)+.38*cr(p*19.);
+ gl_FragColor=vec4(.5+c.x,f3(p*13.)+.4*c.y,0.,1.);
+}`;
 // render a sky map once and keep it
 function bakeSky(name, fs) {
   if (U[name].value) return;
   const t = new THREE.WebGLRenderTarget(2048, 1024, {
     depthBuffer: false,
     wrapS: THREE.RepeatWrapping,
+    wrapT: name === 'uMoonDetail' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     type: name === 'uMoon' ? THREE.HalfFloatType : THREE.UnsignedByteType,
@@ -150,7 +167,7 @@ function bakeSky(name, fs) {
   U[name].value = t.texture;
 }
 const FS_SKY = `precision highp float;varying vec3 vD;${GLSL_COMMON}
-uniform sampler2D uEarth,uMoon;uniform float uBase;
+uniform sampler2D uEarth,uMoon,uMoonDetail;uniform float uBase;
 float pin(vec3 d,float s,float k){vec3 a=abs(d);vec2 u=a.x>a.y&&a.x>a.z?d.yz/a.x:(a.y>a.z?d.xz/a.y:d.xy/a.z);u*=s;vec2 i=floor(u),f=fract(u)-.5;float r=h21(i+s);vec2 o=vec2(h21(i+1.3),h21(i+4.1))-.5;float g=length(f-o*.7);return step(k,r)*smoothstep(.055,.0,g)*pow((r-k)/(1.-k),2.);}
 vec3 space(vec3 d,float dust){float a=dot(d,normalize(vec3(.35,.5,.79)));float b=exp(-a*a*9.);float n=dust>0.?fbm(d.xy*2.2+d.z*1.7+3.):0.;vec3 c=vec3(.0010,.0013,.0026)+vec3(.010,.011,.018)*b*smoothstep(.3,.75,n)*dust;c*=1.-.8*smoothstep(.5,.7,fbm(d.zy*3.1-d.x*2.+8.))*b;return c+vec3(.8,.88,1.)*(pin(d,26.,.90)*.9+pin(d.yzx,48.,.93)*.35);}
 // ground colour, cloud and its shadow, ocean glint, city lights past the terminator, and the air in front of it all

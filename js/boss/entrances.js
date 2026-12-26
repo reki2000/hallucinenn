@@ -27,6 +27,7 @@ const dock = (b, p, t0, dur, df, dl) => {
     });
 };
 const clamped = (x, y, z, k) => {
+  sfx('dock');
   shakeIt(0.25 * k);
   ringFx(x, y, z, 2.4 * k, [1.4, 0.9, 0.5]);
   for (let i = 0; i < 9 * k; i++)
@@ -141,10 +142,11 @@ const ENTER = [
           sfx('warp');
           shock(x, 20, z, 0.05);
         });
+      for (let i = 0; i < 4; i++)
+        if (t >= 3.7 + i * 0.32) once(b, 'rail' + i, () => sfx('dock'));
       if (t > 3.7)
         once(b, 2, () => {
           shakeIt(1.2);
-          sfx('big');
           flash(0.25);
           for (let i = 0; i < 10; i++) dust(rnd(-14, 6), GY + 2, z + rnd(-26, 20), 4, DC.snow, 14);
           ringFx(x, -10, z, 6, [1, 0.9, 1]);
@@ -376,18 +378,18 @@ const ENTER = [
 // Constant horizontal velocity through re-entry. Only steer once submerged.
 function levPath(t, F, L) {
   const dive = 3.7, rise = 5.55, flight = 3.25;
-  const h = 18 + 0.5 * L, speed = 1.56 * F / flight;
+  const h = 18 + 0.24 * L, span = max(15, 1.12 * F), speed = 2 * span / flight;
   const slope = 4 * h / flight;
   if (t <= dive) {
     const u = (t - dive) / flight;
-    return [-0.78 * F - speed * (t - dive), 18 + 4 * h * u * (1 + u)];
+    return [-span - speed * (t - dive), 18 + 4 * h * u * (1 + u)];
   }
   // Cubic segments preserve position and velocity at both surface crossings.
   const join = (a, b, m, n, u) =>
     lerp(a, b, u * u * (3 - 2 * u)) + (rise - dive) * u * (1 - u) * ((1 - u) * m - u * n);
   if (t < rise) {
     const u = (t - dive) / (rise - dive);
-    return [join(-0.78 * F, 0, -speed, 0.36 * F, u), join(18, 18, slope, -20, u)];
+    return [join(-span, 0, -speed, 0.36 * F, u), join(18, 18, slope, -20, u)];
   }
   const u = clamp((t - rise) / (rise - dive));
   return [join(0, 0.58 * F, 0.36 * F, 0.29 * F, u), join(18, 0, -20, 2, u)];

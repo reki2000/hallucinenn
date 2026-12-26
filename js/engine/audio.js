@@ -3,6 +3,7 @@ const AU = { ctx: null, bgm: true, sfx: true, want: null, playing: null, request
 const SIM = { on: false };
 const effects = {
   // gain, minimum interval in seconds
+  dock: [0.9, 0.25], down: [1.55, 0.8], impact: [1.9, 1],
   shot: [0.085, 0.12], laser: [0.39, 0.13], lock: [0.075, 0.085], hit: [0.14, 0.12],
   big: [0.86, 0.55], item: [0.55, 0.15], hurt: [0.65, 0.22],
   bomb: [0.88, 0.6], warn: [0.52, 0.7], charge: [0.42, 0.25], beam: [0.6, 0.32],
@@ -89,8 +90,8 @@ function startRecording(target, buffer, offset) {
   source.buffer = buffer;
   // Stages 1 and 7 loop on the downbeat. Other tails include one second of the loop.
   source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' || target === 's6' ? 0 : 1);
-  source.loop = target !== 'clear' || !$('music').hidden;
-  if (target === 'clear') source.loopStart = 0;
+  source.loop = !target.startsWith('clear') || !$('music').hidden;
+  if (target.startsWith('clear')) source.loopStart = 0;
   gain.gain.setValueAtTime(0, c.currentTime);
   gain.gain.linearRampToValueAtTime(0.68, c.currentTime + 0.07);
   source.connect(gain).connect(AU.musicBus);
@@ -121,7 +122,7 @@ async function sfx(key, volume = 1, preview = false) {
   if (!c || (!preview && !AU.sfx) || SIM.on) return;
   const silent = () => !preview && (
     (gm.state === 'opening' && (AU.film?.clock || 0) < 3.8) ||
-    (gm.state === 'play' && (gm.phase === 'clear' || gm.boss?.die !== undefined))
+    (gm.state === 'play' && (gm.phase === 'clear' || (gm.boss?.die !== undefined && key !== 'down' && key !== 'impact')))
   );
   if (silent()) return;
   if (!effects[key]) return;

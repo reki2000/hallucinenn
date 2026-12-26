@@ -218,13 +218,14 @@ const BOSS = [
     },
     draw(b, t) {
       // Keep the field line on the original spine, including destroyed segments.
+      let tip = 0;
+      for (const e of b.parts) if (!e.dead && e.i) tip = max(tip, e.i);
       if (b.sp2 && b.die === undefined) {
-        let tip = 0;
-        for (const e of b.parts) if (!e.dead && e.i) tip = max(tip, e.i);
         W3(...b.sp2[0]);
         for (let i = 1; i <= tip; i++) {
           const x = wx, y = wy, z = wz;
           W3(...b.sp2[i]);
+          if (!b.parts[i - 1].dead && !b.parts[i].dead) continue;
           const pulse = 0.5 + 0.5 * cos(i * 0.95 - t * 6);
           RB.line(x, y, z, wx, wy, wz, 0.32, 0.03, 0.45, 1.5, 0.38);
           RB.line(x, y, z, wx, wy, wz, 0.075, 0.4, 1.6, 2, 0.6 + pulse * 0.4);
@@ -247,8 +248,10 @@ const BOSS = [
           attach(M, 'b2J', 0, -0.5, -0.6, 0.1 + 0.42 * max(0, sin(t * 2.1)), 0, 0, 1, WHITE, e.fl);
           attach(M, 'b2FR', 1.6, 0.3, -0.4, 0, 0, 0.3 + fp, 1, WHITE, e.fl);
           attach(M, 'b2FL', -1.6, 0.3, -0.4, 0, 0, -0.3 - fp, 1, WHITE, e.fl);
-        } else if (g === 12) {
-          attach(M, 'levFluke', 0, 0, 0.55, 0, 0.32 * sin(t * 4), 0, 1.35);
+        } else if (g === tip) {
+          // The field normal is the fluke's up vector, so the fan spans the screen.
+          drawDir('levFluke', wx, wy, wz, e.vl * c, -e.vl * q, -e.vf,
+            q, c, 0, 0.23 * sin(t * 4), 1.65 * b.s, WHITE, e.fl);
           flame(M, 0, 0, 1.9, 0.65, [0.1, 1.2, 2]);
         } else if (g % 2) {
           attach(M, 'b2FR', 1.2, 0.05, -0.2, 0, 0, 0.25 + fp, 0.62, WHITE, e.fl);
@@ -840,6 +843,7 @@ function stepBoss(b, dt) {
     }
   if (b.core.dead) {
     b.die = 0;
+    sfx('down');
     b.bn = 0;
     cancelBullets();
     P.inv = 9;
@@ -903,6 +907,7 @@ function dieBoss(b, dt) {
   }
   if (!b.fin && (sp ? q > 4 : cy < groundAt(wx, wz) + 3 || q > 5)) {
     b.fin = 1;
+    sfx('impact');
     const x = wx,
       z = wz,
       Y = sp ? wy : groundAt(x, z) + 1;

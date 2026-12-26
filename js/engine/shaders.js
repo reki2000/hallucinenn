@@ -29,6 +29,7 @@ const U = {
   uCut: { value: 0 },
   uEarth: { value: null },
   uMoon: { value: null },
+  uMoonDetail: { value: null },
   uAsc: { value: 1 },
   uOut: { value: 0 },
   uYaw: { value: 0 },

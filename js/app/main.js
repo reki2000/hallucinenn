@@ -57,6 +57,13 @@ function camPlay(dt) {
       B.N.own ? 0 : B.S.long ? 0 : clamp(B.l, -view.L * 0.6, view.L * 0.6),
       B.oh * 0.55,
     );
+    // Follow the cars off the rails before panning up to ROC.
+    if (gm.stage === 2) {
+      const rail = 1 - smooth(1.15, 3.8, B.t);
+      wx = lerp(wx, -31, rail);
+      wy = lerp(wy, railHeight(-5) + 9, rail);
+      wz = lerp(wz, -5, rail);
+    }
     const y = max(wy, GY + 4);
     setPose(wx + sin(a) * cos(e) * D, max(GY + 3.5, y + sin(e) * D), wz + cos(a) * cos(e) * D, wx, y + (B.N.own ? -3 : 0), wz);
     cam.p.lerp(pose.p, K);
@@ -116,7 +123,7 @@ function draw(dt) {
     camPlay(dt);
     drawPlayer();
     drawEntities(dt);
-    if (gm.phase === 'intro' || gm.phase === 'clear' || gm.bk > 0.2) bars = 0.055;
+    if (gm.phase === 'intro' || gm.phase === 'clear' || gm.bk > 0.2) bars = 0.091;
     post.fz = view.D + 10;
     post.fr = 125;
     post.fn = view.D * 0.5;
@@ -138,7 +145,7 @@ function draw(dt) {
     if (S.shake) gm.shake = max(gm.shake, S.shake);
     camera.fov = view.asp < 1 ? 72 : 50;
     apply(pose);
-    bars = view.asp < 1 ? 0.13 : 0.09;
+    bars = view.asp < 1 ? 0.16 : 0.12;
     post.fade = min(1, opening && !gm.si ? smooth(0, 3.5, gm.st) : gm.st * 3, (S.d - gm.st) * 4);
   } else if (gm.state === 'end') {
     gm.st += dt;

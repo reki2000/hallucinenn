@@ -24,8 +24,11 @@ const STAGES = [
       [0, 'B'],
       [9, 'V'],
       [20, 'Q'],
-      [31, 'H'],
-      [44, 'B'],
+      // Stadium at scroll 1358. Look across the park, then climb out.
+      [28.8, 'H', 1250],
+      [33, 'V', 1358],
+      [39, 'C', 1480],
+      [44, 'B', 1610],
       [53, 'C'],
     ],
     alt: [

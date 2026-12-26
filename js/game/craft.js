@@ -1,5 +1,13 @@
 // Jointed craft: moving parts, attitude, contact shadow
 
+// Each stage introduces a new hull or a new pairing of heavy and escort craft.
+const capitalTypes = [
+  [null, null], [0, 0], [1, 1], [2, 2], [3, 3], [0, 3], [1, 0], [3, 2],
+];
+function capitalHull(bomber) {
+  const n = capitalTypes[gm.stage]?.[bomber ? 0 : 1];
+  return n == null ? (bomber ? 'bomB' : 'frig') : 'capital' + n;
+}
 // ---- joints: hang a child model on the matrix pushed last ----
 const _pmx = new THREE.Matrix4(),
   _cmx = new THREE.Matrix4(),
@@ -619,7 +627,7 @@ const CRAFT = {
   bomber(e, s, T, fl) {
     const en = e.en ? 1 - clamp((e.en.t - e.en.w) / e.en.T) : 0,
       y = clamp((P.l - e.l) * 0.03, -0.3, 0.3) + 0.3 * sin(e.a * 0.55);
-    poseF('bomB', e, clamp(e.vl * 0.1, -0.5, 0.5) + 0.32 * sin(e.a * 0.8), s, T, fl, [-1, y, 0.2 * sin(e.a * 0.7) + en * 0.4]);
+    poseF(capitalHull(true), e, clamp(e.vl * 0.1, -0.5, 0.5) + 0.32 * sin(e.a * 0.8), s, T, fl, [-1, y, 0.2 * sin(e.a * 0.7) + en * 0.4]);
     const M = saveM(),
       a = aimLocal(e) - y;
     [
@@ -643,7 +651,7 @@ const CRAFT = {
   },
   frig(e, s, T, fl) {
     const y = 0.35 * sin(e.a * 0.7 + e.seed * 6);
-    poseF('frig', e, 0.22 * sin(e.a * 0.9 + e.seed * 5) + y * 0.5, s, T, fl, [-1, y, 0.12 * sin(e.a)], 0.15);
+    poseF(capitalHull(false), e, 0.22 * sin(e.a * 0.9 + e.seed * 5) + y * 0.5, s, T, fl, [-1, y, 0.12 * sin(e.a)], 0.15);
     const M = saveM(),
       a = aimLocal(e) - y;
     attach(M, 'bTurH', 0, 0.72, -3.2, 0, lost(e, 1) ? 0.9 : a, 0, 0.4, T, fl);

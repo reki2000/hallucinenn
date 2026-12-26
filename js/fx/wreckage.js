@@ -294,7 +294,7 @@ function deathOf(e) {
       shakeIt(0.35);
       gm.slow = 0.55;
       gm.slowT = 0.35;
-      wreck('bomB', x, y, z, {
+      wreck(capitalHull(true), x, y, z, {
         s: S,
         k: 3.1,
         pop: 12,
@@ -324,7 +324,7 @@ function deathOf(e) {
     }
     case 'frig':
       boom(x, y, z, 1.9);
-      wreck('frig', x, y, z, { s: S, k: 2.5, pop: 9, g: 8, rx: 0, ry: PI, w: 0.5 * sign(side()), v: [side() * 2, 1, 0] });
+      wreck(capitalHull(false), x, y, z, { s: S, k: 2.5, pop: 9, g: 8, rx: 0, ry: PI, w: 0.5 * sign(side()), v: [side() * 2, 1, 0] });
       for (let i = 0; i < 3; i++)
         wreck('chunk', x, y, z + side() * 3, { s: 0.6, k: 0.6, v: [side() * 8, rnd(3, 9), side() * 5] });
       break;

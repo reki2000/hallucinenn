@@ -55,8 +55,8 @@ function updJourney(dt) {
     if (J.far) {
       // the moon as a ball in the sky, until the ground under it is close enough to be real
       trip.asc = clamp(travelled() / J.far);
-      trip.out = 1 - smooth(590, 700, travelled());
-      U.uGrow.value = smooth(0.78, 1, trip.asc);
+      trip.out = 1 - smooth(420, 700, travelled());
+      U.uGrow.value = smooth(0.68, 1, trip.asc);
     }
     if (J.gate) {
       const d = J.gate - gm.scroll;
@@ -277,18 +277,26 @@ const railRotation = new THREE.Quaternion();
 function runTrain(t) {
   if (env.i !== 2 || gm.state !== 'play' || gm.phase === 'boss' || gm.phase === 'clear') return;
   const approach = gm.phase === 'warn' ? smooth(0, 3.35, gm.pt) : 0;
-  railCars(lerp(-20 + 22 * sin(t * 0.24), -34, approach));
+  railCars(lerp(-28 + 64 * sin(t * 0.27), -34, approach));
+}
+// Match the viaduct deck and the same world-space bend as the ground shader.
+function railHeight(z) {
+  return -33 + 31.7 * 0.72 + prof(z - gm.scroll) - BASE - U.uCurve.value * (31**2 + z*z);
 }
 function railCars(front, b, t = 0) {
   for (let i = 0; i < 8; i++) {
     const cab = i === 0 || i === 7, side = i < 4 ? -1 : 1;
     const section = min(i, 7 - i) - 1;
     const z = front + i * 8.48;
-    const y = -9.35 + prof(z - gm.scroll) - BASE;
+    const nose = railHeight(z - 2.8), rear = railHeight(z + 2.8);
+    const slope = atan2(nose - rear, 5.6);
+    const y = (nose + rear) / 2 + 1.28 / cos(slope);
     let x1 = -31, y1 = y, z1 = z, roll = 0, yaw = i === 7 ? PI : 0, u = 0;
+    const pitch = i === 7 ? -slope : slope;
     let scale = 0.8;
     if (b) {
       const start = 1.15 + (section + 1) * 0.32;
+      const lift = smooth(start - 0.9, start, t);
       u = smooth(start, start + 2.55, t);
       if (cab) {
         W3(b.f + 1.4 * b.s, b.l + side * b.s, 1.1 * b.s);
@@ -300,14 +308,20 @@ function railCars(front, b, t = 0) {
         roll = -side * e.ra * u;
       }
       x1 = lerp(-31, wx, u);
-      y1 = lerp(y, wy, u) + (9 + i) * sin(PI * u);
+      y1 = lerp(y + lift * 12, wy, u) + (9 + i) * sin(PI * u);
       z1 = lerp(z, wz, u);
+      const thrust = smooth(start - 1, start - 0.65, t) * (1 - smooth(0.03, 0.38, u));
+      if (thrust > 0) for (const offset of [-2.6, 2.6]) {
+        const length = thrust * (4.2 + 0.65 * sin(t * 42 + i));
+        S1.add(SP.GLOW, x1, y1 - 1, z1 + offset, 2.8 * thrust, 0.25, 1, 2, 1);
+        RW.line(x1, y1 - 1, z1 + offset, x1, y1 - 1 - length, z1 + offset, 0.48, 0.2, 1, 2, thrust);
+      }
       qPl.setFromAxisAngle(ZAX, -view.th).multiply(b.q);
       railRotation.identity().slerp(qPl, u);
       scale = [lerp(0.8, 0.54*b.s, u), lerp(0.8, 0.25*b.s, u), lerp(0.8, 0.29*b.s, u)];
       if (u > 0 && u < 1) S1.add(SP.GLOW, x1, y1 - 0.6, z1, 4 * sin(PI*u), 0.4, 1, 1.6, 0.9);
     }
-    drawE(cab ? 'rocCab' : 'rocCar', x1, y1, z1, 0, yaw, roll, scale, WHITE, 0.5 * sin(PI*u), b && railRotation);
+    drawE(cab ? 'rocCab' : 'rocCar', x1, y1, z1, pitch * (1-u), yaw, roll, scale, WHITE, 0.5 * sin(PI*u), b && railRotation);
   }
 }
 // the tether as seen from orbit: a line of truss running down to the planet, with cars that never leave it in view

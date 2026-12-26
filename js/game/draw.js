@@ -15,7 +15,13 @@ function drawShip(x, y, z, dx, dy, dz, ux, uy, uz, roll, s, thr = 1, fl = 0) {
       Z = a[o + 2] * q + a[o + 6] * 0.02 + a[o + 10] * 2.1 + a[o + 14],
       L = 1.9 * k;
     S1.add(SP.GLOW, X, Y, Z, 0.62 * s * k, 0.2, 0.8, 1, 1);
-    RW.line(X, Y, Z, X + a[o + 8] * L, Y + a[o + 9] * L, Z + a[o + 10] * L, 0.2 * s, 0.35, 1.3, 1.6, 0.9);
+    for (let i = 0; i <= 8; i++) {
+      const d = i * L * 0.2;
+      _r[i * 3] = X + a[o + 8] * d;
+      _r[i * 3 + 1] = Y + a[o + 9] * d;
+      _r[i * 3 + 2] = Z + a[o + 10] * d;
+    }
+    RW.add(_r, 9, 0.24 * s, 0.35, 1.3, 1.6, 0.95, 4);
   }
 }
 function drawPlayer() {
@@ -69,6 +75,12 @@ function drawPlayer() {
         W3(view.vf + 6, o.l);
         RB.line(X, Y, Z, wx, wy, wz, w * 0.95, 0.04, 0.42, 0.6, P.beam * 0.62);
         RB.line(X, Y, Z, wx, wy, wz, w * 1.9, 0.01, 0.12, 0.19, P.beam * 0.35);
+        for (let j = 0; j < 10; j++) {
+          const x0 = wx, y0 = wy, z0 = wz, fade = (1 - j / 10) ** 2;
+          W3(view.vf + 9 + j * 3, o.l);
+          RB.line(x0, y0, z0, wx, wy, wz, w * 0.95, 0.04, 0.42, 0.6, P.beam * 0.62 * fade);
+          RB.line(x0, y0, z0, wx, wy, wz, w * 1.9, 0.01, 0.12, 0.19, P.beam * 0.35 * fade);
+        }
         S2.add(SP.FLARE, X, Y, Z, w * 1.3, 0.1, 0.42, 0.52, 0.8, gm.time * 9);
       }
   }
@@ -210,7 +222,7 @@ function drawEntities(dt) {
       s.o ? 1.5 : 0.35,
       s.o ? 0.8 : 1.5,
       s.o ? 0.25 : 1.6,
-      1,
+      1 - smooth(view.vf + 4, view.vf + 36, s.f),
       0,
       0,
       s.vl * k * c,

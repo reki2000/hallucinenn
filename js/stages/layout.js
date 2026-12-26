@@ -315,13 +315,12 @@ const city = districts([
       }
     },
   ],
-  // the canal, crossed once by a bridge you fly under
+  // Keep the canal open above the emerging ships.
   [
     4,
     (K, i) => {
       quarter(K, SKYLINE.old, onCanal);
       canalside(K);
-      if (i === 2) K.A('gatebr', 0, -18.4, -20, 0, 0, 0, 0.94, 1.17, 0.94);
     },
   ],
   // financial district: a canyon of towers, joined overhead at one point

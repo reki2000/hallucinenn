@@ -4,7 +4,10 @@ const envs = [];
 let env = null;
 function buildEnv(i) {
   if (i === 4 || i === 5) bakeSky('uEarth', FS_EARTH);
-  if (i === 5) bakeSky('uMoon', FS_MOON);
+  if (i === 5) {
+    bakeSky('uMoon', FS_MOON);
+    bakeSky('uMoonDetail', FS_MOON_DETAIL);
+  }
   const st = STAGES[i],
     d = { TYPE: st.type };
   const terG =
