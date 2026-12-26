@@ -36,7 +36,9 @@ bosses, and a play field that rolls between overhead, chase and side views while
 ## Soundtrack
 
 Choose **Music Mode** on the title screen to play all 14 tracks. Select a track with a tap or
-the arrow keys and Enter. Back or Escape restores your music setting.
+the arrow keys and Enter. Drag the position bar to seek. **Mute BGM** silences the track while
+playback continues. Choose an effect and press **Play SFX** to audition it even when game effects
+are off. Back or Escape restores your music setting.
 
 Cold piano chords and a ticking pulse hang over the city for four bars before the drums
 launch the guitar theme. A syncopated fusion groove carries you over the drowned temple,

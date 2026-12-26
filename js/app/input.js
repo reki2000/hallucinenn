@@ -39,9 +39,33 @@ const tracks = [
   ['emerald-flute', 'Emerald Drift · Flute'],
   ['emerald-bass', 'Emerald Drift · Bass'],
 ];
-let savedBgm;
+let savedBgm, musicTimer;
+const effectNames = {
+  shot: 'Main shot', laser: 'Homing laser', lock: 'Target lock', hit: 'Impact', eshot: 'Enemy shot',
+  boom: 'Small explosion', big: 'Large explosion', hurt: 'Damage', item: 'Power-up', bomb: 'Bomb',
+  warn: 'Warning', charge: 'Charge', beam: 'Beam', view: 'Camera shift', warp: 'Warp', fly: 'Flyby',
+  splash: 'Splash', rumble: 'Rumble', breach: 'Leviathan', ui: 'Menu move', ok: 'Confirm',
+};
+function setMusicMute(muted) {
+  const button = $('music-mute');
+  button.setAttribute('aria-pressed', muted);
+  button.textContent = muted ? 'Unmute BGM' : 'Mute BGM';
+  if (AU.musicBus) AU.musicBus.gain.setTargetAtTime(muted ? 0 : 1, AU.ctx.currentTime, 0.008);
+}
+function updatePosition() {
+  const bar = $('music-position');
+  const duration = AU.playing?.source.buffer.duration || 0;
+  const format = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  bar.disabled = !duration;
+  bar.max = duration || 1;
+  if (!bar.matches(':active')) bar.value = songPosition();
+  $('music-time').textContent = format(+bar.value);
+  $('music-length').textContent = format(duration);
+  bar.setAttribute('aria-valuetext', format(+bar.value) + ' of ' + format(duration));
+}
 function listen(key, name) {
   playSong(key);
+  updatePosition();
   $('now-playing').textContent = name;
   for (const button of $('tracks').children) button.setAttribute('aria-pressed', button.dataset.song === key);
 }
@@ -51,9 +75,12 @@ const ACT = {
     AU.bgm = true;
     show('music');
     listen(...tracks[0]);
+    musicTimer = setInterval(updatePosition, 100);
     $('tracks').firstElementChild.focus();
   },
   'music-back': () => {
+    clearInterval(musicTimer);
+    setMusicMute(false);
     AU.bgm = savedBgm;
     gm.idle = 0;
     playSong('title');
@@ -122,6 +149,18 @@ addEventListener(
   true,
 );
 function initUI() {
+  const bar = $('music-position');
+  bar.oninput = () => {
+    seekSong(+bar.value);
+    updatePosition();
+  };
+  const select = $('effect-select');
+  for (const [key, name] of Object.entries(effectNames)) select.add(new Option(name, key));
+  $('effect-play').onclick = () => {
+    wake();
+    sfx(select.value, 1, true);
+  };
+  $('music-mute').onclick = () => setMusicMute($('music-mute').getAttribute('aria-pressed') !== 'true');
   tracks.forEach(([key, name], i) => {
     const button = document.createElement('button');
     button.dataset.song = key;
@@ -217,6 +256,7 @@ function initUI() {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     gm.idle = 0;
     const c = e.code;
+    if (e.target.matches?.('#music input, #music select') && c !== 'Escape') return;
     const onB = document.activeElement && document.activeElement.tagName === 'BUTTON' && !document.activeElement.closest('#pad');
     if (gm.state === 'boot') {
       if (gm.ready && (c === 'Enter' || c === 'Space')) {

@@ -41,6 +41,8 @@ function initAudio() {
   master.attack.value = 0.003;
   master.release.value = 0.16;
   master.connect(c.destination);
+  AU.musicBus = c.createGain();
+  AU.musicBus.connect(master);
   c.resume();
   playSong(AU.want);
   for (const key in effects) effectBuffer(key);
@@ -72,16 +74,7 @@ function playSong(key) {
   AU.abort = new AbortController();
   recording(target, AU.abort.signal).then((buffer) => {
     if (request !== AU.request) return;
-    const source = c.createBufferSource(), gain = c.createGain();
-    source.buffer = buffer;
-    // Stages 1 and 7 loop on the downbeat. Other tails include one second of the loop.
-    source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' || target === 's6' ? 0 : 1);
-    source.loop = true;
-    gain.gain.setValueAtTime(0, c.currentTime);
-    gain.gain.linearRampToValueAtTime(0.68, c.currentTime + 0.07);
-    source.connect(gain).connect(AU.master);
-    source.start();
-    AU.playing = { key, source, gain };
+    startRecording(target, buffer, 0);
   }).catch((error) => {
     if (request !== AU.request) return;
     console.warn(error);
@@ -90,16 +83,48 @@ function playSong(key) {
     if (request === AU.request) AU.loading = null;
   });
 }
-async function sfx(key, volume = 1) {
+function startRecording(target, buffer, offset) {
   const c = AU.ctx;
-  if (!c || !AU.sfx || SIM.on) return;
+  const source = c.createBufferSource(), gain = c.createGain();
+  source.buffer = buffer;
+  // Stages 1 and 7 loop on the downbeat. Other tails include one second of the loop.
+  source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' || target === 's6' ? 0 : 1);
+  source.loop = true;
+  gain.gain.setValueAtTime(0, c.currentTime);
+  gain.gain.linearRampToValueAtTime(0.68, c.currentTime + 0.07);
+  source.connect(gain).connect(AU.musicBus);
+  source.start(0, offset);
+  AU.playing = { key: target, source, gain, origin: c.currentTime - offset };
+}
+
+function songPosition() {
+  if (!AU.playing) return 0;
+  const { source, origin } = AU.playing;
+  const elapsed = AU.ctx.currentTime - origin;
+  const duration = source.buffer.duration;
+  return elapsed < duration ? elapsed : source.loopStart + (elapsed - duration) % (duration - source.loopStart);
+}
+
+function seekSong(seconds) {
+  if (!AU.playing) return;
+  const { source, key, gain } = AU.playing;
+  const now = AU.ctx.currentTime;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setTargetAtTime(0, now, 0.004);
+  source.stop(now + 0.02);
+  startRecording(key, source.buffer, clamp(seconds, 0, source.buffer.duration - 0.001));
+}
+
+async function sfx(key, volume = 1, preview = false) {
+  const c = AU.ctx;
+  if (!c || (!preview && !AU.sfx) || SIM.on) return;
   if (key === 'boom') return smallExplosion(c, volume);
   if (!effects[key]) return;
   const t = c.currentTime, [level, gap] = effects[key];
-  if (t - (last[key] ?? -Infinity) < gap) return;
+  if (!preview && t - (last[key] ?? -Infinity) < gap) return;
   last[key] = t;
   const buffer = await effectBuffer(key);
-  if (!buffer || !AU.sfx || SIM.on || last[key] !== t || c.currentTime - t > 0.3) return;
+  if (!buffer || SIM.on || (preview ? $('music').hidden : !AU.sfx || last[key] !== t || c.currentTime - t > 0.3)) return;
   const source = c.createBufferSource(), gain = c.createGain();
   source.buffer = buffer;
   // Lock count controls pitch, never the volume of a stack of overlapping pings.
