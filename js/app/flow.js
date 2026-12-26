@@ -8,7 +8,11 @@ function startOpening() {
   clearAll();
   show();
   document.body.dataset.s = 'cine';
-  playSong('title');
+  playSong(null);
+  startVoice();
+  $('year').hidden = false;
+  $('year').style.opacity = 1;
+  post.fade = 0;
   nextShot();
 }
 function nextShot() {
@@ -29,8 +33,8 @@ function nextShot() {
   if (gm.si >= L.length) return E ? creditScene() : toTitle(true);
   setEnv(L[gm.si].env);
   gm.scroll = 300 + gm.si * 517 + (L[gm.si].env === 4 ? 1900 : 0);
-  cap(L[gm.si].c);
-  sfx('fly');
+  if (E) cap(L[gm.si].c);
+  if (E || gm.si > 0) sfx('fly');
 }
 // the last picture stays up behind the score
 function creditScene() {
@@ -64,6 +68,8 @@ function clearAll() {
   });
 }
 function toTitle(fl) {
+  $('year').hidden = true;
+  stopVoice();
   gm.guard = performance.now() + 450;
   gm.state = 'title';
   gm.demo = false;
@@ -76,10 +82,7 @@ function toTitle(fl) {
   gm.scroll = 2000;
   show('title');
   document.body.dataset.s = 'title';
-  if (fl) {
-    flash(1);
-    sfx('bomb');
-  }
+  if (fl) flash(0.35);
   playSong('title');
   paintMenu();
 }
@@ -177,6 +180,7 @@ function startWarn() {
 }
 function startClear() {
   gm.phase = 'clear';
+  playSong('clear');
   gm.pt = 0;
   gm.spdT = STAGES[gm.stage].spd;
   P.inv = 99;

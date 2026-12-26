@@ -27,7 +27,6 @@ const dock = (b, p, t0, dur, df, dl) => {
     });
 };
 const clamped = (x, y, z, k) => {
-  sfx('boom');
   shakeIt(0.25 * k);
   ringFx(x, y, z, 2.4 * k, [1.4, 0.9, 0.5]);
   for (let i = 0; i < 9 * k; i++)
@@ -374,19 +373,24 @@ const ENTER = [
   },
 ];
 // Leviathan breaches twice before the fight; lateral 18 is the sea surface in the side view
-// Catmull-Rom knots at 0.925 s intervals. The two extra knots set entry/exit tangents.
+// Constant horizontal velocity through re-entry. Only steer once submerged.
 function levPath(t, F, L) {
-  const knots = [
-    [1.32 * F, 37], [1.06 * F, 29], [0.76 * F, 18], [0.31 * F, -0.48 * L],
-    [-0.32 * F, 0], [-0.78 * F, 18], [-0.52 * F, 26], [0, 18],
-    [0.28 * F, 0.18 * L], [0.58 * F, 0], [0.94 * F, 0.4 * L],
-  ];
-  const u = clamp(t / 7.4) * 8, i = min(7, floor(u)), a = u - i;
-  return [0, 1].map((axis) => {
-    const x = knots[i + 1][axis], y = knots[i + 2][axis];
-    const m = (y - knots[i][axis]) / 2, n = (knots[i + 3][axis] - x) / 2;
-    return lerp(x, y, a * a * (3 - 2 * a)) + a * (1 - a) * ((1 - a) * m - a * n);
-  });
+  const dive = 3.7, rise = 5.55, flight = 3.25;
+  const h = 18 + 0.5 * L, speed = 1.56 * F / flight;
+  const slope = 4 * h / flight;
+  if (t <= dive) {
+    const u = (t - dive) / flight;
+    return [-0.78 * F - speed * (t - dive), 18 + 4 * h * u * (1 + u)];
+  }
+  // Cubic segments preserve position and velocity at both surface crossings.
+  const join = (a, b, m, n, u) =>
+    lerp(a, b, u * u * (3 - 2 * u)) + (rise - dive) * u * (1 - u) * ((1 - u) * m - u * n);
+  if (t < rise) {
+    const u = (t - dive) / (rise - dive);
+    return [join(-0.78 * F, 0, -speed, 0.36 * F, u), join(18, 18, slope, -20, u)];
+  }
+  const u = clamp((t - rise) / (rise - dive));
+  return [join(0, 0.58 * F, 0.36 * F, 0.29 * F, u), join(18, 0, -20, 2, u)];
 }
 function levWater(b) {
   for (const e of b.parts) {

@@ -3,7 +3,7 @@ const AU = { ctx: null, bgm: true, sfx: true, want: null, playing: null, request
 const SIM = { on: false };
 const effects = {
   // gain, minimum interval in seconds
-  shot: [0.085, 0.12], laser: [0.39, 0.13], lock: [0.18, 0.085], hit: [0.14, 0.12],
+  shot: [0.085, 0.12], laser: [0.39, 0.13], lock: [0.075, 0.085], hit: [0.14, 0.12],
   big: [0.86, 0.55], item: [0.55, 0.15], hurt: [0.65, 0.22],
   bomb: [0.88, 0.6], warn: [0.52, 0.7], charge: [0.42, 0.25], beam: [0.6, 0.32],
   ui: [0.24, 0.06], ok: [0.32, 0.09], view: [0.35, 0.4], eshot: [0.095, 0.18],
@@ -19,7 +19,7 @@ async function recording(key, signal) {
 }
 function effectBuffer(key) {
   if (!samples.has(key)) {
-    samples.set(key, recording(key).catch((error) => {
+    samples.set(key, (key === 'lock' ? Promise.resolve(lockTone()) : recording(key)).catch((error) => {
       samples.delete(key);
       console.warn(error);
     }));
@@ -89,7 +89,8 @@ function startRecording(target, buffer, offset) {
   source.buffer = buffer;
   // Stages 1 and 7 loop on the downbeat. Other tails include one second of the loop.
   source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' || target === 's6' ? 0 : 1);
-  source.loop = true;
+  source.loop = target !== 'clear' || !$('music').hidden;
+  if (target === 'clear') source.loopStart = 0;
   gain.gain.setValueAtTime(0, c.currentTime);
   gain.gain.linearRampToValueAtTime(0.68, c.currentTime + 0.07);
   source.connect(gain).connect(AU.musicBus);
@@ -118,56 +119,53 @@ function seekSong(seconds) {
 async function sfx(key, volume = 1, preview = false) {
   const c = AU.ctx;
   if (!c || (!preview && !AU.sfx) || SIM.on) return;
-  if (key === 'boom') return smallExplosion(c, volume);
+  const silent = () => !preview && (
+    (gm.state === 'opening' && (AU.film?.clock || 0) < 3.8) ||
+    (gm.state === 'play' && (gm.phase === 'clear' || gm.boss?.die !== undefined))
+  );
+  if (silent()) return;
   if (!effects[key]) return;
   const t = c.currentTime, [level, gap] = effects[key];
   if (!preview && t - (last[key] ?? -Infinity) < gap) return;
   last[key] = t;
   const buffer = await effectBuffer(key);
-  if (!buffer || SIM.on || (preview ? $('music').hidden : !AU.sfx || last[key] !== t || c.currentTime - t > 0.3)) return;
+  if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : !AU.sfx || last[key] !== t || c.currentTime - t > 0.3)) return;
   const source = c.createBufferSource(), gain = c.createGain();
   source.buffer = buffer;
-  // Lock count controls pitch, never the volume of a stack of overlapping pings.
-  if (key === 'lock') {
-    source.playbackRate.value = 2 ** (Math.min(7, volume - 1) / 12);
-    volume = 1;
-  }
-  gain.gain.value = level * volume;
+  const mix = preview ? 1 : gm.state === 'opening' ? 0.08 : 0.32;
+  gain.gain.value = level * volume * mix;
   source.connect(gain).connect(AU.master);
   source.start();
 }
 
-// Original short explosion used for frequent small kills.
-function smallExplosion(c, volume) {
-  const t = c.currentTime;
-  if (t - (last.boom ?? -Infinity) < 0.10) return;
-  last.boom = t;
-  if (!AU.noise) {
-    AU.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-    const data = AU.noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+// One pitch, shorter than the targeting interval, with a soft onset and release.
+function lockTone() {
+  const c = AU.ctx, b = c.createBuffer(1, Math.round(c.sampleRate * 0.068), c.sampleRate);
+  const data = b.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const t = i / c.sampleRate;
+    data[i] = Math.sin(2 * Math.PI * 880 * t) * Math.sin(Math.PI * i / data.length) ** 2;
   }
-  function envelope(node, attack, peak, decay) {
-    const gain = c.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(peak * volume, t + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0002, t + attack + decay);
-    node.connect(gain).connect(AU.master);
-  }
-  const osc = c.createOscillator();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(210, t);
-  osc.frequency.exponentialRampToValueAtTime(45, t + 0.26);
-  envelope(osc, 0.018, 0.24, 0.28);
-  osc.start(t);
-  osc.stop(t + 0.31);
-  const noise = c.createBufferSource(), filter = c.createBiquadFilter();
-  noise.buffer = AU.noise;
-  filter.type = 'bandpass';
-  filter.Q.value = 0.55;
-  filter.frequency.setValueAtTime(1100, t);
-  filter.frequency.exponentialRampToValueAtTime(100, t + 0.55);
-  noise.connect(filter);
-  envelope(filter, 0.024, 0.23, 0.55);
-  noise.start(t, Math.random(), 0.6);
+  return b;
+}
+
+function startVoice() {
+  const c = AU.ctx;
+  const run = AU.film = { clock: 0, pending: !!c && (AU.sfx || AU.bgm) };
+  if (!run.pending) return;
+  effectBuffer('prologue').then((buffer) => {
+    if (AU.film !== run || !run.pending) return;
+    run.pending = false;
+    if (!buffer) return;
+    const voice = run.voice = c.createBufferSource();
+    voice.buffer = buffer;
+    voice.connect(AU.master);
+    run.start = c.currentTime;
+    voice.start();
+  });
+}
+function stopVoice() {
+  AU.film?.voice?.stop();
+  AU.film = null;
+  if (AU.musicBus) AU.musicBus.gain.setTargetAtTime(1, AU.ctx.currentTime, 0.12);
 }

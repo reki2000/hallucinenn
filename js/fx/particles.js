@@ -79,7 +79,7 @@ function boom(x, y, z, k = 1, c = [1, 0.55, 0.2], quiet) {
       });
   light(x, y, z, c[0], c[1], c[2], min(9, 1.6 + k * 2), 0.45);
   if (k > 1.8) shock(x, y, z, 0.02 * min(2, k / 2));
-  if (!quiet) sfx(k > 2.5 ? 'big' : 'boom', min(1, 0.45 + k * 0.3));
+  if (!quiet && k > 2.5) sfx('big', min(1, 0.45 + k * 0.3));
 }
 function shock(x, y, z, a) {
   a *= gm.state === 'play' ? 0.42 : 0.1;

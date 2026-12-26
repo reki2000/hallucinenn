@@ -421,7 +421,6 @@ function erupt(st, x, z, k, y = GY) {
       pt(SP.STREAK, x, y, z, rnd(-9, 9), rnd(8, 24), rnd(-9, 9), 0.07, 0, 2, 0.8, 0.25, 1, rnd(0.4, 0.9), 1, 0.04);
     ringFx(x, y, z, k, [1.4, 0.5, 0.15]);
   }
-  if (st !== 'sea') sfx('boom', 0.6);
 }
 function ringFx(x, y, z, k, c) {
   fx(0.9, (u) => ringXZ(x, y + 0.3, z, k * (1 + u * 7), k * 0.4 * (1 - u) + 0.1, c, (1 - u) * 0.8));

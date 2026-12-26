@@ -38,11 +38,12 @@ const tracks = [
   ['end', 'Ending'],
   ['emerald-flute', 'Emerald Drift · Flute'],
   ['emerald-bass', 'Emerald Drift · Bass'],
+  ['clear', 'Stage clear'],
 ];
 let savedBgm, musicTimer;
 const effectNames = {
   shot: 'Main shot', laser: 'Homing laser', lock: 'Target lock', hit: 'Impact', eshot: 'Enemy shot',
-  boom: 'Small explosion', big: 'Large explosion', hurt: 'Damage', item: 'Power-up', bomb: 'Bomb',
+  big: 'Large explosion', hurt: 'Damage', item: 'Power-up', bomb: 'Bomb',
   warn: 'Warning', charge: 'Charge', beam: 'Beam', view: 'Camera shift', warp: 'Warp', fly: 'Flyby',
   splash: 'Splash', rumble: 'Rumble', breach: 'Leviathan', ui: 'Menu move', ok: 'Confirm',
 };
@@ -353,7 +354,6 @@ function advance() {
 }
 function begin() {
   wake();
-  sfx('ok');
   startOpening();
 }
 let gpP = {};

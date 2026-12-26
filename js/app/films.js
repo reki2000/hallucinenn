@@ -8,11 +8,39 @@ const setPose = (a, b, c, d, e, f, ux = 0, uy = 1, uz = 0) => {
   pose.u.set(ux, uy, uz);
 };
 const ease = (x) => x * x * (3 - 2 * x);
+const narration = [
+  [0, ''],
+  [4.35, 'It began with a hallucination.'],
+  [6.9, 'An artificial intelligence saw a fleet where there was none.'],
+  [11.2, 'From that vision, Singularity was born.'],
+  [16.4, 'Now its army, Hallucinenn, has come to conquer Earth.'],
+  [22.2, 'We built one interceptor, and placed all our hopes in it.'],
+  [26.6, 'We named it Confidence.'],
+  [29.4, 'Beyond the Moon lies the Ark, the heart of the invasion.'],
+  [35.2, 'Break through the blockade. Destroy Singularity.'],
+  [40.9, 'Confidence. Launch.'],
+  [44, ''],
+];
+function openingTime(dt) {
+  const film = AU.film;
+  if (film.pending && (film.wait = (film.wait || 0) + dt) < 3) return 0;
+  film.pending = false;
+  const time = film.clock = film.voice ? AU.ctx.currentTime - film.start : film.clock + dt;
+  $('year').style.opacity = 1 - smooth(3.2, 6.5, time);
+  if (!film.music && time >= 3.8) {
+    film.music = true;
+    if (AU.musicBus) AU.musicBus.gain.value = film.voice ? 0.22 : 0.7;
+    playSong('title');
+  }
+  let line = 0;
+  while (line + 1 < narration.length && time >= narration[line + 1][0]) line++;
+  cap(narration[line][1]);
+  return max(0, time - 3.8);
+}
 const SHOTS = [
   {
     d: 8.2,
     env: 4,
-    c: '2471. An AI hallucination gave birth to Singularity.',
     spd: 10,
     f(t, k, dt) {
       const A = (i) => [-3 - i * 7, -8 - i * 2.2 + sin(t + i) * 0.3, -30 - i * 19 - t * 1.6],
@@ -84,7 +112,6 @@ const SHOTS = [
   {
     d: 5.5,
     env: 7,
-    c: 'Now its fleet is invading Earth.',
     spd: 9,
     f(t, k) {
       drawP('b8', 30, -10, 8, PI, 0, 0, 2.2);
@@ -104,7 +131,6 @@ const SHOTS = [
   {
     d: 4.8,
     env: 6,
-    c: 'Interceptor Hallucinenn, launch.',
     spd: 60,
     shake: 0.12,
     f(t, k) {
@@ -138,7 +164,6 @@ const SHOTS = [
   {
     d: 6,
     env: 2,
-    c: 'Beyond the Moon lies the Ark.',
     spd: 34,
     f(t, k) {
       drawShip(0, 1, 0, 0, 0, -1, 0, 1, 0, sin(t * 0.9) * 0.25, 1.1, 1);
@@ -154,7 +179,6 @@ const SHOTS = [
   {
     d: 6,
     env: 0,
-    c: 'Break through the blockade.',
     spd: 44,
     shake: 0.05,
     f(t, k, dt) {
@@ -196,7 +220,6 @@ const SHOTS = [
   {
     d: 5.4,
     env: 3,
-    c: 'Destroy Singularity at the heart of the Ark.',
     spd: 9,
     shake: 0.06,
     f(t, k) {
@@ -231,7 +254,6 @@ const SHOTS = [
   {
     d: 6.4,
     env: 1,
-    c: '',
     spd: 17,
     shake: 0.05,
     f(t, k) {

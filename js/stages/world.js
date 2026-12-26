@@ -265,7 +265,7 @@ function animItem(o, z, t, n) {
       if (g >= 1.5 && o.hit !== o.ft) {
         o.hit = o.ft;
         shakeIt(0.35);
-        sfx('boom');
+        sfx('rumble', 0.3);
         const yy = y + prof(z - gm.scroll) - BASE;
         for (let i = 0; i < 4; i++) {
           dust(x - a.fall * (2 + i * 2.8) * o.s[1], yy + 0.4, z, 1.3, DC.ruin, 5);

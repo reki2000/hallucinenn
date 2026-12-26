@@ -68,7 +68,7 @@ function camPlay(dt) {
     W3(P.f, P.l);
     const s = gm.phase === 'clear' ? -1 : 1;
     setPose(
-      wx + s * lerp(5.5, 2.5, 1 - k) * (view.asp < 1 ? 0.45 : 1),
+      wx + s * sin(view.th) * lerp(5.5, 2.5, 1 - k) * (view.asp < 1 ? 0.45 : 1),
       wy + 1.7,
       wz + (gm.phase === 'clear' ? 8.5 : lerp(3.5, 9.5, smooth(0, 1.8, pt))),
       wx,
@@ -82,7 +82,7 @@ function camPlay(dt) {
     // slight sway with the player
     const st = sin(view.th),
       ct = cos(view.th);
-    cam.p.x += P.l * 0.12 * ct;
+    cam.p.x += P.l * 0.12 * ct * st;
     cam.p.y -= P.l * 0.1 * st;
   }
   apply(cam);
@@ -91,14 +91,14 @@ function apply(c) {
   camera.position.copy(c.p);
   camera.up.copy(c.u);
   camera.lookAt(c.t);
-  if (gm.state === 'play' && abs(gm.tilt || 0) > 0.002) camera.rotateZ(-gm.tilt);
+  if (gm.state === 'play' && abs(gm.tilt || 0) > 0.002) camera.rotateZ(-gm.tilt * sin(view.th));
   if (gm.shake > 0.01) {
     const a = gm.shake * 0.45,
       t = gm.time * 38;
     camera.position.x += sin(t * 1.1) * a;
     camera.position.y += sin(t * 1.37 + 2) * a;
     camera.position.z += sin(t * 0.93 + 4) * a;
-    camera.rotation.z += sin(t * 0.8) * a * 0.02;
+    camera.rotation.z += sin(t * 0.8) * a * 0.02 * (gm.state === "play" ? sin(view.th) : 1);
   }
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -122,11 +122,15 @@ function draw(dt) {
     post.fn = view.D * 0.5;
   } else if (gm.state === 'opening' || (gm.state === 'end' && gm.si < ENDS.length)) {
     const L = gm.state === 'end' ? ENDS : SHOTS;
-    gm.st += dt;
-    if (gm.st >= L[gm.si].d) {
+    const opening = gm.state === 'opening';
+    let elapsed = opening ? openingTime(dt) : gm.st + dt;
+    if (opening) for (let i = 0; i < gm.si; i++) elapsed -= L[i].d;
+    while (elapsed >= L[gm.si].d) {
+      elapsed -= L[gm.si].d;
       nextShot();
-      if (!L[gm.si]) return draw(0);
+      if (gm.state === 'title' || !L[gm.si]) return draw(0);
     }
+    gm.st = elapsed;
     const S = L[gm.si],
       q = clamp(gm.st / S.d);
     gm.scroll += S.spd * dt;
@@ -135,7 +139,7 @@ function draw(dt) {
     camera.fov = view.asp < 1 ? 72 : 50;
     apply(pose);
     bars = view.asp < 1 ? 0.13 : 0.09;
-    post.fade = min(1, gm.st * 3, (S.d - gm.st) * 4);
+    post.fade = min(1, opening && !gm.si ? smooth(0, 3.5, gm.st) : gm.st * 3, (S.d - gm.st) * 4);
   } else if (gm.state === 'end') {
     gm.st += dt;
     const t = gm.st;

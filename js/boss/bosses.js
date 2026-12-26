@@ -105,7 +105,8 @@ const BOSS = [
     init(b) {
       // Give the entire tail a submerged trail before frame one.
       const [f, l] = levPath(0, view.F, view.L);
-      const angle = atan2(-19, -0.56 * view.F);
+      const [nf, nl] = levPath(0.01, view.F, view.L);
+      const angle = atan2(nl - l, nf - f);
       b.hd = [f, l, angle];
       b.h = Array.from({ length: 72 }, (_, i) => [f - i * 0.5 * cos(angle), l - i * 0.5 * sin(angle)]);
       bpart(b, 'b2H', 0, 0, 820, 1.9, { core: 1, own: 1 });
@@ -216,10 +217,23 @@ const BOSS = [
         });
     },
     draw(b, t) {
+      // Keep the field line on the original spine, including destroyed segments.
+      if (b.sp2 && b.die === undefined) {
+        let tip = 0;
+        for (const e of b.parts) if (!e.dead && e.i) tip = max(tip, e.i);
+        W3(...b.sp2[0]);
+        for (let i = 1; i <= tip; i++) {
+          const x = wx, y = wy, z = wz;
+          W3(...b.sp2[i]);
+          const pulse = 0.5 + 0.5 * cos(i * 0.95 - t * 6);
+          RB.line(x, y, z, wx, wy, wz, 0.32, 0.03, 0.45, 1.5, 0.38);
+          RB.line(x, y, z, wx, wy, wz, 0.075, 0.4, 1.6, 2, 0.6 + pulse * 0.4);
+          if (b.parts[i].dead) S1.add(SP.GLOW, wx, wy, wz, 0.65, 0.1, 1, 1.8, pulse);
+        }
+      }
       for (const e of b.parts) {
         if (e.dead) continue;
         W3(e.f, e.l);
-        const a = view.th * 0.8;
         const c = cos(view.th),
           q = sin(view.th);
         DMG = DMGK(e);
@@ -233,6 +247,9 @@ const BOSS = [
           attach(M, 'b2J', 0, -0.5, -0.6, 0.1 + 0.42 * max(0, sin(t * 2.1)), 0, 0, 1, WHITE, e.fl);
           attach(M, 'b2FR', 1.6, 0.3, -0.4, 0, 0, 0.3 + fp, 1, WHITE, e.fl);
           attach(M, 'b2FL', -1.6, 0.3, -0.4, 0, 0, -0.3 - fp, 1, WHITE, e.fl);
+        } else if (g === 12) {
+          attach(M, 'levFluke', 0, 0, 0.55, 0, 0.32 * sin(t * 4), 0, 1.35);
+          flame(M, 0, 0, 1.9, 0.65, [0.1, 1.2, 2]);
         } else if (g % 2) {
           attach(M, 'b2FR', 1.2, 0.05, -0.2, 0, 0, 0.25 + fp, 0.62, WHITE, e.fl);
           attach(M, 'b2FL', -1.2, 0.05, -0.2, 0, 0, -0.25 - fp, 0.62, WHITE, e.fl);
@@ -255,6 +272,10 @@ const BOSS = [
           bpart(b, `b3w${i}R`, 0.4, s * (2.6 + i * 3.2), 150 - i * 20, 1.5, { tag: 'w', i, sd: s, own: 1 });
     },
     upd(b, t) {
+      if (!b.docking && t >= 1.8) {
+        b.docking = true;
+        radio("The train! Those cars are forming ROC's wings!");
+      }
       b.l = sin(t * 0.6) * view.L * 0.32;
       b.fo = sin(t * 0.43) * view.F * 0.12;
       b.f += b.fo;
@@ -301,6 +322,7 @@ const BOSS = [
       }
     },
     draw(b, t) {
+      railCars(-34, b, t);
       const F0 = sin(t * 2.3) * 0.2;
       drawP('b3B', b.f, b.l, -0.4 + F0, PI, 0.12 * sin(t * 2.3 + 1), 0, b.s, WHITE, b.fl);
       {
@@ -323,7 +345,7 @@ const BOSS = [
             PI,
             0.12 * cos(t * 2.2 - e.i * 0.75),
             -e.sd * e.ra,
-            b.s,
+            b.s * smooth(2.6 + e.i * 0.32, 4 + e.i * 0.32, t),
             WHITE,
             e.fl,
           );
@@ -649,7 +671,7 @@ const BOSS = [
           shock(wx, wy, wz, 0.08);
           flash(0.5, [0.8, 0.6, 1]);
           shakeIt(1);
-          radio(p === 1 ? 'The Ark is shifting phase. Gravity inverted' : 'Last form. Finish it, Hallucinenn');
+          radio(p === 1 ? 'The Ark is shifting phase. Gravity inverted' : 'Last form. Finish it, Confidence');
         }
       }
       if (O.length)
@@ -878,7 +900,6 @@ function dieBoss(b, dt) {
   if (q > 1.5 && !b.f1) {
     b.f1 = 1;
     radio(sp ? 'Core breach. Stand clear' : 'It is going down');
-    sfx('rumble');
   }
   if (!b.fin && (sp ? q > 4 : cy < groundAt(wx, wz) + 3 || q > 5)) {
     b.fin = 1;

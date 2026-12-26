@@ -272,21 +272,42 @@ const DRAWTRIP = {
       }
   },
 };
-// ---- a train that keeps pace with the fight, instead of one that belongs to a stretch of track
-const RAIL = { 2: [-31, -10.6, 0.8] };
+// The same eight cars run alongside the player and dock with ROC.
+const railRotation = new THREE.Quaternion();
 function runTrain(t) {
-  const r = RAIL[env.i];
-  if (!r) return;
-  {
-    const u = ((t + 8) % 58) / 58,
-      z =
-        u < 0.16
-          ? lerp(95, 4, 1 - (1 - u / 0.16) ** 2)
-          : u < 0.78
-            ? 4 - 14 * sin(((u - 0.16) / 0.62) * PI * 1.5) - (u - 0.16) * 26
-            : lerp(-12, -300, ((u - 0.78) / 0.22) ** 2);
-    drawE('d_train', r[0], r[1], z, 0, 0, 0, r[2], WHITE, 0.5);
-    S1.add(SP.GLOW, r[0], r[1] + 0.8, z - 6.2, 2, 1.3, 1.1, 0.8, 0.7);
+  if (env.i !== 2 || gm.state !== 'play' || gm.phase === 'boss' || gm.phase === 'clear') return;
+  const approach = gm.phase === 'warn' ? smooth(0, 3.35, gm.pt) : 0;
+  railCars(lerp(-20 + 22 * sin(t * 0.24), -34, approach));
+}
+function railCars(front, b, t = 0) {
+  for (let i = 0; i < 8; i++) {
+    const cab = i === 0 || i === 7, side = i < 4 ? -1 : 1;
+    const section = min(i, 7 - i) - 1;
+    const z = front + i * 8.48;
+    const y = -9.35 + prof(z - gm.scroll) - BASE;
+    let x1 = -31, y1 = y, z1 = z, roll = 0, yaw = i === 7 ? PI : 0, u = 0;
+    let scale = 0.8;
+    if (b) {
+      const start = 1.15 + (section + 1) * 0.32;
+      u = smooth(start, start + 2.55, t);
+      if (cab) {
+        W3(b.f + 1.4 * b.s, b.l + side * b.s, 1.1 * b.s);
+      } else {
+        const e = b.parts.find(p => p.sd === side && p.i === section);
+        if (e.dead) continue;
+        W3(e.pf, e.pl, e.h + 0.55 * b.s);
+        yaw = side * PI * 0.5 * u;
+        roll = -side * e.ra * u;
+      }
+      x1 = lerp(-31, wx, u);
+      y1 = lerp(y, wy, u) + (9 + i) * sin(PI * u);
+      z1 = lerp(z, wz, u);
+      qPl.setFromAxisAngle(ZAX, -view.th).multiply(b.q);
+      railRotation.identity().slerp(qPl, u);
+      scale = [lerp(0.8, 0.54*b.s, u), lerp(0.8, 0.25*b.s, u), lerp(0.8, 0.29*b.s, u)];
+      if (u > 0 && u < 1) S1.add(SP.GLOW, x1, y1 - 0.6, z1, 4 * sin(PI*u), 0.4, 1, 1.6, 0.9);
+    }
+    drawE(cab ? 'rocCab' : 'rocCar', x1, y1, z1, 0, yaw, roll, scale, WHITE, 0.5 * sin(PI*u), b && railRotation);
   }
 }
 // the tether as seen from orbit: a line of truss running down to the planet, with cars that never leave it in view

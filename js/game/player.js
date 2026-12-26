@@ -236,7 +236,7 @@ function updPlayer(dt, ctrl) {
       P.locks.push(b);
       b.lk = 0.2;
       P.lcd = 0.085;
-      sfx('lock', P.locks.length);
+      sfx('lock');
     } else P.lcd = 0.05;
   }
   const fire = input.lock || ((gm.auto || gm.demo) && (P.locks.length >= min(maxL, 5) || (P.locks.length && rnd() < dt * 1.6)));
