@@ -14,7 +14,7 @@ const effects = {
 const samples = new Map();
 const last = {};
 async function recording(key, signal) {
-  const res = await fetch('audio/' + key + '.mp3', { signal });
+  const res = await fetch('audio/' + key + '.mp3' + (key === 's0' ? '?v=turn1' : ''), { signal });
   if (!res.ok) throw Error(key + ': ' + res.status);
   return AU.ctx.decodeAudioData(await res.arrayBuffer());
 }
@@ -52,7 +52,7 @@ function initAudio() {
 // One-shot intro lengths in frames at the 48 kHz mastering rate.
 // Stages 3, 4 and 7 have eight bars. The other stages have four.
 const introFrames = {
-  s0: 320000, s1: 365714, s2: 590769, s3: 677647,
+  s0: 313600, s1: 365714, s2: 590769, s3: 677647,
   s4: 333913, s5: 590769, s6: 544865, s7: 390508,
   'emerald-bass': 410880,
 };
@@ -92,7 +92,8 @@ function startRecording(target, buffer, offset) {
   const c = AU.ctx;
   const source = c.createBufferSource(), gain = c.createGain();
   source.buffer = buffer;
-  // Stages 1 and 7 loop on the downbeat. Other tails include one second of the loop.
+  // Stage 1 wraps within the shared drum pickup. Stage 7 wraps on the downbeat.
+  // Other tails include one second of the loop.
   source.loopStart = (introFrames[target] || 0) / 48000 + (target === 's0' || target === 's6' ? 0 : 1);
   source.loop = !target.startsWith('clear') || !$('music').hidden;
   if (target.startsWith('clear')) source.loopStart = 0;
