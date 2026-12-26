@@ -153,12 +153,11 @@ void facade(float curtain,vec2 uv,vec3 N,vec3 V,out vec3 em,out vec3 Ng){
 uniform float uCut;
 void main(){
 #ifdef GROUND
- {float z=1./gl_FragCoord.w;if(-vW.z>283.&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(325.,283.,-vW.z))discard;if(uPass<.5&&uPort.w>0.&&port(vW)<0.)discard;if(uPass<.5&&z<uCut&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(uCut*.8,uCut,z)*.98)discard;}
+ {float z=1./gl_FragCoord.w;if(-vW.z>283.&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(325.,283.,-vW.z))discard;if(uPort.w>0.&&port(vW)<0.)discard;if(z<uCut&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(uCut*.8,uCut,z)*.98)discard;}
 #endif
 
  float id=vC.a;
  if(id>4.5&&id<6.5){float cv=texture(tA,vec3(vC.rg,id<5.5?13.:12.)).a;if(cv<.36)discard;}
- if(uPass>.5){gl_FragColor=vec4(1.);return;}
  vec3 N0=normalize(vN),V=normalize(cameraPosition-vW),N=N0;vec3 a=abs(vON);float ay=step(a.x,a.y)*step(a.z,a.y),ax=(1.-ay)*step(a.z,a.x);
  vec2 uv=ay>.5?vLoc.xz:(ax>.5?vLoc.zy:vLoc.xy);vec3 T=normalize(ay>.5?vTx:(ax>.5?vTz:vTx)),B=normalize(ay>.5?vTz:vTy);
  vec3 em=vec3(0),Ng;vec3 tint=vC.rgb*vT.rgb;float nk=1.;nr=vec2(0);ro=.5;me=0.;ao=1.;
@@ -194,19 +193,29 @@ void main(){
  o+=vec3(1.5,1.,.75)*vT.a*(.07+.8*pow(1.-abs(dot(N,normalize(cameraPosition-vW))),2.));gl_FragColor=vec4(o,vz(vW));
 }`.replace('void facade(', 'float ps2(vec2 p){return texture(tA,vec3(p*.21,2.)).r;}\nvoid facade(');
 const VS_MECH = `
-attribute vec4 col;attribute vec4 iC;attribute vec2 iS;varying float vDm;
-varying vec3 vW,vN,vLoc,vON,vTx,vTy,vTz;varying vec4 vC,vT;varying float vSeed;
+attribute vec4 col;attribute vec4 iC;attribute vec2 iS;
+#ifndef SHADOW
+varying vec3 vW,vN,vLoc,vON,vTx,vTy,vTz;varying vec4 vC,vT;varying float vSeed,vDm;
+#elif defined(CUTOUT)
+varying vec4 vC;
+#endif
 ${GLSL_COMMON}
 #ifdef GROUND
 ${GLSL_HEIGHT}
 #endif
 void main(){
  mat4 m=instanceMatrix;vec3 s=vec3(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz));
- vLoc=position*s;vON=normal;vC=col;vT=iC;vec3 p=position;vec3 o=m[3].xyz;
- vTx=m[0].xyz/s.x;vTy=m[1].xyz/s.y;vTz=m[2].xyz/s.z;
- vSeed=iS.x;vDm=iS.y;
+ vec3 p=position,o=m[3].xyz,loc=p*s;
+#ifndef SHADOW
+ vLoc=loc;vON=normal;vT=iC;vTx=m[0].xyz/s.x;vTy=m[1].xyz/s.y;vTz=m[2].xyz/s.z;vSeed=iS.x;vDm=iS.y;
 #ifdef GROUND
  vT.a=0.;
+#endif
+#endif
+#if !defined(SHADOW)||defined(CUTOUT)
+ vC=col;
+#endif
+#ifdef GROUND
  if(iC.a>.7){float h=H(vec2(o.x,o.z-uScroll));
 #if TYPE==1
   h-=pit(vec2(o.x,o.z-uScroll));
@@ -222,8 +231,28 @@ void main(){
  if(iC.a>.1)w.y+=prof(w.z-uScroll)-uBase;
  w.y-=uCurve*dot(w.xz,w.xz);
 #endif
- if(col.a>4.5&&col.a<6.5)w.xz+=vec2(sin(uTime*1.6+o.z*.3+o.x+vLoc.x),cos(uTime*1.9+o.x+vLoc.z))*.03*max(vLoc.y,0.);
+ if(col.a>4.5&&col.a<6.5)w.xz+=vec2(sin(uTime*1.6+o.z*.3+o.x+loc.x),cos(uTime*1.9+o.x+loc.z))*.03*max(loc.y,0.);
+#ifndef SHADOW
  vW=w.xyz;vN=normalize(mat3(m)*(normal/(s*s)));
+#endif
  gl_Position=projectionMatrix*viewMatrix*w;
 }`;
-const mechMat = () => new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS_MECH, fragmentShader: FS_MECH });
+// into the shadow map: depth alone. Only models with leaves have to look at a texture
+const FS_SHADE = `precision highp float;precision highp sampler2DArray;
+#ifdef CUTOUT
+uniform sampler2DArray tA;varying vec4 vC;
+#endif
+void main(){
+#ifdef CUTOUT
+ if(vC.a>4.5&&vC.a<6.5&&texture(tA,vec3(vC.rg,vC.a<5.5?13.:12.)).a<.36)discard;
+#endif
+ gl_FragColor=vec4(1.);}`;
+const isLeaf = (id) => id > 4.5 && id < 6.5;
+// the material of all models; shade holds its shadow versions, without and with leaves
+function mechMat(defines = {}) {
+  const make = (fragmentShader, d, o) =>
+    new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS_MECH, fragmentShader, defines: { ...defines, ...d }, ...o });
+  const mat = make(FS_MECH);
+  mat.shade = [{ SHADOW: 1 }, { SHADOW: 1, CUTOUT: 1 }].map((d) => make(FS_SHADE, d, { colorWrite: false }));
+  return mat;
+}

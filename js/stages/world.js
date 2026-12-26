@@ -52,8 +52,7 @@ function buildEnv(i) {
   sky.frustumCulled = false;
   sky.renderOrder = 10;
   sky.visible = false;
-  const dm = mechMat();
-  dm.defines = { ...d, GROUND: 1 };
+  const dm = mechMat({ ...d, GROUND: 1 });
   const hm = new THREE.ShaderMaterial({
     uniforms: { ...U, uFirst: { value: 0 } },
     defines: d,

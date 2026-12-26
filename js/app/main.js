@@ -319,7 +319,7 @@ async function boot() {
     sc.add(
       new THREE.Mesh(e.ter.geometry, e.ter.material),
       new THREE.Mesh(e.sky.geometry, e.sky.material),
-      new THREE.InstancedMesh(models.d_rock, e.dm, 1),
+      ...[e.dm, ...e.dm.shade].map((m) => new THREE.InstancedMesh(models.d_rock, m, 1)),
       new THREE.Mesh(post.mesh.geometry, e.hm),
       new THREE.Mesh(post.mesh.geometry, e.stand),
     );

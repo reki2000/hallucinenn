@@ -60,7 +60,7 @@ function simplify(g, size = 1) {
     C = g.attributes.col.array,
     I = g.index.array,
     n = P.length / 3;
-  for (let i = 0; i < n; i++) if (C[i * 4 + 3] > 4.5 && C[i * 4 + 3] < 6.5) return null;
+  for (let i = 0; i < n; i++) if (isLeaf(C[i * 4 + 3])) return null;
   g.computeBoundingBox();
   const b = g.boundingBox,
     d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z],
@@ -140,6 +140,7 @@ class Batch {
     this.ns = 0; // instances up to here may throw a shadow into view
     this.sn = 0;
     const g = weld(geo);
+    this.leafy = g.attributes.col.array.some((v, i) => i % 4 === 3 && isLeaf(v));
     this.mesh = new THREE.InstancedMesh(g, mat, cap);
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -175,13 +176,18 @@ class Batch {
     this.sn = this.ns;
     this.ns = 0;
   }
-  // leave out what cannot reach the shadow map while it is drawn
+  // while the shadow map is drawn: leave out what cannot reach it and use the shadow material
   cast(on) {
     const m = this.mesh;
     if (on) {
       this.all = m.count;
+      this.mat = m.material;
       m.count = this.sn;
-    } else m.count = this.all;
+      m.material = this.mat.shade[+this.leafy];
+    } else {
+      m.count = this.all;
+      m.material = this.mat;
+    }
     m.visible = m.count > 0;
   }
 }

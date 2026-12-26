@@ -38,8 +38,9 @@ Drawing code that throws out particles every frame must use `often(p)` and `time
   scenery gets a coarse copy (`name~`) used when it is small on screen.
 - **Damage** is one number per instance. Between 0 and 1 the shader burns holes into the hull; from 2 to 3 it draws the
   teleport build-up.
-- **Shadows** come from one orthographic pass over the same batches (`uPass` = 1). Anything that discards by distance to
-  the camera must skip that pass, or the object loses its shadow as well.
+- **Shadows** come from one orthographic pass over the same batches, drawn with a shader that keeps depth alone
+  (`mechMat().shade`); the ground stays on its own shader and leaves it early (`uPass` = 1). Whatever moves a vertex in
+  `VS_MECH` must also happen under `SHADOW`.
 - **Quality** steps down through `quality.steps` when the median frame is over 19.5 ms, skipping steps that would not be
   enough. `uLo` switches the shaders to cheaper surfaces. The step reached is stored; the next visit starts one above it.
 - **Ground height** is worked out once per point. `updHeightMap` keeps the rows of the ground mesh in a texture and adds
