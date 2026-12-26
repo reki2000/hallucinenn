@@ -852,8 +852,6 @@ function stepBoss(b, dt) {
 function dieBoss(b, dt) {
   b.die += dt;
   b.bn -= dt;
-  b.t += dt;
-  b.dt = dt;
   const R = 6 * b.s,
     L = b.S.long,
     sp = gm.stage === 4,

@@ -13,6 +13,7 @@ function simFrame(dt) {
     // altitude and view decide where things are and what can be hit, so they belong to the step
     updRelief(dt);
     updView(dt);
+    stepJourney();
     stepPlay(dt);
     if (gm.state !== 'play') return;
     if (gm.phase === 'intro') {
@@ -133,8 +134,11 @@ function draw(dt) {
   gm.shake = damp(gm.shake, 0, 4.5, dt);
   post.flash = damp(post.flash, 0, 5, dt);
   let bars = 0;
-  if (gm.state !== 'play') updRelief(dt);
-  updJourney(dt);
+  if (gm.state !== 'play') {
+    updRelief(dt);
+    stepJourney();
+  }
+  drawJourney(dt);
   if (gm.state === 'play' || gm.state === 'over') {
     camPlay(dt);
     drawPlayer();

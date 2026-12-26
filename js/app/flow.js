@@ -123,7 +123,7 @@ function startStage(i, full = true) {
   P.inv = 4.5;
   loadWaves(i);
   gm.ei = 0;
-  gm.said = {};
+  gm.cue = 0;
   gm.nextArkLine = 0;
   trip.cap = -1;
   ALT = STAGES[i].alt[0][1];

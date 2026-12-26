@@ -5,6 +5,11 @@ const JOURNEY = {
   4: {
     len: 780,
     turn: [1330, 1500, 1],
+    cues: [
+      [620, 'Climbing the tether'],
+      [1000, 'Leaving the atmosphere'],
+      [1300, 'Orbital port. Breaking off the tether'],
+    ],
     from: {
       fog: [0.42, 0.56, 0.72],
       top: [0.05, 0.17, 0.45],
@@ -16,12 +21,25 @@ const JOURNEY = {
       hz: 0.32,
     },
   },
-  5: { far: 510 },
+  5: {
+    far: 510,
+    cues: [
+      [540, 'Moon dead ahead'],
+      [800, 'Orbit reached. Going down'],
+    ],
+  },
   6: {
     gate: 1240,
     lock: 132,
     swell: [1390, 1800], // the land lies flat until here
     turn: [760, 930, PI / 3],
+    cues: [
+      [560, 'Enemy stronghold on the scope'],
+      [750, 'Come left sixty degrees'],
+      [985, 'That gate is the way in'],
+      [1246, 'Inside the lock. Inner doors opening'],
+      [1382, 'This is their port'],
+    ],
     from: {
       fog: [0.003, 0.004, 0.009],
       top: [0.004, 0.006, 0.014],
@@ -33,76 +51,100 @@ const JOURNEY = {
       hz: 0,
     },
   },
-  7: { gate: 1000, ring: 52, swell: [1010, 1400], turn: [560, 705, -PI / 4] },
+  7: {
+    gate: 1000,
+    ring: 52,
+    swell: [1010, 1400],
+    turn: [560, 705, -PI / 4],
+    cues: [
+      [540, 'The Ark. It is larger than the moon', 3.45],
+      [580, 'Its rings are turning to face us', 3.45],
+      [800, 'Go through the first ring. Hold your course', 4],
+      [1008, 'We are inside the Ark', 3.45],
+    ],
+  },
 };
 const RINGX = -5,
   RINGY = 9;
-const trip = { asc: 1, out: 0, yaw: 0, gate: 0, turn: 0, cap: -1 };
+// how far the journey has got: k from the first place (0) to the main one (1), asc the same for climb and descent,
+// out 1 outside a gate, d distance to it, yaw turn still to come, turn how hard it is turning
+const trip = { k: 1, asc: 1, out: 0, d: 0, yaw: 0, turn: 0, cap: -1 };
 const travelled = () => gm.scroll - START;
-function updJourney(dt) {
-  const J = gm.state === 'play' || gm.state === 'over' ? JOURNEY[gm.stage] : null,
-    s = env.st;
-  let k = 1;
-  trip.asc = 1;
+const journey = () => (gm.state === 'play' || gm.state === 'over' ? JOURNEY[gm.stage] : null);
+function stepJourney() {
+  const J = journey();
+  trip.k = trip.asc = 1;
   trip.out = trip.yaw = trip.turn = 0;
+  if (!J) return;
+  if (J.len) {
+    trip.asc = clamp(travelled() / J.len);
+    trip.k = smooth(0.05, 0.85, trip.asc);
+  }
+  if (J.far) {
+    // the moon as a ball in the sky, until the ground under it is close enough to be real
+    trip.asc = clamp(travelled() / J.far);
+    trip.out = 1 - smooth(420, 700, travelled());
+  }
+  if (J.gate) {
+    trip.d = J.gate - gm.scroll;
+    // everything changes at the moment the camera, not the ship, goes through
+    trip.out = trip.d < -cam.p.z ? 0 : 1;
+    // the port exists only once the lock has closed the view behind us
+    if (J.lock) trip.k = trip.out ? 0 : smooth(-30, -95, trip.d);
+  }
+  if (J.turn) {
+    const [a, b, y] = J.turn,
+      q = smooth(a, b, gm.scroll);
+    trip.yaw = y * (1 - q);
+    trip.turn = sin(q * PI) * sign(y);
+  }
+  if (J.cues && gm.phase === 'run') runCues(J.cues);
+}
+// radio calls along the way: [scroll position, text, seconds for a spoken one]
+function runCues(cues) {
+  const c = cues[gm.cue];
+  if (!c || gm.scroll <= c[0]) return;
+  if (gm.stage === LAST && !gm.demo) {
+    // The first two distance marks can both be behind us on gaining control.
+    if (AU.line || gm.pt < gm.nextArkLine) return;
+    pilotRadio('ark' + gm.cue, c[1], c[2]);
+    gm.nextArkLine = gm.pt + c[2];
+  } else radio(c[1]);
+  gm.cue++;
+}
+// put the journey into the shaders and draw what belongs to it
+function drawJourney(dt) {
+  const J = journey(),
+    s = env.st,
+    k = trip.k;
   U.uGate.value = 1e6;
-  U.uGrow.value = 1;
+  U.uGrow.value = J?.far ? smooth(0.68, 1, trip.asc) : 1;
   U.uCurve.value = smooth(12, 110, ALT) * 0.0011;
-  if (J) {
-    if (J.len) {
-      trip.asc = clamp(travelled() / J.len);
-      k = smooth(0.05, 0.85, trip.asc);
-    }
-    if (J.far) {
-      // the moon as a ball in the sky, until the ground under it is close enough to be real
-      trip.asc = clamp(travelled() / J.far);
-      trip.out = 1 - smooth(420, 700, travelled());
-      U.uGrow.value = smooth(0.68, 1, trip.asc);
-    }
-    if (J.gate) {
-      const d = J.gate - gm.scroll;
-      trip.d = d;
-      // everything changes at the moment the camera, not the ship, goes through
-      const past = d < -camera.position.z;
-      trip.out = past ? 0 : 1;
-      if (J.lock) {
-        // the port exists only once the lock has closed the view behind us
-        U.uGate.value = past ? -J.gate - J.lock : -1e7;
-        k = past ? smooth(-30, -95, d) : 0;
-      } else U.uGate.value = -J.gate;
-    }
-    if (J.turn) {
-      const [a, b, y] = J.turn,
-        q = smooth(a, b, gm.scroll);
-      trip.yaw = y * (1 - q);
-      trip.turn = sin(q * PI) * sign(y);
-    }
-    if (J.from) {
-      const f = J.from,
-        mix = (u, a, b) => U[u].value.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
-      mix('uFog', f.fog, s.fog);
-      mix('uTop', f.top, s.top);
-      mix('uLow', f.low, s.low);
-      mix('uAmbT', f.aT, s.aT);
-      mix('uAmbB', f.aB, s.aB);
-      mix('uSunC', f.sunC, s.sunC);
-      U.uFogD.value = lerp(f.fd, s.fd, k);
-      U.uHz.value = lerp(f.hz, s.haze, k);
-    }
-    if (J.from && abs(k - trip.cap) > 0.24) {
-      trip.cap = k;
-      U.uAsc.value = trip.asc;
-      U.uOut.value = trip.out;
-      updEnvMap(env.sky);
-    }
-  } else trip.cap = -1;
+  if (J?.gate) U.uGate.value = !J.lock ? -J.gate : trip.out ? -1e7 : -J.gate - J.lock;
   U.uAsc.value = trip.asc;
   U.uOut.value = trip.out;
   U.uYaw.value = trip.yaw;
-  if (J && J.ring && trip.out) {
-    const k = min(1, 300 / max(1, trip.d)),
-      p = bearing(RINGX * k, RINGY * k, -max(-60, trip.d) * k);
-    U.uPort.value.set(p[0], p[1], p[2], J.ring * 0.93 * k);
+  if (J?.from) {
+    const f = J.from,
+      mix = (u, a, b) => U[u].value.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
+    mix('uFog', f.fog, s.fog);
+    mix('uTop', f.top, s.top);
+    mix('uLow', f.low, s.low);
+    mix('uAmbT', f.aT, s.aT);
+    mix('uAmbB', f.aB, s.aB);
+    mix('uSunC', f.sunC, s.sunC);
+    U.uFogD.value = lerp(f.fd, s.fd, k);
+    U.uHz.value = lerp(f.hz, s.haze, k);
+    if (abs(k - trip.cap) > 0.24) {
+      trip.cap = k;
+      updEnvMap(env.sky);
+    }
+  }
+  if (!J) trip.cap = -1;
+  if (J?.ring && trip.out) {
+    const near = min(1, 300 / max(1, trip.d)),
+      p = bearing(RINGX * near, RINGY * near, -max(-60, trip.d) * near);
+    U.uPort.value.set(p[0], p[1], p[2], J.ring * 0.93 * near);
   } else U.uPort.value.w = 0;
   gm.tilt = damp(gm.tilt || 0, trip.turn * 0.42, 3, dt);
   if (J && DRAWTRIP[gm.stage]) DRAWTRIP[gm.stage](dt);
@@ -113,19 +155,6 @@ const bearing = (x, y, z) => {
     q = sin(trip.yaw);
   return [x * c + z * q, y, -x * q + z * c];
 };
-const say = (id, at, text) => {
-  if (gm.phase === 'run' && !gm.said?.[id] && gm.scroll > at) {
-    if (gm.stage === LAST && !gm.demo) {
-      // The first two distance marks can both be behind us on gaining control.
-      if (AU.line || gm.pt < (gm.nextArkLine || 0)) return;
-      const index = 'ijkl'.indexOf(id);
-      const duration = [3.45, 3.45, 4, 3.45][index];
-      pilotRadio('ark' + index, text, duration);
-      gm.nextArkLine = gm.pt + duration;
-    } else radio(text);
-    (gm.said = gm.said || {})[id] = 1;
-  }
-};
 const DRAWTRIP = {
   4(dt) {
     // the shipyard hangs far off, so it barely moves
@@ -134,9 +163,6 @@ const DRAWTRIP = {
     const A = trip.asc,
       t = gm.time,
       air = 1 - smooth(0.12, 0.46, A);
-    say('a', 620, 'Climbing the tether');
-    say('b', START + 500, 'Leaving the atmosphere');
-    say('c', START + 800, 'Orbital port. Breaking off the tether');
     // cloud and vapour rush past while there is still air
     if (air > 0.01)
       for (let i = 0; i < 46 * quality.fx; i++) {
@@ -169,8 +195,6 @@ const DRAWTRIP = {
       drawE('d_station', -232, 70 + 60 * (1 - up) - ALT * 0.2, 62 - q, 0.35, gm.time * 0.03, 0.2, 1.7);
       drawE('d_station', 70 - q * 0.3, 74 + 60 * (1 - up) - ALT * 0.2, -272, 1.1, 0.4 - gm.time * 0.025, 0.5, 1.2);
     }
-    say('d', 540, 'Moon dead ahead');
-    say('d2', 800, 'Orbit reached. Going down');
     if (ALT > 12 && trip.asc > 0.7)
       for (let i = 0; i < 14; i++) {
         const L = 150,
@@ -181,11 +205,6 @@ const DRAWTRIP = {
   6() {
     const { gate, lock } = JOURNEY[6],
       d = gate - gm.scroll;
-    say('e', 560, 'Enemy stronghold on the scope');
-    say('f', 750, 'Come left sixty degrees');
-    say('g', 985, 'That gate is the way in');
-    say('h', gate + 6, 'Inside the lock. Inner doors opening');
-    say('h2', gate + lock + 10, 'This is their port');
     if (d < -lock - 50) return;
     const k = min(1, 300 / max(1, d)),
       z = -max(-400, d) * k,
@@ -240,10 +259,6 @@ const DRAWTRIP = {
     const { gate, ring } = JOURNEY[7],
       d = gate - gm.scroll,
       t = gm.time;
-    say('i', 540, 'The Ark. It is larger than the moon');
-    say('j', 580, 'Its rings are turning to face us');
-    say('k', 800, 'Go through the first ring. Hold your course');
-    say('l', gate + 8, 'We are inside the Ark');
     // an avenue of rings leads up to the hub. They tumble at rest and swing into line one by one as we close in
     const far = (q) => min(1, 300 / max(1, q));
     for (let i = 0; i < 4; i++) {

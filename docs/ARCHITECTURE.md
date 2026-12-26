@@ -16,10 +16,11 @@ Craft are always drawn with their belly towards the ground. In the side view you
 ## A frame
 
 `frame` (`js/app/main.js`) runs the simulation in fixed 1/60 s steps (`simFrame`), then `draw` once. During play the step
-also moves the altitude (`updRelief`) and the view (`updView`), because both decide where things are and what is hit.
+also moves the altitude (`updRelief`), the view (`updView`) and the journey (`stepJourney`), because they decide where
+things are, how they arrive and what is hit.
 `draw` then does the following:
 
-1. `updJourney` works out how far a stage has got on its way.
+1. `drawJourney` puts the journey into the shaders and draws what belongs to it.
 2. Player, enemies, boss, effects and scenery push matrices into instanced batches (`pushRaw`).
 3. `renderFrame` draws shadows, the scene, bloom, ambient occlusion, depth of field and the final grade.
 
@@ -59,7 +60,7 @@ The ground is a height function written twice,
 in GLSL (`GLSL_HEIGHT`) and in JavaScript (`HT`, `H1`, `walls`, `land`); **change both together**, or wreckage will land in mid-air.
 
 `journey.js` handles stages that begin somewhere else: the climb to orbit, the descent to the moon, and the two
-approaches. They are driven by distance, so stopping the scroll holds them too. No approach cuts:
+approaches. `JOURNEY` holds their distances and radio calls (`cues`). They are driven by distance, so stopping the scroll holds them too. No approach cuts:
 
 - **Moon**: the globe is painted in the sky shader (`moonNow`); the terrain is blended into it per pixel.
 - **Stronghold**: a gate, a lock of real geometry with closed doors, and the port, which exists only once the camera is inside.
