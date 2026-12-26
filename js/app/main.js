@@ -152,7 +152,7 @@ function draw(dt) {
     camera.fov = view.asp < 1 ? 72 : 50;
     apply(pose);
     bars = view.asp < 1 ? 0.16 : 0.12;
-    post.fade = min(1, opening && !gm.si ? smooth(0, 3.5, gm.st) : gm.st * 3, (S.d - gm.st) * 4);
+    post.fade = min(1, opening && !gm.si ? titleFade(AU.film.titleTime || 0) : gm.st * 3, (S.d - gm.st) * 4);
   } else if (gm.state === 'end') {
     gm.st += dt;
     const t = gm.st;
@@ -177,7 +177,7 @@ function draw(dt) {
     post.fr = gm.state === 'title' ? 70 : 120;
     post.fn = 2.5;
   }
-  if (gm.state === 'play' && gm.phase === 'intro') post.fade = smooth(0.78, 2.6, gm.pt);
+  if (gm.state === 'play' && gm.phase === 'intro') post.fade = titleFade(gm.pt);
   else if (gm.state === 'play' && gm.phase === 'clear') post.fade = 1 - smooth(5.1, 6.1, gm.pt);
   else if (gm.state !== 'opening') post.fade = min(1, post.fade + dt * 2.5);
   updPits(dt);

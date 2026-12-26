@@ -23,13 +23,15 @@ const narration = [
   [40.6, 'Confidence, launching.'],
   [44, ''],
 ];
+const yearDuration = 3.8;
 function openingTime(dt) {
   const film = AU.film;
   if (film.pending && (film.wait = (film.wait || 0) + dt) < 3) return 0;
   film.pending = false;
   const time = film.clock = film.voice ? AU.ctx.currentTime - film.start : film.clock + dt;
-  $('year').style.opacity = 1 - smooth(3.2, 6.5, time);
-  if (!film.music && time >= 3.8) {
+  film.titleTime = time * 2.9 / yearDuration;
+  if (!$('stage-name').hidden) typeTitle(film.titleTime);
+  if (!film.music && time >= yearDuration) {
     film.music = true;
     if (AU.musicBus) AU.musicBus.gain.value = film.voice ? 0.22 : 0.7;
     playSong('title');
@@ -37,7 +39,9 @@ function openingTime(dt) {
   let line = 0;
   while (line + 1 < narration.length && time >= narration[line + 1][0]) line++;
   cap(narration[line][1]);
-  return max(0, time - 3.8);
+  // Start the fleet moving behind the year without shifting the later cuts.
+  const firstCut = SHOTS[0].d + yearDuration;
+  return time < firstCut ? time * SHOTS[0].d / firstCut : time - yearDuration;
 }
 const SHOTS = [
   {

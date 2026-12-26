@@ -10,8 +10,7 @@ function startOpening() {
   document.body.dataset.s = 'cine';
   playSong(null);
   startVoice();
-  $('year').hidden = false;
-  $('year').style.opacity = 1;
+  prepareTitle('A.D. 2027');
   post.fade = 0;
   nextShot();
 }
@@ -77,7 +76,6 @@ function clearAll() {
   });
 }
 function toTitle(fl) {
-  $('year').hidden = true;
   stopVoice();
   gm.guard = performance.now() + 450;
   gm.state = 'title';
@@ -143,14 +141,7 @@ function startStage(i, full = true) {
   playSong('s' + i);
   gm.next = 0;
   if (gm.demo) return;
-  const name = $('stage-name');
-  name.replaceChildren(...Array.from(STAGES[i].jp, ch => {
-    const letter = document.createElement('span');
-    letter.textContent = ch;
-    letter.style.visibility = 'hidden';
-    return letter;
-  }));
-  name.hidden = false;
+  prepareTitle(STAGES[i].jp);
   document.body.classList.add('stage-intro');
   gm.briefed = false;
   post.fade = post.flash = 0;
@@ -160,21 +151,33 @@ function startStage(i, full = true) {
   }
 }
 // Reserve the complete title width so existing letters never move.
-function stageTitle(t) {
+function prepareTitle(text) {
+  const name = $('stage-name');
+  name.replaceChildren(...Array.from(text, ch => {
+    const letter = document.createElement('span');
+    letter.textContent = ch;
+    letter.style.visibility = 'hidden';
+    return letter;
+  }));
+  name.hidden = false;
+}
+const titleFade = t => smooth(0.78, 2.6, t);
+function typeTitle(t) {
   const name = $('stage-name'), letters = name.children;
   const first = floor(clamp((t - 2) / 0.9) * letters.length);
   const end = Math.ceil(clamp((t - 0.12) / 1.45) * letters.length);
   for (let i = 0; i < letters.length; i++)
     letters[i].style.visibility = i >= first && i < end ? 'visible' : 'hidden';
+  if (t >= 2.9) name.hidden = true;
+}
+function stageTitle(t) {
+  typeTitle(t);
   if (t >= 0.9 && !gm.briefed) {
     gm.briefed = true;
     if (gm.stage < 7) speakLine('radio' + gm.stage);
     sfx('fly', 0.4);
   }
-  if (t >= 2.9) {
-    name.hidden = true;
-    document.body.classList.remove('stage-intro');
-  }
+  if (t >= 2.9) document.body.classList.remove('stage-intro');
 }
 function newGame(i) {
   gm.score = 0;

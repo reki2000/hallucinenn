@@ -649,17 +649,6 @@ h2 {
   #music #now-playing { font-size: 16px; }
 }
 
-#year {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: black;
-  color: #eef9ff;
-  font: 500 clamp(23px, 5vw, 54px) 'Chakra Petch', sans-serif;
-  letter-spacing: 0.23em;
-  pointer-events: none;
-}
 #tracks [data-song="clearC"] { grid-column: 1 / -1; }
 
 #stage-name {
