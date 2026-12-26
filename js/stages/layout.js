@@ -189,7 +189,7 @@ function block(K, i, hgt, open = 0.07) {
           A(
             R() < 0.5 ? 'tree' : 'tree2',
             x + (R() - 0.5) * 7,
-            -18,
+            LAND,
             c + (R() - 0.5) * len * 0.8,
             0,
             R() * 6,
@@ -209,7 +209,7 @@ function block(K, i, hgt, open = 0.07) {
       turn = R() < 0.5,
       sx = turn ? (len - 0.12) / w : W / w,
       sz = turn ? W / d : (len - 0.12) / d;
-    A(n, x, -18.2, c, 0, (turn ? PI / 2 : 0) + (R() < 0.5 ? PI : 0), 0, sx, clamp(h / H, 0.55, 1.5), sz, [
+    A(n, x, LAND - 0.2, c, 0, (turn ? PI / 2 : 0) + (R() < 0.5 ? PI : 0), 0, sx, clamp(h / H, 0.55, 1.5), sz, [
       0.78 + R() * 0.4,
       0.78 + R() * 0.34,
       0.78 + R() * 0.36,
@@ -220,15 +220,15 @@ function block(K, i, hgt, open = 0.07) {
 function street(K, i) {
   const { R, A } = K,
     x = i * 14 + 7;
-  for (let j = 0; j < 4; j++) A('lamp', x + (j % 2 ? 2.7 : -2.7), -18, -4 - j * 10, 0, j % 2 ? PI : 0, 0, 1.15, 1.15, 1.15);
+  for (let j = 0; j < 4; j++) A('lamp', x + (j % 2 ? 2.7 : -2.7), LAND, -4 - j * 10, 0, j % 2 ? PI : 0, 0, 1.15, 1.15, 1.15);
   for (const s of [-1, 1]) {
     if (_h(i + 40, s + 9) > 0.35)
       for (let j = 0; j < 5; j++)
-        if (R() < 0.7) A('tree', x + s * 2.95, -18, -5.5 - j * 7.4, 0, R() * 6, 0, ...S3(0.5 + R() * 0.16), LEAF);
+        if (R() < 0.7) A('tree', x + s * 2.95, LAND, -5.5 - j * 7.4, 0, R() * 6, 0, ...S3(0.5 + R() * 0.16), LEAF);
     for (let j = 0; j < 9; j++)
       if (R() < 0.55)
         A(R() < 0.1 ? 'truck' : 'car', x + s * 1.95, -17.98, -4.5 - j * 3.6, 0, s > 0 ? 0 : PI, 0, 1, 1, 1, paint(R));
-    A('tlight', x + s * 2.6, -18, s > 0 ? -2.6 : -37.4, 0, s > 0 ? PI : 0, 0, 1.1, 1.1, 1.1);
+    A('tlight', x + s * 2.6, LAND, s > 0 ? -2.6 : -37.4, 0, s > 0 ? PI : 0, 0, 1.1, 1.1, 1.1);
   }
   const v = 7 + 4 * _h(i + 40, 7);
   for (const [s, c, n] of [
@@ -275,11 +275,11 @@ const canalside = (K) => {
     K.A('boat', -5 + i * 4.6, -19.2, -6 - i * 12 - K.R() * 4, 0, i % 2 ? PI : 0, 0, 1.3, 1.3, 1.3, WHITE, 0, 0, { bob: 0.08 });
   for (const s of [-1, 1])
     for (let j = 0; j < 5; j++)
-      K.A('tree2', s * 11.4, -18, -4 - j * 8 - K.R() * 2, 0, K.R() * 6, 0, ...S3(0.6 + K.R() * 0.2), LEAF);
+      K.A('tree2', s * 11.4, LAND, -4 - j * 8 - K.R() * 2, 0, K.R() * 6, 0, ...S3(0.6 + K.R() * 0.2), LEAF);
 };
 // containers piled n high
 const stack = (K, x, z, ry, n) => {
-  for (let i = 0; i < n; i++) K.A('cont', x + (K.R() - 0.5) * 0.1, -18 + i * 1.2, z, 0, ry, 0, 1, 1, 1, paint(K.R));
+  for (let i = 0; i < n; i++) K.A('cont', x + (K.R() - 0.5) * 0.1, LAND + i * 1.2, z, 0, ry, 0, 1, 1, 1, paint(K.R));
 };
 const heli = (K) =>
   K.A('heli', -40, 14 + K.R() * 8, -K.R() * 40, 0, -PI / 2, 0, 1.3, 1.3, 1.3, WHITE, 0, 0, {
@@ -300,8 +300,8 @@ const city = districts([
       for (let a = 0; a < 4; a++)
         for (let q = 0; q < 20; q++)
           if (q % 5 < 4) stack(K, -31 - a * 6.4, -2.5 - q * 1.85, PI / 2, (5 * _fb(a * 0.9 + i * 7, q * 0.21)) | 0);
-      if (i % 2 === 0) K.A('crane', -48, -18, -20, 0, 1.2, 0, 1.25, 1.3, 1.25, WHITE, 0, 0, { sw: 0.9, w: 0.22 });
-      if (i === 1) K.A('tanks', 42, -18.2, -20, 0, 0, 0, 1, 1, 1);
+      if (i % 2 === 0) K.A('crane', -48, LAND, -20, 0, 1.2, 0, 1.25, 1.3, 1.25, WHITE, 0, 0, { sw: 0.9, w: 0.22 });
+      if (i === 1) K.A('tanks', 42, LAND - 0.2, -20, 0, 0, 0, 1, 1, 1);
     },
   ],
   // old town: low, leafy, one big wheel
@@ -310,7 +310,7 @@ const city = districts([
     (K, i) => {
       quarter(K, SKYLINE.old, { open: 0.12, skip: (c) => i === 1 && (c === -3 || c === -2) });
       if (i === 1) {
-        K.A('ferrisS', -36, -18, -20, 0, 0.35, 0, 1.25, 1.25, 1.25);
+        K.A('ferrisS', -36, LAND, -20, 0, 0.35, 0, 1.25, 1.25, 1.25);
         K.A('ferrisW', -36, 4.5, -20, 0, 0.35, 0, 1.25, 1.25, 1.25, WHITE, 0, 0, { rz: 0.22, ord: 'YXZ' });
       }
     },
@@ -328,8 +328,8 @@ const city = districts([
     8,
     (K, i) => {
       quarter(K, SKYLINE.canyon, { open: 0.03, skip: (c) => i === 5 && abs(c) === 2 });
-      if (i === 5) K.A('twin', 0, -18.3, -20, 0, 0, 0, 0.92, 0.66, 0.92);
-      if (i === 2) K.A('mega', -60, -18, -21, 0, 0, 0, 1.15, 1.05, 1.15);
+      if (i === 5) K.A('twin', 0, LAND - 0.3, -20, 0, 0, 0, 0.92, 0.66, 0.92);
+      if (i === 2) K.A('mega', -60, LAND, -21, 0, 0, 0, 1.15, 1.05, 1.15);
       if (i % 3 === 1) heli(K);
     },
   ],
@@ -341,9 +341,9 @@ const city = districts([
         skip: (c) => (c >= -1 && c <= 2) || (i >= 1 && i <= 2 && c <= -2 && c >= -5),
         bare: (c) => c >= -1 && c <= 1,
       });
-      K.wood(['tree', 'tree', 'tree2'], 120, -20, 34, 0.75, 0.75, 1.35, { y: -18, g: 0.5, t: () => LEAF });
-      for (let q = 0; q < 12; q++) K.A('lamp', -18 + K.R() * 50, -18, -K.R() * CH, 0, K.R() * 6, 0, 1.1, 1.1, 1.1);
-      if (i === 1) K.A('stadium', -46, -18, -38, 0, 0, 0, 1, 1.05, 1);
+      K.wood(['tree', 'tree', 'tree2'], 120, -20, 34, 0.75, 0.75, 1.35, { y: LAND, g: 0.5, t: () => LEAF });
+      for (let q = 0; q < 12; q++) K.A('lamp', -18 + K.R() * 50, LAND, -K.R() * CH, 0, K.R() * 6, 0, 1.1, 1.1, 1.1);
+      if (i === 1) K.A('stadium', -46, LAND, -38, 0, 0, 0, 1, 1.05, 1);
     },
   ],
   // midtown: an elevated expressway to one side, cranes over building sites
@@ -375,7 +375,7 @@ const city = districts([
           { mz: v },
         );
       if (i === 2 || i === 6) K.A('crane', -30, -10, -14, 0, K.R() * 6, 0, 1.1, 1.2, 1.1, WHITE, 0, 0, { sw: 1.1, w: 0.25 });
-      if (i === 4) K.A('mega', -76, -18, -21, 0, 0, 0, 1.15, 0.9, 1.15);
+      if (i === 4) K.A('mega', -76, LAND, -21, 0, 0, 0, 1.15, 0.9, 1.15);
       if (i % 4 === 1) heli(K);
     },
   ],
@@ -396,8 +396,8 @@ const city = districts([
         skip: (c) => green && abs(c) < 2,
         open: 0.1,
       });
-      if (green) K.wood(['tree', 'tree2'], 70, -19, 20, 0.7, 0.7, 1.2, { y: -18, g: 0.5, t: () => LEAF });
-      if (i % 9 === 5) K.A('mega', -60, -18, -21, 0, 0, 0, 1.15, 1.05, 1.15);
+      if (green) K.wood(['tree', 'tree2'], 70, -19, 20, 0.7, 0.7, 1.2, { y: LAND, g: 0.5, t: () => LEAF });
+      if (i % 9 === 5) K.A('mega', -60, LAND, -21, 0, 0, 0, 1.15, 1.05, 1.15);
     },
   ],
 ]);
@@ -412,7 +412,7 @@ function afloat(K, n, x0, x1, kinds) {
       buoy = m === 'buoy';
     if (H1(x, -k * CH + z) < -19.6)
       K.put(m, x, z, 1.1, {
-        y: -18,
+        y: LAND,
         g: 0.5,
         ry: buoy ? R() * 6 : R() < 0.5 ? 0 : PI,
         an: buoy ? { bob: 0.25 } : { bob: 0.16, sw: 0.3 },
@@ -440,7 +440,7 @@ function beacon(x, y, z, t) {
 const lighthouse = (K, x) =>
   K.put('light', x, -20, 2, { y: max(-19.5, H1(x, -K.k * CH - 20) - 0.5), g: 0.5, ry: 0, an: { f: beacon } });
 function windmill(K, x, z, s) {
-  const y = max(-18.5, H1(x, -K.k * CH + z)) - 0.5,
+  const y = max(LAND - 0.5, H1(x, -K.k * CH + z)) - 0.5,
     a = 0.35;
   K.A('tpole', x, y, z, 0, a, 0, s, s, s);
   K.A('blade', x - sin(a) * 0.95 * s, y + 9.1 * s, z - cos(a) * 0.95 * s, 0, a, 0, s, s, s, WHITE, 0, 0, {
@@ -505,8 +505,8 @@ const islands = districts([
     6,
     (K, i) => {
       if (i === 1 || i === 4) K.A('rig', i === 1 ? -29 : -52, -21, -20, 0, 0.5, 0, 0.95, 0.95, 0.95, WHITE, 0, 0, { f: flare });
-      if (i % 2 === 1 || i === 0) K.put('frt', [-22, 14, 0, 20, 0, -34][i], -20, 0.85, { y: -18.4, g: 0.5, ry: 0.3 + i });
-      if (i === 2) K.A('wreck', -10, -18.6, -20, 0.12, 0.8, 0.16, 0.9, 0.9, 0.9);
+      if (i % 2 === 1 || i === 0) K.put('frt', [-22, 14, 0, 20, 0, -34][i], -20, 0.85, { y: LAND - 0.4, g: 0.5, ry: 0.3 + i });
+      if (i === 2) K.A('wreck', -10, LAND - 0.6, -20, 0.12, 0.8, 0.16, 0.9, 0.9, 0.9);
       afloat(K, 9, -60, 30, ['buoy', 'buoy', 'boat']);
       K.rocks(4, -80, 40, 1, 5);
     },
@@ -660,18 +660,18 @@ const mountains = (R, k, A) => {
 };
 
 // ---------- 4: the temple valley ----------
-const brazier = (K, x, z, s = 1.3) => K.A('braz', x, -18.4, z, 0, 0, 0, s, s, s, WHITE, 0, 0, { f: flames(3.5 * s) });
+const brazier = (K, x, z, s = 1.3) => K.A('braz', x, LAND - 0.4, z, 0, 0, 0, s, s, s, WHITE, 0, 0, { f: flames(3.5 * s) });
 // a column that comes down across the road as the fight passes
 function topple(K, s, z) {
   const { R } = K,
     h = 0.95 + R() * 0.55;
-  K.A(R() < 0.7 ? 'pil' : 'pilb', s * (12.4 + R() * 3), -18.2, z, 0, R() * 6, 0, h, h * (1 + R() * 0.25), h, WHITE, 0, 0, {
+  K.A(R() < 0.7 ? 'pil' : 'pilb', s * (12.4 + R() * 3), LAND - 0.2, z, 0, R() * 6, 0, h, h * (1 + R() * 0.25), h, WHITE, 0, 0, {
     fall: s,
     at: -24 - R() * 26,
   });
 }
 const lean = (K, n, x, z, s, sy = 1, ry) =>
-  K.A(n, x, -18.4 - K.R() * 0.8, z, (K.R() - 0.5) * 0.16, ry ?? K.R() * 6, (K.R() - 0.5) * 0.2, s, s * sy, s);
+  K.A(n, x, LAND - 0.4 - K.R() * 0.8, z, (K.R() - 0.5) * 0.16, ry ?? K.R() * 6, (K.R() - 0.5) * 0.2, s, s * sy, s);
 const SAND = [1.1, 1.05, 0.9];
 const temple = districts([
   // the road nobody uses: jungle over everything
@@ -690,12 +690,12 @@ const temple = districts([
     5,
     (K, i) => {
       for (const s of [-1, 1]) {
-        if (i !== 2 || s < 0) for (const z of [-10, -30]) K.A('colon', s * 14.6, -18.4, z, 0, s > 0 ? PI : 0, 0, 1, 1, 1);
+        if (i !== 2 || s < 0) for (const z of [-10, -30]) K.A('colon', s * 14.6, LAND - 0.4, z, 0, s > 0 ? PI : 0, 0, 1, 1, 1);
         brazier(K, s * 11.4, -20);
       }
       if (i === 2) for (let q = 0; q < 3; q++) lean(K, 'ruinA', 15 + K.R() * 4, -6 - q * 13, 1.1);
-      if (i === 0 || i === 4) K.A('gate', 0, -18.6, -20, 0, 0, 0, 1.2, 0.62, 1.2);
-      if (i % 2) K.A('pyr', -56, -18.8, -20, 0, PI / 2, 0, 2.6, 3.2, 2.6);
+      if (i === 0 || i === 4) K.A('gate', 0, LAND - 0.6, -20, 0, 0, 0, 1.2, 0.62, 1.2);
+      if (i % 2) K.A('pyr', -56, LAND - 0.8, -20, 0, PI / 2, 0, 2.6, 3.2, 2.6);
       K.wood(['tree', 'tree2'], 40, -70, 44, 0.6, 1.3, 2.2, { path: 21 });
     },
   ],
@@ -715,7 +715,7 @@ const temple = districts([
           (s > 0 ? -PI / 2 : PI / 2) + K.R() * 0.4,
         );
       }
-      if (i === 2) K.A('guard', -34, -18, -20, 0, -PI / 2, 0, 2.6, 2.6, 2.6);
+      if (i === 2) K.A('guard', -34, LAND, -20, 0, -PI / 2, 0, 2.6, 2.6, 2.6);
       for (let q = 0; q < 2; q++) brazier(K, K.side() * (12 + K.R() * 14), -K.R() * CH, 0.9);
       K.wood(['fern', 'tree2'], 40, -60, 44, 0.5, 0.9, 1.6, { path: 12 });
     },
@@ -737,11 +737,11 @@ const temple = districts([
   [
     5,
     (K, i) => {
-      if (i % 2 === 0) for (const x of [-44, 50]) K.A('pyr', x, -18.8, -20, 0, PI / 2, 0, 2.7, 3.6 - i * 0.2, 2.7);
+      if (i % 2 === 0) for (const x of [-44, 50]) K.A('pyr', x, LAND - 0.8, -20, 0, PI / 2, 0, 2.7, 3.6 - i * 0.2, 2.7);
       else
         for (let a = 0; a < TAU - 0.1; a += TAU / 9)
-          K.A('obel', -33 + cos(a) * 11, -18.5, -20 + sin(a) * 11, 0, -a, 0, 0.9, 1.2, 0.9);
-      for (const s of [-1, 1]) K.A('guard', s * 18.5, -18.4, -12, 0, s > 0 ? PI / 2 : PI * 1.5, 0, 0.7, 0.7, 0.7);
+          K.A('obel', -33 + cos(a) * 11, LAND - 0.5, -20 + sin(a) * 11, 0, -a, 0, 0.9, 1.2, 0.9);
+      for (const s of [-1, 1]) K.A('guard', s * 18.5, LAND - 0.4, -12, 0, s > 0 ? PI / 2 : PI * 1.5, 0, 0.7, 0.7, 0.7);
       for (let q = 0; q < 7; q++) {
         const s = 1.4 + K.R() * 3.6;
         K.A(
@@ -767,11 +767,11 @@ const temple = districts([
     99,
     (K, i) => {
       const q = i % 6;
-      if (q === 0) K.A('guard', -30, -18, -24, 0, -PI / 2, 0, 2.3, 2.3, 2.3);
-      if (q === 1) K.A('head', 32, -18.4, -22, 0, -0.9, 0, 3.3, 3.3, 3.3);
+      if (q === 0) K.A('guard', -30, LAND, -24, 0, -PI / 2, 0, 2.3, 2.3, 2.3);
+      if (q === 1) K.A('head', 32, LAND - 0.4, -22, 0, -0.9, 0, 3.3, 3.3, 3.3);
       if (q === 2) for (let j = 0; j < 4; j++) lean(K, 'pil', K.side() * (13 + K.R() * 6), -j * 10 - 4, 1 + K.R() * 0.4);
-      if (q === 3) K.A('guard', 34, -18, -24, 0, PI / 2, 0, 2.2, 2.2, 2.2);
-      if (q === 4) K.A('head', -30, -18.4, -22, 0, 0.9, 0, 3.6, 3.6, 3.6);
+      if (q === 3) K.A('guard', 34, LAND, -24, 0, PI / 2, 0, 2.2, 2.2, 2.2);
+      if (q === 4) K.A('head', -30, LAND - 0.4, -22, 0, 0.9, 0, 3.6, 3.6, 3.6);
       if (q === 5) topple(K, 1, -12);
       if (K.R() < 0.5) brazier(K, K.side() * 12.4, -K.R() * CH);
       K.wood(['tree', 'tree2', 'fern'], 60, -60, 46, 0.6, 1.1, 2.1, { path: 14 });
@@ -785,7 +785,7 @@ const PORT = 32;
 function orbit(R, k, A) {
   if (k < PORT) {
     A('elev', -15, -14, -20);
-    if (k > 20 && k % 5 === 0) A('ally', 20, -18, -20, 0, 0, 0, 1.2, 1.2, 1.2);
+    if (k > 20 && k % 5 === 0) A('ally', 20, LAND, -20, 0, 0, 0, 1.2, 1.2, 1.2);
     return;
   }
   const i = k - PORT,
@@ -841,7 +841,7 @@ const convoy = (K) => {
     [-1.35, 5],
     [1.35, -7],
   ])
-    K.A('rover', x, -18.2, -9 + v, 0, v > 0 ? PI : 0, 0, 0.82, 0.82, 0.82, WHITE, 0, 0, { mz: v, road: x });
+    K.A('rover', x, LAND - 0.2, -9 + v, 0, v > 0 ? PI : 0, 0, 0.82, 0.82, 0.82, WHITE, 0, 0, { mz: v, road: x });
 };
 const square = (R) => (((R() * 4) | 0) * PI) / 2;
 const moonbase = districts([
@@ -885,7 +885,7 @@ const moonbase = districts([
       for (let q = 0; q < 10; q++)
         K.put('box', K.side() * (18 + K.R() * 30), -K.R() * CH, 1.4 + K.R() * 2.4, { y: -0.6, ry: square(K.R), sy: 0.6 + K.R() });
       K.clump(9, 26, -20, 8, (x, z, q) => K.put('rock', x, z, lerp(4, 1.2, q), { y: -1, t: [0.55, 0.53, 0.52] }));
-      if (i % 3 === 1) K.A('crane', -42, -18, -20, 0, 1, 0, 0.8, 0.7, 0.8, WHITE, 0, 0, { sw: 0.8, w: 0.2 });
+      if (i % 3 === 1) K.A('crane', -42, LAND, -20, 0, 1, 0, 0.8, 0.7, 0.8, WHITE, 0, 0, { sw: 0.8, w: 0.2 });
     },
   ],
   // launch field
@@ -978,11 +978,11 @@ const fortress = districts([
         if ((i + (s > 0)) % 2)
           K.A(i % 3 ? 'efr' : 'ally', s * 20 - 3, -11 + K.R() * 3, -20, 0, s * 0.12 + (i % 2 ? PI : 0), 0, 1.7, 1.7, 1.7);
         else {
-          K.A('crane', s * 21 - 3, -18.4, -20, 0, s * 1.4, 0, 0.62, 0.6, 0.62, WHITE, 0, 0, { sw: 0.8, w: 0.35 });
-          K.A('pad', s * 20 - 3, -18.6, -16, 0, 0, 0, 0.8, 0.8, 0.8);
+          K.A('crane', s * 21 - 3, LAND - 0.4, -20, 0, s * 1.4, 0, 0.62, 0.6, 0.62, WHITE, 0, 0, { sw: 0.8, w: 0.35 });
+          K.A('pad', s * 20 - 3, LAND - 0.6, -16, 0, 0, 0, 0.8, 0.8, 0.8);
         }
         for (let q = 0; q < 5; q++) {
-          K.A('lite', s * 9.6, -18.4, -q * 8 - 4, 0, 0, 0, 0.12, 0.1, 1.6, [2, 0.9, 0.3]);
+          K.A('lite', s * 9.6, LAND - 0.4, -q * 8 - 4, 0, 0, 0, 0.12, 0.1, 1.6, [2, 0.9, 0.3]);
           if (K.R() < 0.5) stack(K, s * (13.5 + K.R() * 2), -q * 8 - 4, 0, 1 + ((K.R() * 3) | 0));
         }
       }
@@ -1004,7 +1004,7 @@ const fortress = districts([
           up: 4.4,
           w: 1.1 + q * 0.23,
         });
-      if (i % 2) K.A('tanks', -25, -18.4, -20, 0, 0, 0, 0.95, 0.95, 0.95);
+      if (i % 2) K.A('tanks', -25, LAND - 0.4, -20, 0, 0, 0, 0.95, 0.95, 0.95);
       K.A('dome2', i % 2 ? 24 : -30, -16, -20, PI, 0, 0, 7, 3, 7, [0.6, 0.5, 0.45], 0, 0, { f: melt });
     },
   ],
@@ -1026,7 +1026,7 @@ const fortress = districts([
     (K, i) => {
       hull(K, 0.9);
       pipes(K, [[-38, 14, 1.6]]);
-      for (let q = 0; q < 4; q++) for (const x of [-16, -24, 17]) K.A('turr', x, -18.8, -5 - q * 10, 0, 0, 0, 1.1, 1.1, 1.1);
+      for (let q = 0; q < 4; q++) for (const x of [-16, -24, 17]) K.A('turr', x, LAND - 0.8, -5 - q * 10, 0, 0, 0, 1.1, 1.1, 1.1);
       for (let y = 0; y < 3; y++) K.A(i % 2 ? 'ally' : 'efr', -34, -12 + y * 10, -20, 0, i % 2 ? 0 : PI, 0, 1.3, 1.3, 1.3);
       machines(K, 10, 28, 8, 0.8, 1.8);
     },

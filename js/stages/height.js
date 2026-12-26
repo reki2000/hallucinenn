@@ -69,13 +69,13 @@ function updRelief(dt) {
   SLOPE = damp(SLOPE, sl + cl * 1.3, 3, dt);
   U.uBase.value = b;
   U.uAmp.value = env.st.amp * AMPK;
-  GY = T === 1 ? -18 - b : -18 + prof(-(s + 28)) - b;
+  GY = T === 1 ? LAND - b : LAND + prof(-(s + 28)) - b;
 }
 function HT(T, x, z) {
   const sx = walls(T, x, -z);
   switch (T) {
     case 0:
-      return -18 - canalJ(-z) * smooth(9.6, 8.6, abs(x)) * 1.4;
+      return LAND - canalJ(-z) * smooth(9.6, 8.6, abs(x)) * 1.4;
     case 1:
       return H1(x, z);
     case 2:
@@ -87,7 +87,8 @@ function HT(T, x, z) {
     case 3: {
       const w = smooth(30, 62, sx);
       return (
-        -18.6 +
+        LAND -
+        0.6 +
         _fb(x * 0.05, z * 0.05) * 2.5 * (1 - smooth(9, 16, 16 - abs(x) + 9)) +
         ((w * floor(_rd(x * 0.02 + 9, z * 0.02 + 9) * 7)) / 7) * 42
       );
@@ -118,14 +119,14 @@ function groundAt(x, z) {
   if (T === 4) return -999;
   const zw = z - gm.scroll;
   let y = HT(T, x, zw) + (T === 1 ? 0 : prof(zw)) - BASE;
-  if (T === 1) y = max(y, -18 - BASE);
+  if (T === 1) y = max(y, LAND - BASE);
   if (T === 0) {
     const k0 = floor((gm.scroll - z) / CH);
     for (let k = k0; k <= k0 + 1; k++) {
       const c = env.chunks.get(k);
-      if (c) for (const o of c.roofs) if (abs(o.x - x) < o.hx && abs(o.z - zw) < o.hz) y = max(y, -18 + o.top + prof(zw) - BASE);
+      if (c) for (const o of c.roofs) if (abs(o.x - x) < o.hx && abs(o.z - zw) < o.hz) y = max(y, LAND + o.top + prof(zw) - BASE);
     }
   }
   return y;
 }
-const overSea = (x, z) => env.i === 1 && H1(x, z - gm.scroll) < -18.2;
+const overSea = (x, z) => env.i === 1 && H1(x, z - gm.scroll) < LAND - 0.2;

@@ -219,7 +219,7 @@ const DRAWTRIP = {
             pt(
               SP.PUFF,
               c[0] + (rnd() < 0.5 ? -o : o),
-              -18,
+              LAND,
               c[2] + 3,
               rnd(-6, 6),
               rnd(2, 5),

@@ -1,30 +1,30 @@
 // Generated recordings. Keep only the current long track decoded.
 const AU = { ctx: null, bgm: true, sfx: true, want: null, playing: null, request: 0 };
 const effects = {
-  // gain, minimum interval in seconds
-  dock: [0.9, 0.25],
-  down: [1.55, 0.8],
-  impact: [1.9, 1],
-  shot: [0.085, 0.12],
-  laser: [0.39, 0.13],
-  lock: [0.075, 0.085],
-  hit: [0.14, 0.12],
-  big: [0.86, 0.55],
-  item: [0.55, 0.15],
-  hurt: [0.65, 0.22],
-  bomb: [0.88, 0.6],
-  warn: [0.52, 0.7],
-  charge: [0.42, 0.25],
-  beam: [0.6, 0.32],
-  ui: [0.24, 0.06],
-  ok: [0.32, 0.09],
-  view: [0.35, 0.4],
-  eshot: [0.095, 0.18],
-  splash: [0.54, 0.24],
-  warp: [0.6, 0.5],
-  rumble: [0.5, 1],
-  fly: [0.54, 0.4],
-  breach: [0.95, 1.5],
+  // name in music mode, gain, minimum interval in seconds
+  dock: ['Magnetic coupling', 0.9, 0.25],
+  down: ['Reactor failure', 1.55, 0.8],
+  impact: ['Hull crash', 1.9, 1],
+  shot: ['Main shot', 0.085, 0.12],
+  laser: ['Homing laser', 0.39, 0.13],
+  lock: ['Target lock', 0.075, 0.085],
+  hit: ['Impact', 0.14, 0.12],
+  eshot: ['Enemy shot', 0.095, 0.18],
+  big: ['Large explosion', 0.86, 0.55],
+  hurt: ['Damage', 0.65, 0.22],
+  item: ['Power-up', 0.55, 0.15],
+  bomb: ['Bomb', 0.88, 0.6],
+  warn: ['Warning', 0.52, 0.7],
+  charge: ['Charge', 0.42, 0.25],
+  beam: ['Beam', 0.6, 0.32],
+  view: ['Camera shift', 0.35, 0.4],
+  warp: ['Warp', 0.6, 0.5],
+  fly: ['Flyby', 0.54, 0.4],
+  splash: ['Splash', 0.54, 0.24],
+  rumble: ['Rumble', 0.5, 1],
+  breach: ['Leviathan', 0.95, 1.5],
+  ui: ['Menu move', 0.24, 0.06],
+  ok: ['Confirm', 0.32, 0.09],
 };
 const samples = new Map();
 const last = {};
@@ -164,7 +164,7 @@ async function sfx(key, volume = 1, preview = false) {
   if (silent()) return;
   if (!effects[key]) return;
   const t = c.currentTime,
-    [level, gap] = effects[key];
+    [, level, gap] = effects[key];
   if (!preview && t - (last[key] ?? -Infinity) < gap) return;
   last[key] = t;
   const buffer = await effectBuffer(key);
