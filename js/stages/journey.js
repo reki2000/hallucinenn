@@ -6,9 +6,9 @@ const JOURNEY = {
     len: 780,
     turn: [1330, 1500, 1],
     cues: [
-      [620, 'Climbing the tether'],
-      [1000, 'Leaving the atmosphere'],
-      [1300, 'Orbital port. Breaking off the tether'],
+      [620, 'orbit0'],
+      [1000, 'orbit1'],
+      [1300, 'orbit2'],
     ],
     from: {
       fog: [0.42, 0.56, 0.72],
@@ -24,8 +24,8 @@ const JOURNEY = {
   5: {
     far: 510,
     cues: [
-      [540, 'Moon dead ahead'],
-      [800, 'Orbit reached. Going down'],
+      [540, 'moon0'],
+      [800, 'moon1'],
     ],
   },
   6: {
@@ -34,11 +34,11 @@ const JOURNEY = {
     swell: [1390, 1800], // the land lies flat until here
     turn: [760, 930, PI / 3],
     cues: [
-      [560, 'Enemy stronghold on the scope'],
-      [750, 'Come left sixty degrees'],
-      [985, 'That gate is the way in'],
-      [1246, 'Inside the lock. Inner doors opening'],
-      [1382, 'This is their port'],
+      [560, 'fort0'],
+      [750, 'fort1'],
+      [985, 'fort2'],
+      [1246, 'fort3'],
+      [1382, 'fort4'],
     ],
     from: {
       fog: [0.003, 0.004, 0.009],
@@ -57,10 +57,10 @@ const JOURNEY = {
     swell: [1010, 1400],
     turn: [560, 705, -PI / 4],
     cues: [
-      [540, 'The Ark. It is larger than the moon', 3.45],
-      [580, 'Its rings are turning to face us', 3.45],
-      [800, 'Go through the first ring. Hold your course', 4],
-      [1008, 'We are inside the Ark', 3.45],
+      [540, 'ark0'],
+      [580, 'ark1'],
+      [800, 'ark2'],
+      [1008, 'ark3'],
     ],
   },
 };
@@ -100,16 +100,11 @@ function stepJourney() {
   }
   if (J.cues && gm.phase === 'run') runCues(J.cues);
 }
-// radio calls along the way: [scroll position, text, seconds for a spoken one]
+// what the pilot says along the way: [scroll position, line]
 function runCues(cues) {
   const c = cues[gm.cue];
   if (!c || gm.scroll <= c[0]) return;
-  if (gm.stage === LAST && !gm.demo) {
-    // The first two distance marks can both be behind us on gaining control.
-    if (AU.line || gm.pt < gm.nextArkLine) return;
-    pilotRadio('ark' + gm.cue, c[1], c[2]);
-    gm.nextArkLine = gm.pt + c[2];
-  } else radio(c[1]);
+  say(c[1]);
   gm.cue++;
 }
 // put the journey into the shaders and draw what belongs to it

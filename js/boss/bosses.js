@@ -267,7 +267,7 @@ const BOSS = [
     upd(b, t) {
       if (!b.docking && t >= 1.8) {
         b.docking = true;
-        radio("The train! Those cars are forming ROC's wings!");
+        say('train', URGENT);
       }
       b.l = sin(t * 0.6) * view.L * 0.32;
       b.fo = sin(t * 0.43) * view.F * 0.12;
@@ -664,7 +664,7 @@ const BOSS = [
           shock(wx, wy, wz, 0.08);
           flash(0.5, [0.8, 0.6, 1]);
           shakeIt(1);
-          radio(p === 1 ? 'The Ark is shifting phase. Gravity inverted' : 'Last form. Finish it, Confidence');
+          say(p === 1 ? 'arkPhase' : 'arkLast', URGENT);
         }
       }
       if (O.length)
@@ -892,7 +892,7 @@ function dieBoss(b, dt) {
   const cy = wy + cos(view.th) * b.oh;
   if (q > 1.5 && !b.f1) {
     b.f1 = 1;
-    radio(sp ? 'Core breach. Stand clear' : 'It is going down');
+    say(sp ? 'breachLine' : 'downLine', URGENT);
   }
   if (!b.fin && (sp ? q > 4 : cy < groundAt(wx, wz) + 3 || q > 5)) {
     b.fin = 1;

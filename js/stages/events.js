@@ -18,7 +18,7 @@ const EVENTS = [
     [
       16,
       () => {
-        radio('Orbital strike on the city');
+        say('strike');
         for (let i = 0; i < 4; i++) {
           const x = -46 - i * 9,
             z = -70 + i * 22;
@@ -70,7 +70,7 @@ const EVENTS = [
     [
       15,
       () => {
-        radio('Naval barrage incoming');
+        say('barrage');
         for (let i = 0; i < 8; i++)
           later(i * 0.28, () => {
             const x = rnd(-26, 12),
@@ -132,7 +132,7 @@ const EVENTS = [
     [
       3.5,
       () => {
-        radio('Avalanche to port');
+        say('slide1');
         avalanche(-70, -1, 8);
       },
     ],
@@ -151,7 +151,7 @@ const EVENTS = [
     [
       36,
       () => {
-        radio('Second slide, both flanks');
+        say('slide2');
         avalanche(-80, -1, 8);
         later(1.2, () => avalanche(-90, 1, 7));
       },
@@ -184,7 +184,7 @@ const EVENTS = [
     [
       15,
       () => {
-        radio('The ruins are waking');
+        say('ruins');
         for (let i = 0; i < 8; i++)
           later(i * 0.2, () => {
             const x = (i % 2 ? 1 : -1) * rnd(15, 30),
@@ -234,7 +234,7 @@ const EVENTS = [
     [
       21,
       () => {
-        radio('Enemy flagship firing main gun');
+        say('maingun');
         cannon([-70, 22, -170], [-20, -22, 30], { c: [1.3, 0.3, 0.3], w: 3.2, ch: 1.4, du: 1.8, hit: 0 });
         later(1.5, () => shakeIt(1.2));
       },
@@ -270,7 +270,7 @@ const EVENTS = [
     [
       25.5,
       () => {
-        radio('Dome hit, decompressing');
+        say('dome');
         for (let i = 0; i < 4; i++)
           later(i * 0.6, () => {
             const x = -36 - rnd(18),
@@ -321,7 +321,7 @@ const EVENTS = [
     [
       24,
       () => {
-        radio('Bulkheads closing, push through');
+        say('bulkhead');
         for (let i = 0; i < 6; i++)
           later(i * 0.25, () => {
             cannon([-42, -10 + i * 5, -90], [-16, -14 + i * 3, -20 + i * 4], { c: [1.4, 0.5, 0.12], w: 0.6, ch: 0.35, hit: 1.4 });
@@ -361,7 +361,7 @@ const EVENTS = [
     [
       22.5,
       () => {
-        radio('Ark energy surging');
+        say('surge');
         for (let i = 0; i < 9; i++)
           later(i * 0.2, () => {
             const x = -rnd(10, 50),
