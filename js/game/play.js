@@ -26,7 +26,6 @@ function stepPlay(dt) {
         if (gm.vi !== i) {
           gm.vi = i;
           setView(v[i][1]);
-          if (i) say('view' + v[i][1], REMARK);
         }
         break;
       }

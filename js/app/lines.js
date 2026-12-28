@@ -37,13 +37,6 @@ const LINES = {
   dome: ['Dome hit, decompressing'],
   bulkhead: ['Bulkheads closing, push through'],
   surge: ['Ark energy surging'],
-  // a change of view
-  viewV: ['Course change: overhead'],
-  viewH: ['Course change: broadside'],
-  viewB: ['Course change: high behind'],
-  viewA: ['Course change: approach'],
-  viewQ: ['Course change: glide'],
-  viewC: ['Course change: pursuit'],
   // a heavy craft comes on stage
   heavy_gate: ['Heavy craft launching from a silo'],
   heavy_sweep: ['Heavy craft overtaking from astern'],
