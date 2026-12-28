@@ -386,6 +386,7 @@ function advance() {
 function begin() {
   wake();
   startOpening();
+  resize();
 }
 let gpP = {};
 function pad() {

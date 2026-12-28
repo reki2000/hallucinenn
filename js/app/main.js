@@ -235,6 +235,7 @@ function frame(now) {
   if (!(dt > 0)) return;
   gm.dtr = dt;
   pad();
+  if (gm.state === 'boot') return;
   if (gm.slowT > 0) {
     gm.slowT -= dt;
     if (gm.slowT <= 0) gm.slow = 1;
@@ -267,14 +268,18 @@ function resize() {
       : d * (quality.resolution === 'native' ? 1 : Number(quality.resolution) / 100);
   const gl = renderer.getContext();
   const limit = min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
-  const scale = min(r, limit / max(w, h));
+  // Shader warmup does not need a full-size render target.
+  const warmingUp = gm.state === 'boot';
+  const scale = min(r, (warmingUp ? min(limit, 960) : limit) / max(w, h));
   const rw = max(2, floor(w * scale)), rh = max(2, floor(h * scale));
+  // Avoid the extra multisampled buffers at resolutions above 1440p.
+  const samples = warmingUp || rw * rh > 2560 * 1440 ? 0 : post.ms;
   renderer.setPixelRatio(1);
   renderer.setSize(rw, rh, false);
   camera.aspect = w / h;
   view.asp = w / h;
   camera.updateProjectionMatrix();
-  if (post.rt?.width !== rw || post.rt?.height !== rh || post.rt?.samples !== post.ms) resizePost(rw, rh, post.ms);
+  if (post.rt?.width !== rw || post.rt?.height !== rh || post.rt?.samples !== samples) resizePost(rw, rh, samples);
   updateHudScale();
 }
 async function boot() {
@@ -346,15 +351,6 @@ async function boot() {
   await yieldF();
   await warm(2);
   bar(60);
-  setEnv(2);
-  gm.scroll = 2000;
-  gm.st = 0;
-  view.asp = innerWidth / innerHeight;
-  post.fade = 0;
-  requestAnimationFrame((t) => {
-    lastT = t;
-    requestAnimationFrame(frame);
-  });
   for (const [k, i] of [4, 7, 6, 0, 1, 3, 5].entries()) {
     await warm(i);
     bar(65 + k * 5);
@@ -363,5 +359,12 @@ async function boot() {
   bar(100);
   $('boot').classList.add('ready');
   $('bootm').textContent = 'Tap to start';
+  requestAnimationFrame((t) => {
+    lastT = t;
+    requestAnimationFrame(frame);
+  });
 }
-boot();
+boot().catch((error) => {
+  console.error(error);
+  $('bootm').textContent = 'Could not start the game. Reload the page to try again';
+});
