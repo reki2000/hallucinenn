@@ -27,7 +27,7 @@ function avalanche(z0 = -60, side = -1, life = 7.5) {
         }
         RW.add(p, 20, 0.8 * t, 1, 1.1, 1.4, 1 - t / 1.1);
       }
-      for (let i = 0; i < 13; i++) {
+      for (let i = times(13); i > 0; i--) {
         const z = zc + rnd(-75, 60),
           lag = rnd() * rnd(0.0, 0.34),
           q = max(0, fr - lag),

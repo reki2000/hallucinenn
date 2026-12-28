@@ -13,14 +13,13 @@ function buildEnv(i) {
   const terG =
     buildEnv.tg ||
     (buildEnv.tg = (() => {
-      const depth = terrainSegments * 1.5;
-      const g = new THREE.PlaneGeometry(2, depth, 132, terrainSegments);
+      const depth = terrainSegments * TER.step;
+      const g = new THREE.PlaneGeometry(2, depth, TER.cols - 1, terrainSegments);
       g.rotateX(-PI / 2);
       g.translate(0, 0, terrainRear - depth / 2);
       const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
-        const t = p.getX(i);
-        p.setX(i, -8 + t * 62 + Math.sign(t) * Math.max(0, abs(t) - 0.62) ** 1.6 * 560);
+        p.setX(i, TER.x(p.getX(i)));
       }
       return g;
     })());
@@ -53,8 +52,7 @@ function buildEnv(i) {
   sky.frustumCulled = false;
   sky.renderOrder = 10;
   sky.visible = false;
-  const dm = mechMat();
-  dm.defines = { ...d, GROUND: 1 };
+  const dm = mechMat({ ...d, GROUND: 1 });
   const hm = new THREE.ShaderMaterial({
     uniforms: { ...U, uFirst: { value: 0 } },
     defines: d,
@@ -76,7 +74,7 @@ function buildEnv(i) {
 }
 // The ground mesh slides over a fixed lattice, so each of its rows is worked out once, when it comes into view, and kept
 // in a texture used as a ring of rows
-const HMAP = { w: 133, h: terrainSegments + 1, rt: null, env: null, at: 0 };
+const HMAP = { w: TER.cols, h: terrainSegments + 1, rt: null, env: null, at: 0 };
 function updHeightMap(scroll) {
   if (!post.float || env.ter.userData.off) return;
   if (!HMAP.rt) {
@@ -88,8 +86,8 @@ function updHeightMap(scroll) {
     });
     U.tH.value = HMAP.rt.texture;
   }
-  const mod = (a) => ((a % HMAP.h) + HMAP.h) % HMAP.h,
-    at = -floor(scroll / 1.5);
+  const mod = (a) => wrap(a, HMAP.h),
+    at = -floor(scroll / TER.step);
   U.uRow.value = mod(-at);
   let a = at,
     b = at + HMAP.h;
@@ -159,7 +157,6 @@ function takeHeights() {
     });
   }
 }
-const HAZE = [0.42, 0.3, 0.5, 0.46, 0, 0.1, 0.5, 0.5];
 function setEnv(i) {
   if (env) {
     env.ter.visible = env.sky.visible = false;
@@ -182,10 +179,27 @@ function setEnv(i) {
   post.out.uniforms.expo.value = s.expo;
   post.out.uniforms.tint.value.set(...s.tint);
   U.uCity.value = s.type === 0 ? 1 : 0;
-  U.uHz.value = HAZE[s.type];
+  U.uHz.value = s.haze;
   updEnvMap(env.sky);
   aimShadow();
 }
+// footprints of a chunk's buildings, for groundAt: centre, half sizes and height above the street
+const roofsOf = (c, k) =>
+  c
+    .filter((o) => /^d_[tlm]\d$/.test(o.n) && models[o.n])
+    .map((o) => {
+      const g = models[o.n],
+        q = abs(cos(o.ry)) > 0.5;
+      if (!g.boundingBox) g.computeBoundingBox();
+      const b = g.boundingBox.max;
+      return {
+        x: o.x,
+        z: o.z - k * CH,
+        hx: (q ? b.x * o.s[0] : b.z * o.s[2]) + 0.3,
+        hz: (q ? b.z * o.s[2] : b.x * o.s[0]) + 0.3,
+        top: b.y * o.s[1] * 0.96,
+      };
+    });
 const NOMIR = new Set(['wallp', 'rib', 'pipe', 'turb2', 'station', 'ebs']);
 function chunk(e, k) {
   let c = e.chunks.get(k);
@@ -232,6 +246,7 @@ function chunk(e, k) {
         ry: -ry + PI,
       });
   });
+  if (e.i === 0) c.roofs = roofsOf(c, k);
   const still = c.filter((o) => o.g > 0.7 && !o.an);
   still.forEach((o) => (o.w = o.z - k * CH));
   askHeights(e, still);
@@ -258,7 +273,6 @@ function animItem(o, z, t, n) {
     if (o.ft !== undefined) {
       const u = max(0, t - o.ft),
         g = min(1.5, 0.05 * u + 0.55 * u * u);
-      const sw = min(u * 5, 1) * 0.0;
       _qa.setFromAxisAngle(ZAX, a.fall * g);
       _eu.set(0, ry, 0, 'XYZ');
       _q.setFromEuler(_eu).premultiply(_qa);
@@ -275,7 +289,7 @@ function animItem(o, z, t, n) {
           dust(x - a.fall * (2 + i * 2.8) * o.s[1], yy + 0.4, z, 1.3, DC.ruin, 5);
           rubble(x - a.fall * (2 + i * 2.8) * o.s[1], yy + 1, z, 0.7, 3);
         }
-      } else if (g < 1.5 && rnd() < 0.5)
+      } else if (g < 1.5 && often(0.5))
         pt(
           SP.PUFF,
           x + rnd(-1, 1),
@@ -321,7 +335,7 @@ function animItem(o, z, t, n) {
   _eu.order = 'XYZ';
   pushRaw(n, _m.elements, ...o.t, o.g, o.sd);
   if (a.fall) return;
-  if (a.f) a.f(x, y + (AMP[env.i] ? prof(z - gm.scroll) : 0) - BASE, z, t, o);
+  if (a.f) a.f(x, y + (env.st.amp ? prof(z - gm.scroll) : 0) - BASE, z, t, o);
 }
 const _fr = new THREE.Frustum(),
   _pm = new THREE.Matrix4();
@@ -339,7 +353,8 @@ function drawWorld(scroll, time) {
       // Keep the alpine flyby clear without modifying the shared stage scenery.
       if (gm.state === 'opening' && env.i === 2 && o.n === 'd_guard') continue;
       const z = o.z + base;
-      if (z > terrainRear || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value)) continue;
+      if (z > terrainRear || z < -330 || z - scroll > U.uGate.value || (U.uGrow.value < 1 && 0.5 + o.o / 12 > U.uGrow.value))
+        continue;
       if (!o.br) {
         const g = models[o.n];
         if (!g.boundingSphere) g.computeBoundingSphere();
@@ -348,7 +363,7 @@ function drawWorld(scroll, time) {
         o.cy = o.y + b.center.y * o.s[1] - (o.g >= 1 ? 12 : 0);
       }
       if (o.off) continue;
-      const cy = o.cy + (AMP[env.i] ? prof(z - scroll) : 0) - BASE;
+      const cy = o.cy + (env.st.amp ? prof(z - scroll) : 0) - BASE;
       let vis = true;
       for (const p of _fr.planes)
         if (p.normal.x * o.x + p.normal.y * cy + p.normal.z * z + p.constant < -o.br) {
@@ -385,81 +400,4 @@ function drawWorld(scroll, time) {
   runTrain(time);
   if (gm.state !== 'play' || trip.out < 0.5) ambience(scroll, time);
   clouds(scroll, time);
-}
-const AR = (() => {
-  const r = rng(5);
-  return Array.from({ length: 900 }, () => r());
-})();
-function ambience(sc, t) {
-  const wrap = (z, l, s = 1) => (((z + sc * s) % l) + l) % l,
-    T = env.st.type,
-    a = AR;
-  const each = (n, L, f) => {
-    for (let i = 0; i < n; i++) f(a[i * 4], a[i * 4 + 1], wrap(a[i * 4 + 2] * L, L) - L + 40, a[i * 4 + 3], i);
-  };
-  if (T === 0) {
-    each(70, 120, (x, y, z, r) => {
-      const h = ((((y * 60 - t * (46 + r * 20)) % 60) + 60) % 60) - 20;
-      S1.add(SP.STREAK, -40 + x * 70, h, z, 0.035, 0.5, 0.65, 1, 0.35, 0, 0, 0.12, -1.1, 0.5);
-    });
-    each(16, 200, (x, y, z, r) =>
-      S1.add(SP.PUFF, -90 + x * 110, -13 - ALT + y * 5, z, 11 + r * 9, 0.12, 0.07, 0.14, 0.35, r * 6, r),
-    );
-  } else if (T === 1) {
-    each(22, 220, (x, y, z, r) =>
-      S1.add(SP.PUFF, -80 + x * 96, -9 - ALT - y * 4 + (x < 0.35 ? 14 : 0), z, 6 + r * 9, 0.95, 1, 1.05, 0.26, r * 6, r),
-    );
-    each(26, 150, (x, y, z, r) => S1.add(SP.GLOW, -30 + x * 50, -10 + y * 18, z, 0.18, 1.2, 1.2, 0.7, 0.8));
-  } else if (T === 2) {
-    each(44, 220, (x, y, z, r) =>
-      S1.add(SP.PUFF, -96 + x * 118, -20 - ALT + y * (x < 0.5 ? 14 : 5), z, 9 + r * 13, 1.05, 0.56, 0.48, 0.26, r * 6, r),
-    );
-    each(90, 110, (x, y, z, r) => {
-      const h = ((((y * 44 - t * 4) % 44) + 44) % 44) - 20;
-      S1.add(SP.GLOW, -34 + x * 60 + sin(t + r * 9) * 2, h, z, 0.13 + r * 0.1, 1.2, 1, 1, 1);
-    });
-  } else if (T === 3) {
-    each(26, 220, (x, y, z, r) =>
-      S1.add(SP.PUFF, -80 + x * 100, -17 - ALT + y * 5, z, 9 + r * 9, 0.55, 0.47, 0.3, 0.26, r * 6, r),
-    );
-    each(70, 130, (x, y, z, r) => {
-      const h = ((y * 34 + t * 1.8) % 34) - 19;
-      S1.add(SP.GLOW, -38 + x * 60 + sin(t * 0.6 + r * 20) * 2, h, z, 0.22 + 0.14 * sin(t * 2 + r * 30), 0.3, 1.3, 1, 1);
-    });
-    each(9, 260, (x, y, z, r) => S1.add(SP.STREAK, -62 + x * 40, 8, z, 3 + r * 3, 0.55, 0.42, 0.2, 0.18, 0, 0, -14, 30, 0));
-  } else if (T === 4) {
-    each(60, 170, (x, y, z, r) =>
-      S1.add(SP.STREAK, -50 + x * 80, -26 + y * 40, z, 0.04, 0.6, 0.8, 1, 0.7, 0, 0, 0, 0, 1.6 + r * 2),
-    );
-    if (gm.state === 'play' && t > (ambience.n || 0)) {
-      ambience.n = t + 2.6;
-      fleetDuel(2);
-    }
-  } else if (T === 5) each(30, 140, (x, y, z, r) => S1.add(SP.GLOW, -40 + x * 60, -16 + y * 12, z, 0.1, 0.8, 0.8, 0.9, 0.8));
-  else if (T === 6) {
-    each(50, 120, (x, y, z, r) => {
-      const h = ((y * 40 + t * (5 + r * 6)) % 40) - 24;
-      S1.add(SP.GLOW, -34 + x * 56, h, z, 0.13, 2.4, 0.9, 0.3, 1);
-    });
-    each(18, 200, (x, y, z, r) => S1.add(SP.PUFF, -40 + x * 56, -24 - ALT + y * 4, z, 7 + r * 5, 0.5, 0.16, 0.06, 0.3, r * 6, r));
-  } else if (T === 7) {
-    each(80, 130, (x, y, z, r) => {
-      const h = ((y * 40 + t * 1.4) % 40) - 20;
-      const p = r < 0.5;
-      S1.add(
-        SP.GLOW,
-        -40 + x * 62 + sin(t * 0.5 + r * 20) * 2,
-        h,
-        z,
-        0.25 + 0.15 * sin(t * 2 + r * 40),
-        p ? 0.2 : 1.2,
-        p ? 1.3 : 0.2,
-        p ? 1 : 1.3,
-        1,
-      );
-    });
-    each(20, 220, (x, y, z, r) =>
-      S1.add(SP.PUFF, -90 + x * 110, -20 - ALT + y * 7, z, 10 + r * 9, 0.16, 0.06, 0.28, 0.4, r * 6, r),
-    );
-  }
 }

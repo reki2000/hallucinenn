@@ -1,39 +1,7 @@
-// Shared state, the play field and its camera
+// The play field and its camera
 
 // The game runs on a flat field with f = forward and l = lateral. The field itself rolls in 3D
 // (view.th: 0 = seen from above, PI/2 = seen from the side), so vertical and horizontal scrolling are one system.
-const gm = {
-  state: 'boot',
-  phase: '',
-  stage: 0,
-  t: 0,
-  pt: 0,
-  time: 0,
-  scroll: 0,
-  spd: 20,
-  spdT: 20,
-  score: 0,
-  hi: 0,
-  diff: 1,
-  auto: false,
-  demo: false,
-  slow: 1,
-  slowT: 0,
-  shake: 0,
-  paused: false,
-  chain: 1,
-  chainT: 0,
-  kills: 0,
-  wi: 0,
-  waves: [],
-  boss: null,
-  cont: 0,
-};
-const DIFF = [
-  { n: 'EASY', sp: 0.56, rt: 2, hp: 0.55 },
-  { n: 'NORMAL', sp: 0.78, rt: 1.4, hp: 0.8 },
-  { n: 'HARD', sp: 1, rt: 1, hp: 1 },
-];
 // V overhead, C pursuit, B high behind, Q centered glide, A approach (low behind, to see where we are going), H broadside
 const VIEW = {
   V: { th: 0, tilt: 0.24, el: 0, k: 1 },
@@ -52,11 +20,18 @@ function setView(n, now) {
   view.t = now ? 1 : 0;
   if (!now) sfx('view');
 }
+// a pose set by hand, for films and moves away from the usual camera
+const pose = { p: V3(), t: V3(), u: V3(0, 1, 0) };
+const setPose = (a, b, c, d, e, f, ux = 0, uy = 1, uz = 0) => {
+  pose.p.set(a, b, c);
+  pose.t.set(d, e, f);
+  pose.u.set(ux, uy, uz);
+};
 const cam = { p: V3(), t: V3(), u: V3(0, 1, 0) },
   _c = V3();
 function updView(dt) {
   view.t = min(1, view.t + dt / 2.4);
-  const e = view.t * view.t * (3 - 2 * view.t),
+  const e = ease(view.t),
     a = view.from,
     b = view.to;
   for (const k of ['th', 'tilt', 'el', 'az', 'k']) view[k] = lerp(a[k] || 0, b[k] || 0, e);
@@ -171,8 +146,6 @@ function drawP(n, f, l, h, yaw, pitch, roll, s, tint = WHITE, fl = 0) {
   if (BT) qPl.multiply(BT.q);
   drawE(n, wx, wy, wz, pitch, yaw, roll, s, tint, fl, qPl);
 }
-// draw a small craft: nose along its motion, back partly towards the camera
-
 function drawLimb(n, a, b, w, tint = WHITE, fl = 0) {
   W3(...a);
   const x = wx,

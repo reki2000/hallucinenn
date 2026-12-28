@@ -5,6 +5,11 @@ const JOURNEY = {
   4: {
     len: 780,
     turn: [1330, 1500, 1],
+    cues: [
+      [620, 'Climbing the tether'],
+      [1000, 'Leaving the atmosphere'],
+      [1300, 'Orbital port. Breaking off the tether'],
+    ],
     from: {
       fog: [0.42, 0.56, 0.72],
       top: [0.05, 0.17, 0.45],
@@ -16,11 +21,25 @@ const JOURNEY = {
       hz: 0.32,
     },
   },
-  5: { far: 510 },
+  5: {
+    far: 510,
+    cues: [
+      [540, 'Moon dead ahead'],
+      [800, 'Orbit reached. Going down'],
+    ],
+  },
   6: {
     gate: 1240,
     lock: 132,
+    swell: [1390, 1800], // the land lies flat until here
     turn: [760, 930, PI / 3],
+    cues: [
+      [560, 'Enemy stronghold on the scope'],
+      [750, 'Come left sixty degrees'],
+      [985, 'That gate is the way in'],
+      [1246, 'Inside the lock. Inner doors opening'],
+      [1382, 'This is their port'],
+    ],
     from: {
       fog: [0.003, 0.004, 0.009],
       top: [0.004, 0.006, 0.014],
@@ -32,77 +51,100 @@ const JOURNEY = {
       hz: 0,
     },
   },
-  7: { gate: 1000, ring: 52, turn: [560, 705, -PI / 4] },
+  7: {
+    gate: 1000,
+    ring: 52,
+    swell: [1010, 1400],
+    turn: [560, 705, -PI / 4],
+    cues: [
+      [540, 'The Ark. It is larger than the moon', 3.45],
+      [580, 'Its rings are turning to face us', 3.45],
+      [800, 'Go through the first ring. Hold your course', 4],
+      [1008, 'We are inside the Ark', 3.45],
+    ],
+  },
 };
 const RINGX = -5,
   RINGY = 9;
-const trip = { asc: 1, out: 0, yaw: 0, gate: 0, turn: 0, cap: -1 };
+// how far the journey has got: k from the first place (0) to the main one (1), asc the same for climb and descent,
+// out 1 outside a gate, d distance to it, yaw turn still to come, turn how hard it is turning
+const trip = { k: 1, asc: 1, out: 0, d: 0, yaw: 0, turn: 0, cap: -1 };
 const travelled = () => gm.scroll - START;
-function updJourney(dt) {
-  const J = gm.state === 'play' || gm.state === 'over' ? JOURNEY[gm.stage] : null,
-    s = env.st;
-  let k = 1;
-  trip.asc = 1;
+const journey = () => (gm.state === 'play' || gm.state === 'over' ? JOURNEY[gm.stage] : null);
+function stepJourney() {
+  const J = journey();
+  trip.k = trip.asc = 1;
   trip.out = trip.yaw = trip.turn = 0;
+  if (!J) return;
+  if (J.len) {
+    trip.asc = clamp(travelled() / J.len);
+    trip.k = smooth(0.05, 0.85, trip.asc);
+  }
+  if (J.far) {
+    // the moon as a ball in the sky, until the ground under it is close enough to be real
+    trip.asc = clamp(travelled() / J.far);
+    trip.out = 1 - smooth(420, 700, travelled());
+  }
+  if (J.gate) {
+    trip.d = J.gate - gm.scroll;
+    // everything changes at the moment the camera, not the ship, goes through
+    trip.out = trip.d < -cam.p.z ? 0 : 1;
+    // the port exists only once the lock has closed the view behind us
+    if (J.lock) trip.k = trip.out ? 0 : smooth(-30, -95, trip.d);
+  }
+  if (J.turn) {
+    const [a, b, y] = J.turn,
+      q = smooth(a, b, gm.scroll);
+    trip.yaw = y * (1 - q);
+    trip.turn = sin(q * PI) * sign(y);
+  }
+  if (J.cues && gm.phase === 'run') runCues(J.cues);
+}
+// radio calls along the way: [scroll position, text, seconds for a spoken one]
+function runCues(cues) {
+  const c = cues[gm.cue];
+  if (!c || gm.scroll <= c[0]) return;
+  if (gm.stage === LAST && !gm.demo) {
+    // The first two distance marks can both be behind us on gaining control.
+    if (AU.line || gm.pt < gm.nextArkLine) return;
+    pilotRadio('ark' + gm.cue, c[1], c[2]);
+    gm.nextArkLine = gm.pt + c[2];
+  } else radio(c[1]);
+  gm.cue++;
+}
+// put the journey into the shaders and draw what belongs to it
+function drawJourney(dt) {
+  const J = journey(),
+    s = env.st,
+    k = trip.k;
   U.uGate.value = 1e6;
-  U.uGrow.value = 1;
-  U.uCurve.value = 0;
-  if (J) {
-    if (J.len) {
-      trip.asc = clamp(travelled() / J.len);
-      k = smooth(0.05, 0.85, trip.asc);
-    }
-    if (J.far) {
-      // the moon as a ball in the sky, until the ground under it is close enough to be real
-      trip.asc = clamp(travelled() / J.far);
-      trip.out = 1 - smooth(420, 700, travelled());
-      U.uCurve.value = smooth(12, 110, ALT) * 0.0011 * trip.out;
-      U.uGrow.value = smooth(0.68, 1, trip.asc);
-    }
-    if (J.gate) {
-      const d = J.gate - gm.scroll;
-      trip.d = d;
-      // everything changes at the moment the camera, not the ship, goes through
-      const past = d < -camera.position.z;
-      trip.out = past ? 0 : 1;
-      if (J.lock) {
-        // the port exists only once the lock has closed the view behind us
-        U.uGate.value = past ? -J.gate - J.lock : -1e7;
-        k = past ? smooth(-30, -95, d) : 0;
-      } else U.uGate.value = -J.gate;
-    }
-    if (J.turn) {
-      const [a, b, y] = J.turn,
-        q = smooth(a, b, gm.scroll);
-      trip.yaw = y * (1 - q);
-      trip.turn = sin(q * PI) * sign(y);
-    }
-    if (J.from) {
-      const f = J.from,
-        mix = (u, a, b) => U[u].value.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
-      mix('uFog', f.fog, s.fog);
-      mix('uTop', f.top, s.top);
-      mix('uLow', f.low, s.low);
-      mix('uAmbT', f.aT, s.aT);
-      mix('uAmbB', f.aB, s.aB);
-      mix('uSunC', f.sunC, s.sunC);
-      U.uFogD.value = lerp(f.fd, s.fd, k);
-      U.uHz.value = lerp(f.hz, HAZE[s.type], k);
-    }
-    if (J.from && abs(k - trip.cap) > 0.24) {
-      trip.cap = k;
-      U.uAsc.value = trip.asc;
-      U.uOut.value = trip.out;
-      updEnvMap(env.sky);
-    }
-  } else trip.cap = -1;
+  U.uGrow.value = J?.far ? smooth(0.68, 1, trip.asc) : 1;
+  U.uCurve.value = J?.far ? smooth(12, 110, ALT) * 0.0011 * trip.out : 0;
+  if (J?.gate) U.uGate.value = !J.lock ? -J.gate : trip.out ? -1e7 : -J.gate - J.lock;
   U.uAsc.value = trip.asc;
   U.uOut.value = trip.out;
   U.uYaw.value = trip.yaw;
-  if (J && J.ring && trip.out) {
-    const k = min(1, 300 / max(1, trip.d)),
-      p = bearing(RINGX * k, RINGY * k, -max(-60, trip.d) * k);
-    U.uPort.value.set(p[0], p[1], p[2], J.ring * 0.93 * k);
+  if (J?.from) {
+    const f = J.from,
+      mix = (u, a, b) => U[u].value.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
+    mix('uFog', f.fog, s.fog);
+    mix('uTop', f.top, s.top);
+    mix('uLow', f.low, s.low);
+    mix('uAmbT', f.aT, s.aT);
+    mix('uAmbB', f.aB, s.aB);
+    mix('uSunC', f.sunC, s.sunC);
+    U.uFogD.value = lerp(f.fd, s.fd, k);
+    U.uHz.value = lerp(f.hz, s.haze, k);
+    if (abs(k - trip.cap) > 0.24) {
+      trip.cap = k;
+      updEnvMap(env.sky);
+    }
+  }
+  if (!J) trip.cap = -1;
+  if (J?.ring && trip.out) {
+    const near = min(1, 300 / max(1, trip.d)),
+      p = bearing(RINGX * near, RINGY * near, -max(-60, trip.d) * near);
+    U.uPort.value.set(p[0], p[1], p[2], J.ring * 0.93 * near);
   } else U.uPort.value.w = 0;
   gm.tilt = damp(gm.tilt || 0, trip.turn * 0.42, 3, dt);
   if (J && DRAWTRIP[gm.stage]) DRAWTRIP[gm.stage](dt);
@@ -113,19 +155,6 @@ const bearing = (x, y, z) => {
     q = sin(trip.yaw);
   return [x * c + z * q, y, -x * q + z * c];
 };
-const say = (id, at, text) => {
-  if (gm.phase === 'run' && !gm.said?.[id] && gm.scroll > at) {
-    if (gm.stage === 7 && !gm.demo) {
-      // The first two distance marks can both be behind us on gaining control.
-      if (AU.line || gm.pt < (gm.nextArkLine || 0)) return;
-      const index = 'ijkl'.indexOf(id);
-      const duration = [3.45, 3.45, 4, 3.45][index];
-      pilotRadio('ark' + index, text, duration);
-      gm.nextArkLine = gm.pt + duration;
-    } else radio(text);
-    (gm.said = gm.said || {})[id] = 1;
-  }
-};
 const DRAWTRIP = {
   4(dt) {
     // the shipyard hangs far off, so it barely moves
@@ -134,14 +163,11 @@ const DRAWTRIP = {
     const A = trip.asc,
       t = gm.time,
       air = 1 - smooth(0.12, 0.46, A);
-    say('a', 620, 'Climbing the tether');
-    say('b', START + 500, 'Leaving the atmosphere');
-    say('c', START + 800, 'Orbital port. Breaking off the tether');
     // cloud and vapour rush past while there is still air
     if (air > 0.01)
       for (let i = 0; i < 46 * quality.fx; i++) {
         const L = 170,
-          z = ((((AR[i * 4] * L + gm.scroll * 1.5) % L) + L) % L) - L + 40,
+          z = wrap(AR[i * 4] * L + gm.scroll * 1.5, L) - L + 40,
           s = i % 3 ? -1 : 1;
         S1.add(
           SP.PUFF,
@@ -169,23 +195,16 @@ const DRAWTRIP = {
       drawE('d_station', -232, 70 + 60 * (1 - up) - ALT * 0.2, 62 - q, 0.35, gm.time * 0.03, 0.2, 1.7);
       drawE('d_station', 70 - q * 0.3, 74 + 60 * (1 - up) - ALT * 0.2, -272, 1.1, 0.4 - gm.time * 0.025, 0.5, 1.2);
     }
-    say('d', 540, 'Moon dead ahead');
-    say('d2', 800, 'Orbit reached. Going down');
     if (ALT > 12 && trip.asc > 0.7)
       for (let i = 0; i < 14; i++) {
         const L = 150,
-          z = ((((AR[i * 4] * L + gm.scroll * 2) % L) + L) % L) - L + 30;
+          z = wrap(AR[i * 4] * L + gm.scroll * 2, L) - L + 30;
         S1.add(SP.STREAK, -40 + AR[i * 4 + 1] * 70, -26 + AR[i * 4 + 2] * 36, z, 0.03, 0.6, 0.65, 0.8, 0.35, 0, 0, 0, 0, 3);
       }
   },
   6() {
     const { gate, lock } = JOURNEY[6],
       d = gate - gm.scroll;
-    say('e', 560, 'Enemy stronghold on the scope');
-    say('f', 750, 'Come left sixty degrees');
-    say('g', 985, 'That gate is the way in');
-    say('h', gate + 6, 'Inside the lock. Inner doors opening');
-    say('h2', gate + lock + 10, 'This is their port');
     if (d < -lock - 50) return;
     const k = min(1, 300 / max(1, d)),
       z = -max(-400, d) * k,
@@ -215,11 +234,11 @@ const DRAWTRIP = {
         if (o > 0.5 && o < 27) {
           const c = at(-10, 3, -lock);
           S1.add(SP.GLOW, ...c, 10 + o, 1.2, 0.75, 0.45, 0.35 * sin((o / 27.6) * PI));
-          if (rnd() < 0.5)
+          if (often(0.5))
             pt(
               SP.PUFF,
               c[0] + (rnd() < 0.5 ? -o : o),
-              -18,
+              LAND,
               c[2] + 3,
               rnd(-6, 6),
               rnd(2, 5),
@@ -240,10 +259,6 @@ const DRAWTRIP = {
     const { gate, ring } = JOURNEY[7],
       d = gate - gm.scroll,
       t = gm.time;
-    say('i', 540, 'The Ark. It is larger than the moon');
-    say('j', 580, 'Its rings are turning to face us');
-    say('k', 800, 'Go through the first ring. Hold your course');
-    say('l', gate + 8, 'We are inside the Ark');
     // an avenue of rings leads up to the hub. They tumble at rest and swing into line one by one as we close in
     const far = (q) => min(1, 300 / max(1, q));
     for (let i = 0; i < 4; i++) {
@@ -274,7 +289,7 @@ const DRAWTRIP = {
     if (d > -10)
       for (let i = 0; i < 14; i++) {
         const L = 150,
-          z = ((((AR[i * 4] * L + gm.scroll * 0.7) % L) + L) % L) - L + 30,
+          z = wrap(AR[i * 4] * L + gm.scroll * 0.7, L) - L + 30,
           a = bearing(-40 + AR[i * 4 + 1] * 72, -26 + AR[i * 4 + 2] * 34, z);
         const y = a[1] + sin(t + i) * 1.5;
         if (i % 4) drawJelly(a[0], y, a[2], 0.3, t * 0.3 + i, 0.2, 1.5);
@@ -291,17 +306,24 @@ function runTrain(t) {
 }
 // Match the viaduct deck and the same world-space bend as the ground shader.
 function railHeight(z) {
-  return -33 + 31.7 * 0.72 + prof(z - gm.scroll) - BASE - U.uCurve.value * (31**2 + z*z);
+  return -33 + 31.7 * 0.72 + prof(z - gm.scroll) - BASE - U.uCurve.value * (RAILX ** 2 + z * z);
 }
 function railCars(front, b, t = 0) {
   for (let i = 0; i < 8; i++) {
-    const cab = i === 0 || i === 7, side = i < 4 ? -1 : 1;
+    const cab = i === 0 || i === 7,
+      side = i < 4 ? -1 : 1;
     const section = min(i, 7 - i) - 1;
     const z = front + i * 8.48;
-    const nose = railHeight(z - 2.8), rear = railHeight(z + 2.8);
+    const nose = railHeight(z - 2.8),
+      rear = railHeight(z + 2.8);
     const slope = atan2(nose - rear, 5.6);
     const y = (nose + rear) / 2 + 1.28 / cos(slope);
-    let x1 = -31, y1 = y, z1 = z, roll = 0, yaw = i === 7 ? PI : 0, u = 0;
+    let x1 = RAILX,
+      y1 = y,
+      z1 = z,
+      roll = 0,
+      yaw = i === 7 ? PI : 0,
+      u = 0;
     const pitch = i === 7 ? -slope : slope;
     let scale = 0.8;
     if (b) {
@@ -311,27 +333,28 @@ function railCars(front, b, t = 0) {
       if (cab) {
         W3(b.f + 1.4 * b.s, b.l + side * b.s, 1.1 * b.s);
       } else {
-        const e = b.parts.find(p => p.sd === side && p.i === section);
+        const e = b.parts.find((p) => p.sd === side && p.i === section);
         if (e.dead) continue;
         W3(e.pf, e.pl, e.h + 0.55 * b.s);
         yaw = side * PI * 0.5 * u;
         roll = -side * e.ra * u;
       }
-      x1 = lerp(-31, wx, u);
+      x1 = lerp(RAILX, wx, u);
       y1 = lerp(y + lift * 12, wy, u) + (9 + i) * sin(PI * u);
       z1 = lerp(z, wz, u);
       const thrust = smooth(start - 1, start - 0.65, t) * (1 - smooth(0.03, 0.38, u));
-      if (thrust > 0) for (const offset of [-2.6, 2.6]) {
-        const length = thrust * (4.2 + 0.65 * sin(t * 42 + i));
-        S1.add(SP.GLOW, x1, y1 - 1, z1 + offset, 2.8 * thrust, 0.25, 1, 2, 1);
-        RW.line(x1, y1 - 1, z1 + offset, x1, y1 - 1 - length, z1 + offset, 0.48, 0.2, 1, 2, thrust);
-      }
+      if (thrust > 0)
+        for (const offset of [-2.6, 2.6]) {
+          const length = thrust * (4.2 + 0.65 * sin(t * 42 + i));
+          S1.add(SP.GLOW, x1, y1 - 1, z1 + offset, 2.8 * thrust, 0.25, 1, 2, 1);
+          RW.line(x1, y1 - 1, z1 + offset, x1, y1 - 1 - length, z1 + offset, 0.48, 0.2, 1, 2, thrust);
+        }
       qPl.setFromAxisAngle(ZAX, -view.th).multiply(b.q);
       railRotation.identity().slerp(qPl, u);
-      scale = [lerp(0.8, 0.54*b.s, u), lerp(0.8, 0.25*b.s, u), lerp(0.8, 0.29*b.s, u)];
-      if (u > 0 && u < 1) S1.add(SP.GLOW, x1, y1 - 0.6, z1, 4 * sin(PI*u), 0.4, 1, 1.6, 0.9);
+      scale = [lerp(0.8, 0.54 * b.s, u), lerp(0.8, 0.25 * b.s, u), lerp(0.8, 0.29 * b.s, u)];
+      if (u > 0 && u < 1) S1.add(SP.GLOW, x1, y1 - 0.6, z1, 4 * sin(PI * u), 0.4, 1, 1.6, 0.9);
     }
-    drawE(cab ? 'rocCab' : 'rocCar', x1, y1, z1, pitch * (1-u), yaw, roll, scale, WHITE, 0.5 * sin(PI*u), b && railRotation);
+    drawE(cab ? 'rocCab' : 'rocCar', x1, y1, z1, pitch * (1 - u), yaw, roll, scale, WHITE, 0.5 * sin(PI * u), b && railRotation);
   }
 }
 // the tether as seen from orbit: a line of truss running down to the planet, with cars that never leave it in view

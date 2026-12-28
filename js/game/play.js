@@ -153,7 +153,7 @@ function stepPlay(dt) {
   }
   if (gm.bombT > 0) {
     gm.bombT -= dt;
-    const r = (1.7 - gm.bombT) * 24;
+    const r = bombRadius();
     for (let i = ebs.length - 1; i >= 0; i--)
       if (hypot(ebs[i].f - P.f, ebs[i].l - P.l) < r) {
         W3(ebs[i].f, ebs[i].l);

@@ -67,7 +67,7 @@ function drawPlayer() {
     if (P.beam > 0.02)
       for (let i = -1; i < P.opt; i++) {
         const o = i < 0 ? P : P.o[i],
-          w = (i < 0 ? 0.45 + P.pow * 0.12 : 0.26) * P.beam;
+          w = laserWidth(i) * P.beam;
         const height = i < 0 ? -0.46 : 0;
         const muzzle = o.f + (i < 0 ? 0.65 : 1);
         W3(muzzle, o.l);
@@ -86,7 +86,10 @@ function drawPlayer() {
         RB.line(startX, startY, startZ, wx, wy, wz, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62);
         RB.line(startX, startY, startZ, wx, wy, wz, w * 1.18, 0.01, 0.12, 0.19, P.beam * 0.35);
         for (let j = 0; j < 10; j++) {
-          const x0 = wx, y0 = wy, z0 = wz, fade = (1 - j / 10) ** 2;
+          const x0 = wx,
+            y0 = wy,
+            z0 = wz,
+            fade = (1 - j / 10) ** 2;
           W3(view.vf + 9 + j * 3, o.l);
           wy += height;
           RB.line(x0, y0, z0, wx, wy, wz, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62 * fade);
@@ -281,7 +284,7 @@ function drawEntities(dt) {
     tag(t.k, wx, wy, wz);
   }
   if (gm.bombT > 0) {
-    const r = (1.7 - gm.bombT) * 24,
+    const r = bombRadius(),
       a = clamp(gm.bombT);
     S2.add(SP.RING, gm.bx, gm.by, gm.bz, r + 1, 0.3, 1.6, 1.4, a, 0, 0.12);
     S2.add(SP.RING, gm.bx, gm.by, gm.bz, r * 0.7 + 1, 1.4, 0.7, 0.2, a * 0.8, 0, 0.08);

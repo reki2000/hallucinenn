@@ -1,4 +1,4 @@
-// Instanced drawing: geometry welding, coarse copies, quality steps, batches
+// Instanced drawing: geometry welding, coarse copies, batches
 
 // ---------- instanced model batches ----------
 // share identical vertices, so each is shaded once in the main and shadow passes
@@ -60,26 +60,45 @@ function simplify(g, size = 1) {
     C = g.attributes.col.array,
     I = g.index.array,
     n = P.length / 3;
-  for (let i = 0; i < n; i++) if (C[i * 4 + 3] > 4.5 && C[i * 4 + 3] < 6.5) return null;
+  for (let i = 0; i < n; i++) if (isLeaf(C[i * 4 + 3])) return null;
   g.computeBoundingBox();
   const b = g.boundingBox,
     d = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z],
     cell = size * min(max(...d) / 26, Math.cbrt(d[0] * d[1] * d[2]) / 12) || 0.1,
-    map = new Map(),
+    key = new Int32Array(8),
+    keys = [], // of all vertices so far, eight numbers each
     to = new Uint32Array(n),
     sum = [];
+  let slots = 1;
+  while (slots < n * 2) slots *= 2;
+  const tab = new Int32Array(slots).fill(-1);
   for (let i = 0; i < n; i++) {
     const j = i * 3,
       q = i * 4,
       ax = abs(N[j]),
       ay = abs(N[j + 1]),
-      az = abs(N[j + 2]),
-      f = ax > ay && ax > az ? (N[j] > 0 ? 0 : 1) : ay > az ? (N[j + 1] > 0 ? 2 : 3) : N[j + 2] > 0 ? 4 : 5;
-    const k = `${floor(P[j] / cell)},${floor(P[j + 1] / cell)},${floor(P[j + 2] / cell)},${f},${(C[q] * 50) | 0},${(C[q + 1] * 50) | 0},${(C[q + 2] * 50) | 0},${(C[q + 3] * 20) | 0}`;
-    let m = map.get(k);
-    if (m === undefined) {
-      m = sum.length;
-      map.set(k, m);
+      az = abs(N[j + 2]);
+    key[3] = ax > ay && ax > az ? (N[j] > 0 ? 0 : 1) : ay > az ? (N[j + 1] > 0 ? 2 : 3) : N[j + 2] > 0 ? 4 : 5;
+    for (let a = 0; a < 3; a++) {
+      key[a] = floor(P[j + a] / cell);
+      key[a + 4] = C[q + a] * 50;
+    }
+    key[7] = C[q + 3] * 20;
+    let h = 2166136261;
+    for (let a = 0; a < 8; a++) {
+      h = Math.imul(h ^ key[a], 16777619);
+      h ^= h >>> 13;
+    }
+    let slot = h & (slots - 1),
+      m;
+    for (; (m = tab[slot]) >= 0; slot = (slot + 1) & (slots - 1)) {
+      let a = 0;
+      while (a < 8 && keys[m * 8 + a] === key[a]) a++;
+      if (a === 8) break;
+    }
+    if (m < 0) {
+      m = tab[slot] = sum.length;
+      keys.push(...key);
       sum.push([0, 0, 0, 0, 0, 0, 0, q]);
     }
     to[i] = m;
@@ -133,67 +152,6 @@ function buildBatches() {
     }
   }
 }
-// ---------- quality ----------
-// scale resolution, ms multisampling, sh shadow map (0 none), post ambient occlusion and depth of field, fx amount of
-// vapour, lo cheap surface shading, lod how readily coarse models stand in, cost relative to the first step
-const TOUCH = matchMedia('(pointer:coarse)').matches;
-const quality = {
-  resolution: 'native',
-  lv: 0,
-  fx: 1,
-  lod: 1,
-  t: [],
-  sum: 0,
-  wait: 0,
-  steps: [
-    { scale: 0.56, ms: TOUCH ? 0 : 2, sh: 1024, post: 1, fx: 1, lo: 0, lod: 3, cost: 1 },
-    { scale: 0.52, ms: 0, sh: 1024, post: 1, fx: 0.8, lo: 0, lod: 4, cost: 0.85 },
-    { scale: 0.48, ms: 0, sh: 1024, post: 0, fx: 0.65, lo: 1, lod: 5, cost: 0.66 },
-    { scale: 0.44, ms: 0, sh: 512, post: 0, fx: 0.5, lo: 1, lod: 7, cost: 0.5 },
-    { scale: 0.36, ms: 0, sh: 0, post: 0, fx: 0.4, lo: 1, lod: 10, cost: 0.32 },
-    { scale: 0.29, ms: 0, sh: 0, post: 0, fx: 0.3, lo: 1, lod: 14, cost: 0.25 },
-  ],
-};
-// take over the settings of a step; true if the shadow map has to be made anew
-function useStep(lv) {
-  const s = quality.steps[(quality.lv = lv)],
-    z = shadow.size;
-  quality.fx = s.fx;
-  quality.lod = s.lod;
-  U.uLo.value = s.lo;
-  post.scale = s.scale;
-  post.ms = s.ms;
-  post.q = s.post;
-  shadow.on = s.sh > 0;
-  if (s.sh) shadow.size = s.sh;
-  return shadow.size !== z;
-}
-function setQuality(lv) {
-  if (useStep(lv)) initShadow();
-  resize();
-}
-// step down whenever frames run long: at once to the step that should fit, judged by the median so that hitches do not count
-function watchFrames(raw) {
-  if (raw > 1500 || document.hidden) return;
-  if (quality.wait > 0) {
-    quality.wait--;
-    return;
-  }
-  quality.t.push(raw);
-  quality.sum += raw;
-  if (quality.t.length < 36 && (quality.sum < 1200 || quality.t.length < 5)) return;
-  const m = quality.t.sort((a, b) => a - b)[quality.t.length >> 1],
-    S = quality.steps,
-    lv = quality.lv;
-  quality.t = [];
-  quality.sum = 0;
-  if (m <= 19.5 || lv >= S.length - 1) return;
-  let k = lv + 1;
-  while (k < S.length - 1 && S[k].cost / S[lv].cost > 17 / m) k++;
-  setQuality(k);
-  store.set({ lv: k });
-  quality.wait = 4;
-}
 class Batch {
   constructor(geo, cap, mat) {
     this.cap = cap;
@@ -201,6 +159,7 @@ class Batch {
     this.ns = 0; // instances up to here may throw a shadow into view
     this.sn = 0;
     const g = weld(geo);
+    this.leafy = g.attributes.col.array.some((v, i) => i % 4 === 3 && isLeaf(v));
     this.mesh = new THREE.InstancedMesh(g, mat, cap);
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -236,13 +195,18 @@ class Batch {
     this.sn = this.ns;
     this.ns = 0;
   }
-  // leave out what cannot reach the shadow map while it is drawn
+  // while the shadow map is drawn: leave out what cannot reach it and use the shadow material
   cast(on) {
     const m = this.mesh;
     if (on) {
       this.all = m.count;
+      this.mat = m.material;
       m.count = this.sn;
-    } else m.count = this.all;
+      m.material = this.mat.shade[+this.leafy];
+    } else {
+      m.count = this.all;
+      m.material = this.mat;
+    }
     m.visible = m.count > 0;
   }
 }

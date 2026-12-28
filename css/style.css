@@ -177,8 +177,10 @@ body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
   text-align: center;
   color: white;
   text-shadow:
-    -1px 0 1px #000, 1px 0 1px #000,
-    0 -1px 1px #000, 0 1px 1px #000,
+    -1px 0 1px #000,
+    1px 0 1px #000,
+    0 -1px 1px #000,
+    0 1px 1px #000,
     0 2px 5px #000b;
   line-height: 1.35;
   text-wrap: balance;
@@ -611,7 +613,7 @@ h2 {
   font-size: clamp(13px, 3vw, 17px);
   padding: 6px 10px;
 }
-#tracks [aria-pressed="true"] {
+#tracks [aria-pressed='true'] {
   background: var(--te);
   color: #021823;
 }
@@ -648,7 +650,8 @@ h2 {
   margin: 0 auto 0 0;
   line-height: 1.15;
 }
-#music-position, #effect-select {
+#music-position,
+#effect-select {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -659,7 +662,8 @@ h2 {
   height: 40px;
   touch-action: none;
 }
-#mixer button, #effect-select {
+#mixer button,
+#effect-select {
   border: 1px solid #5fe6e885;
   background: #04141b;
   padding: 5px 9px;
@@ -671,26 +675,42 @@ h2 {
   font-weight: 700;
   color: var(--te);
 }
-#mixer button:hover, #mixer button:focus-visible, #mixer [aria-pressed="true"] {
+#mixer button:hover,
+#mixer button:focus-visible,
+#mixer [aria-pressed='true'] {
   background: var(--te);
   color: var(--dp);
 }
-#tracks button:first-child:not([aria-pressed="true"]) {
+#tracks button:first-child:not([aria-pressed='true']) {
   color: inherit;
   background: #04202ab8;
   border-color: var(--te);
 }
 @media (max-height: 700px) {
-  #tracks button { min-height: 36px; font-size: 14px; padding: 4px 6px; }
-  #tracks { gap: 4px; }
+  #tracks button {
+    min-height: 36px;
+    font-size: 14px;
+    padding: 4px 6px;
+  }
+  #tracks {
+    gap: 4px;
+  }
 }
 @media (max-width: 420px) {
-  .mix-row { gap: 6px; }
-  #mixer { padding: 8px; }
-  #music #now-playing { font-size: 16px; }
+  .mix-row {
+    gap: 6px;
+  }
+  #mixer {
+    padding: 8px;
+  }
+  #music #now-playing {
+    font-size: 16px;
+  }
 }
 
-#tracks [data-song="clearC"] { grid-column: 1 / -1; }
+#tracks [data-song='clearC'] {
+  grid-column: 1 / -1;
+}
 
 #stage-name {
   position: fixed;
@@ -702,11 +722,15 @@ h2 {
   pointer-events: none;
   font: 600 calc(20.19 * var(--hud-unit))/1.15 'Chakra Petch', sans-serif;
   text-transform: uppercase;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   color: #effcff;
-  text-shadow: 0 2px 9px #001128, 0 0 18px #5ddcff70;
+  text-shadow:
+    0 2px 9px #001128,
+    0 0 18px #5ddcff70;
 }
-body[data-s='menu'] #stage-name { display: none; }
+body[data-s='menu'] #stage-name {
+  display: none;
+}
 body.stage-intro :is(#hud, #bp, #pad) {
   visibility: hidden;
 }

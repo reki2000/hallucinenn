@@ -81,7 +81,7 @@ const ENTER = [
             4,
             3,
             3,
-            ...CLC[0],
+            ...STAGES[0].cloud.c,
             0.5,
             1.1,
           );
@@ -146,8 +146,7 @@ const ENTER = [
           sfx('warp');
           shock(x, 20, z, 0.05);
         });
-      for (let i = 0; i < 4; i++)
-        coupling(b, 'rail' + i, 3.7 + i * 0.32);
+      for (let i = 0; i < 4; i++) coupling(b, 'rail' + i, 3.7 + i * 0.32);
       if (t > 3.7)
         once(b, 2, () => {
           shakeIt(1.2);
@@ -209,7 +208,7 @@ const ENTER = [
         fx(1.6, (u, tt) => {
           S1.add(SP.FLARE, x, y, z - 26, 22 * u, 0.4, 0.9, 1.7, u, tt * 3);
           for (let i = 0; i < 4; i++) ringUp(x, y, z - 26, 20 * (1.1 - u) * (1 + i * 0.3) + 2, 0.25, [0.4, 0.9, 1.7], u);
-          if (rnd() < 0.4)
+          if (often(0.4))
             bolt(
               [x + rnd(-14, 14), y + rnd(-9, 9), z - 26],
               [x + rnd(-14, 14), y + rnd(-9, 9), z - 26],
@@ -269,7 +268,7 @@ const ENTER = [
         sfx('rumble');
         fx(1.5, (u, tt) => {
           ringXZ(x, GY + 0.4, z, 12 - 6 * u, 0.4, [1.4, 0.5, 0.2], u * (0.6 + 0.4 * sin(tt * 24)));
-          if (rnd() < 0.5) dust(x + rnd(-6, 6), GY, z + rnd(-6, 6), 1.6, DC.moon, 6);
+          if (often(0.5)) dust(x + rnd(-6, 6), GY, z + rnd(-6, 6), 1.6, DC.moon, 6);
         });
       });
       if (t > 1.5)
@@ -384,25 +383,33 @@ const ENTER = [
 // Leviathan breaches twice before the fight; lateral 18 is the sea surface in the side view
 // Field coordinates: f along the sea, l positive down. Return position and
 // velocity together so neither the apex nor the handoff depends on frame rate.
-const levGravity = L => 8 * (18 + 0.24 * L) / (3.25 ** 2);
+const levGravity = (L) => (8 * (18 + 0.24 * L)) / 3.25 ** 2;
 function levPath(t, F, L) {
-  const dive = 3.7, rise = 5.55, flight = 3.25, g = levGravity(L);
-  const span = max(15, 1.12 * F), speed = 2 * span / flight;
-  const landV = g * flight / 2;
+  const dive = 3.7,
+    rise = 5.55,
+    flight = 3.25,
+    g = levGravity(L);
+  const span = max(15, 1.12 * F),
+    speed = (2 * span) / flight;
+  const landV = (g * flight) / 2;
   if (t <= dive) {
     const dt = t - dive;
-    return [-span - speed * dt, 18 + dt * (landV + g * dt / 2), -speed, landV + g * dt];
+    return [-span - speed * dt, 18 + dt * (landV + (g * dt) / 2), -speed, landV + g * dt];
   }
   const duration = ENTER[1].E - rise;
-  const vf = 0.58 * F / duration, vl = -18 / duration - g * duration / 2;
+  const vf = (0.58 * F) / duration,
+    vl = -18 / duration - (g * duration) / 2;
   if (t >= rise) {
     const dt = t - rise;
-    return [vf * dt, 18 + dt * (vl + g * dt / 2), vf, vl + g * dt];
+    return [vf * dt, 18 + dt * (vl + (g * dt) / 2), vf, vl + g * dt];
   }
   // Turn underwater, matching both ballistic arcs at the waterline.
-  const d = rise - dive, u = (t - dive) / d;
+  const d = rise - dive,
+    u = (t - dive) / d;
   const join = (a, z, m, n) => {
-    const delta = (z - a) / d, k = 3 * delta - 2 * m - n, r = m + n - 2 * delta;
+    const delta = (z - a) / d,
+      k = 3 * delta - 2 * m - n,
+      r = m + n - 2 * delta;
     return [a + d * u * (m + u * (k + u * r)), m + u * (2 * k + 3 * u * r)];
   };
   const [f, df] = join(-span, 0, -speed, vf);
@@ -412,17 +419,23 @@ function levPath(t, F, L) {
 
 // Steer with bounded thrust. The same vector drives the exhaust and the head.
 function levSteer(b, gf, gl, boost, dt) {
-  const h = b.hd, x = gf - h[0], y = gl - h[1];
+  const h = b.hd,
+    x = gf - h[0],
+    y = gl - h[1];
   const speed = hypot(b.vf, b.vl);
-  const error = atan2(y, x) - h[2], radius = 4.6 * b.s;
+  const error = atan2(y, x) - h[2],
+    radius = 4.6 * b.s;
   const turn = clamp(atan2(sin(error), cos(error)) * 4, -speed / radius, speed / radius);
   b.om = damp(b.om || 0, turn, 7, dt);
   const alignment = max(0, cos(error));
   const desired = min(22, (7 + alignment * min(12, hypot(x, y))) * boost);
   const along = clamp((desired - speed) * 4, -36, 24);
-  const across = clamp(speed * b.om, -53, 53), g = levGravity(b.launchL);
-  const c = cos(h[2]), s = sin(h[2]);
-  const af = along * c - across * s, al = along * s + across * c - g;
+  const across = clamp(speed * b.om, -53, 53),
+    g = levGravity(b.launchL);
+  const c = cos(h[2]),
+    s = sin(h[2]);
+  const af = along * c - across * s,
+    al = along * s + across * c - g;
   // A dive cuts lift. Gravity carries the head through the surface even
   // when the dive order arrives midway through a turn.
   const diving = gl > 18 && h[1] < 18;
@@ -431,7 +444,8 @@ function levSteer(b, gf, gl, boost, dt) {
   const power = min(1, 82 / max(1, hypot(thrustF, lift))) * smooth(0, 0.32, b.t - b.E);
   b.jetF = thrustF * power;
   b.jetL = lift * power;
-  const df = b.jetF * dt, dl = (b.jetL + g) * dt;
+  const df = b.jetF * dt,
+    dl = (b.jetL + g) * dt;
   h[0] += (b.vf + df / 2) * dt;
   h[1] += (b.vl + dl / 2) * dt;
   b.vf += df;
@@ -442,14 +456,15 @@ const levPlume = new Float32Array(15);
 function levJets(b, t) {
   const force = hypot(b.jetF, b.jetL);
   if (force < 1 || b.l >= 18 || b.die !== undefined) return;
-  const f = -b.jetF / force, l = -b.jetL / force;
+  const f = -b.jetF / force,
+    l = -b.jetL / force;
   const k = smooth(0, 42, force) * smooth(18, 16, b.l);
   const length = (1.2 + 4.2 * k) * b.s * (1 + 0.06 * sin(39 * t));
   for (const side of [-1, 1]) {
     const x = b.f - b.core.vf * b.s + (f * 1.2 - side * l * 0.58) * b.s;
     const y = b.l - b.core.vl * b.s + (l * 1.2 + side * f * 0.58) * b.s;
     for (let i = 0; i < 5; i++) {
-      W3(x + f * length * i / 4, y + l * length * i / 4, 0.85 * b.s);
+      W3(x + (f * length * i) / 4, y + (l * length * i) / 4, 0.85 * b.s);
       levPlume[3 * i] = wx;
       levPlume[3 * i + 1] = wy;
       levPlume[3 * i + 2] = wz;

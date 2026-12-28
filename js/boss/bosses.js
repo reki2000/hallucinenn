@@ -101,7 +101,6 @@ const BOSS = [
   },
   {
     hf: 0.4,
-    noP: 1,
     init(b) {
       // Give the entire tail a submerged trail before frame one.
       b.launchF = view.F;
@@ -125,7 +124,8 @@ const BOSS = [
       let gf = F * 0.34 + sin(T * 1.13 + 0.6) * F * 0.42,
         gl = sin(T * 0.77) * L * 0.72,
         fast = 1;
-      const h = b.hd, l0 = h[1];
+      const h = b.hd,
+        l0 = h[1];
       if (t <= b.E || t - b.dt < b.E) {
         [h[0], h[1], b.vf, b.vl] = levPath(min(t, b.E), b.launchF, b.launchL);
         h[2] = atan2(b.vl, b.vf);
@@ -215,7 +215,9 @@ const BOSS = [
       if (b.sp2 && b.die === undefined) {
         W3(...b.sp2[0]);
         for (let i = 1; i <= tip; i++) {
-          const x = wx, y = wy, z = wz;
+          const x = wx,
+            y = wy,
+            z = wz;
           W3(...b.sp2[i]);
           if (!b.parts[i - 1].dead && !b.parts[i].dead) continue;
           const pulse = 0.5 + 0.5 * cos(i * 0.95 - t * 6);
@@ -246,9 +248,9 @@ const BOSS = [
           attach(M, 'b2FR', 1.2, 0.05, -0.2, 0, 0, 0.25 + fp, 0.62, WHITE, e.fl);
           attach(M, 'b2FL', -1.2, 0.05, -0.2, 0, 0, -0.25 - fp, 0.62, WHITE, e.fl);
         }
-        if (!SIM.on && e.hp < e.mhp * 0.5 && rnd() < 0.35) {
+        if (!SIM.on && e.hp < e.mhp * 0.5 && often(0.35)) {
           _v.set(M[12], M[13], M[14]);
-          burn(_v, 1.1, 1 / 60);
+          burn(_v, 1.1, 1 / 60); // often() has already allowed for the frame time
         }
         DMG = 0;
       }
@@ -256,7 +258,6 @@ const BOSS = [
   },
   {
     hf: 0.46,
-    noP: 1,
     init(b) {
       bpart(b, 'bCore', -1.5, 0, 900, 1.9, { core: 1, own: 1 });
       for (const s of [-1, 1])
@@ -310,7 +311,7 @@ const BOSS = [
         });
       if (b.hpk < 0.35 && !b.v) {
         b.v = 1;
-        setView(gm.stage === 2 ? 'V' : 'H');
+        setView('V');
       }
     },
     draw(b, t) {
@@ -425,7 +426,7 @@ const BOSS = [
       const end = F * 0.42 - 13 * s;
       b.f = lerp(F + 36 * s, end, e * (2 - e) * 0.25 + e * 0.75);
       b.arr = e >= 1;
-      b.l = b.arr ? sin((t - 21) * 0.6) * view.L * 0.22 : sin(t * 0.3) * view.L * 0.12 * (1 - 0);
+      b.l = b.arr ? sin((t - 21) * 0.6) * view.L * 0.22 : sin(t * 0.3) * view.L * 0.12;
       const T = alive(b, 't').filter((x) => x.f < F && x.f > P.f + 2);
       b.parts.forEach((x) => {
         put(b, x);
@@ -542,7 +543,7 @@ const BOSS = [
           RW.line(wx, y, wz, wx, y - 3.6 * j, wz, 0.7 * s, 0.9, 1.2, 1.6, 0.8);
           S1.add(SP.GLOW, wx, y - 0.3, wz, 2.2 * j, 0.6, 1, 1.8, 0.9);
           S1.add(SP.FLARE, wx, y - 0.2, wz, 1.4 * j, 0.6, 0.9, 1.4, 0.7, t);
-          if (!SIM.on && rnd() < 0.12) {
+          if (!SIM.on && often(0.12)) {
             const g = groundAt(wx, wz),
               a = rnd(TAU);
             if (y - g < 22)
@@ -851,8 +852,6 @@ function stepBoss(b, dt) {
 function dieBoss(b, dt) {
   b.die += dt;
   b.bn -= dt;
-  b.t += dt;
-  b.dt = dt;
   const R = 6 * b.s,
     L = b.S.long,
     sp = gm.stage === 4,
@@ -907,7 +906,7 @@ function dieBoss(b, dt) {
       for (let i = 0; i < 6; i++) later(i * 0.12, () => splash(x + rnd(-12, 12), z + rnd(-12, 12), 4));
     } else if (!sp) {
       scar(x, z, 17);
-      for (let i = 0; i < 8; i++) dust(x + rnd(-14, 14), Y, z + rnd(-12, 12), 4.5, DC[STY[gm.stage]], 9);
+      for (let i = 0; i < 8; i++) dust(x + rnd(-14, 14), Y, z + rnd(-12, 12), 4.5, DC[STAGES[gm.stage].ground], 9);
     }
     for (let i = 0; i < 9; i++)
       wreck('chunk', x + rnd(-4, 4), Y + 2, z + rnd(-4, 4), {

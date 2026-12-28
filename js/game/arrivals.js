@@ -1,16 +1,6 @@
 // How enemies come on stage
 
-// ---- arrivals of medium craft. Each stage cycles through its own list
-const MODES = [
-  ['gate', 'sweep', 'tele', 'drop'],
-  ['sea', 'sweep', 'drop', 'sea'],
-  ['bg', 'gate', 'sweep', 'drop'],
-  ['tele', 'sweep', 'bg', 'drop'],
-  ['warp', 'bg', 'tele', 'sweep'],
-  ['gate', 'drop', 'sweep', 'tele'],
-  ['gate', 'tele', 'bg', 'sweep'],
-  ['portal', 'tele', 'sweep', 'bg'],
-];
+// ---- arrivals of medium craft. Each stage cycles through its own list (arrive in STAGES)
 const SAY = {
   gate: 'launching from a silo',
   sweep: 'overtaking from astern',
@@ -35,8 +25,8 @@ const TIM = {
 };
 function beginEnter(e) {
   const big = e.k === 'bomber',
-    high = ALT > 10 && CLB[gm.stage],
-    L = MODES[gm.stage];
+    high = ALT > 10 && STAGES[gm.stage].cloud,
+    L = STAGES[gm.stage].arrive;
   let m = L[gm.ec++ % L.length];
   if (m === 'gate' && (high || ALT > 10 || trip.out > 0.3)) m = high ? 'cloud' : 'sweep';
   if (high && m === 'sea') m = 'sweep';
@@ -109,7 +99,7 @@ const ARR = {
     },
     f(e, n, u, tf, tl) {
       const v = clamp(u / 0.82),
-        r = v * v * (3 - 2 * v),
+        r = ease(v),
         y0 = n.y - 2.6 * n.K;
       n.inside = u < 0.12;
       lift(e, n.side ? lerp(n.x, 0, u) : lerp(n.x, tl, smooth(0.82, 1, u)), lerp(y0, n.side ? -tl : 0, r));
@@ -216,7 +206,7 @@ const ARR = {
           ])
             RW.line(x + A, y + h, z + B, x + C, y + h, z + D, 0.06, ...c, 0.75 * a);
         }
-        if (rnd() < 0.7)
+        if (often(0.7))
           pt(
             SP.STREAK,
             x + rnd(-r, r),
@@ -300,7 +290,7 @@ const ARR = {
             g,
             N,
           );
-        if (rnd() < 0.25)
+        if (often(0.25))
           bolt(
             [wx + rnd(-R, R), wy + rnd(-R, R) * 0.3, wz + rnd(-R, R)],
             [wx + rnd(-2, 2) * R, wy + rnd(3, 8), wz + rnd(-2, 2) * R],
@@ -381,7 +371,7 @@ function enterEnemy(e, dt) {
   n.t += dt;
   e.inv = true;
   const u = clamp((n.t - n.w) / n.T),
-    tf = view.F * (0.62 - 0.18 * (e.i % 3)),
+    tf = holdLine(e),
     tl = e.l0 * view.L;
   e.vf = -1;
   e.vl = 0;

@@ -1,15 +1,30 @@
 // Generated recordings. Keep only the current long track decoded.
 const AU = { ctx: null, bgm: true, sfx: true, want: null, playing: null, request: 0 };
-const SIM = { on: false };
 const effects = {
-  // gain, minimum interval in seconds
-  dock: [0.9, 0.25], down: [1.55, 0.8], impact: [1.9, 1],
-  shot: [0.085, 0.12], laser: [0.39, 0.13], lock: [0.075, 0.085], hit: [0.14, 0.12],
-  big: [0.86, 0.55], item: [0.55, 0.15], hurt: [0.65, 0.22],
-  bomb: [0.88, 0.6], warn: [0.52, 0.7], charge: [0.42, 0.25], beam: [0.6, 0.32],
-  ui: [0.24, 0.06], ok: [0.32, 0.09], view: [0.35, 0.4], eshot: [0.095, 0.18],
-  splash: [0.54, 0.24], warp: [0.6, 0.5], rumble: [0.5, 1], fly: [0.54, 0.4],
-  breach: [0.95, 1.5],
+  // name in music mode, gain, minimum interval in seconds
+  dock: ['Magnetic coupling', 0.9, 0.25],
+  down: ['Reactor failure', 1.55, 0.8],
+  impact: ['Hull crash', 1.9, 1],
+  shot: ['Main shot', 0.085, 0.12],
+  laser: ['Homing laser', 0.39, 0.13],
+  lock: ['Target lock', 0.075, 0.085],
+  hit: ['Impact', 0.14, 0.12],
+  eshot: ['Enemy shot', 0.095, 0.18],
+  big: ['Large explosion', 0.86, 0.55],
+  hurt: ['Damage', 0.65, 0.22],
+  item: ['Power-up', 0.55, 0.15],
+  bomb: ['Bomb', 0.88, 0.6],
+  warn: ['Warning', 0.52, 0.7],
+  charge: ['Charge', 0.42, 0.25],
+  beam: ['Beam', 0.6, 0.32],
+  view: ['Camera shift', 0.35, 0.4],
+  warp: ['Warp', 0.6, 0.5],
+  fly: ['Flyby', 0.54, 0.4],
+  splash: ['Splash', 0.54, 0.24],
+  rumble: ['Rumble', 0.5, 1],
+  breach: ['Leviathan', 0.95, 1.5],
+  ui: ['Menu move', 0.24, 0.06],
+  ok: ['Confirm', 0.32, 0.09],
 };
 const samples = new Map();
 const last = {};
@@ -20,10 +35,13 @@ async function recording(key, signal) {
 }
 function effectBuffer(key) {
   if (!samples.has(key)) {
-    samples.set(key, (key === 'lock' ? Promise.resolve(lockTone()) : recording(key)).catch((error) => {
-      samples.delete(key);
-      console.warn(error);
-    }));
+    samples.set(
+      key,
+      (key === 'lock' ? Promise.resolve(lockTone()) : recording(key)).catch((error) => {
+        samples.delete(key);
+        console.warn(error);
+      }),
+    );
   }
   return samples.get(key);
 }
@@ -34,8 +52,8 @@ function initAudio() {
   }
   const C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
-  const c = AU.ctx = new C({ latencyHint: 'interactive' });
-  const master = AU.master = c.createDynamicsCompressor();
+  const c = (AU.ctx = new C({ latencyHint: 'interactive' }));
+  const master = (AU.master = c.createDynamicsCompressor());
   master.threshold.value = -6;
   master.knee.value = 6;
   master.ratio.value = 10;
@@ -52,8 +70,14 @@ function initAudio() {
 // One-shot intro lengths in frames at the 48 kHz mastering rate.
 // Stages 3, 4 and 7 have eight bars. The other stages have four.
 const introFrames = {
-  s0: 313600, s1: 365714, s2: 590769, s3: 677647,
-  s4: 333913, s5: 590769, s6: 544865, s7: 390508,
+  s0: 313600,
+  s1: 365714,
+  s2: 590769,
+  s3: 677647,
+  s4: 333913,
+  s5: 590769,
+  s6: 544865,
+  s7: 390508,
   'emerald-bass': 410880,
 };
 function playSong(key, fade = 0.22) {
@@ -76,21 +100,25 @@ function playSong(key, fade = 0.22) {
   if (!target) return;
   AU.abort = new AbortController();
   const audio = target === 'clearB' ? effectBuffer(target) : recording(target, AU.abort.signal);
-  audio.then((buffer) => {
-    if (!buffer) throw Error('Missing recording: ' + target);
-    if (request !== AU.request) return;
-    startRecording(target, buffer, 0);
-  }).catch((error) => {
-    if (request !== AU.request) return;
-    console.warn(error);
-    if (!$('music').hidden) $('now-playing').textContent = 'Load failed · select track to retry';
-  }).finally(() => {
-    if (request === AU.request) AU.loading = null;
-  });
+  audio
+    .then((buffer) => {
+      if (!buffer) throw Error('Missing recording: ' + target);
+      if (request !== AU.request) return;
+      startRecording(target, buffer, 0);
+    })
+    .catch((error) => {
+      if (request !== AU.request) return;
+      console.warn(error);
+      if (!$('music').hidden) $('now-playing').textContent = 'Load failed · select track to retry';
+    })
+    .finally(() => {
+      if (request === AU.request) AU.loading = null;
+    });
 }
 function startRecording(target, buffer, offset) {
   const c = AU.ctx;
-  const source = c.createBufferSource(), gain = c.createGain();
+  const source = c.createBufferSource(),
+    gain = c.createGain();
   source.buffer = buffer;
   // Stage 1 wraps within the shared drum pickup. Stage 7 wraps on the downbeat.
   // Other tails include one second of the loop.
@@ -109,7 +137,7 @@ function songPosition() {
   const { source, origin } = AU.playing;
   const elapsed = AU.ctx.currentTime - origin;
   const duration = source.buffer.duration;
-  return elapsed < duration ? elapsed : source.loopStart + (elapsed - duration) % (duration - source.loopStart);
+  return elapsed < duration ? elapsed : source.loopStart + ((elapsed - duration) % (duration - source.loopStart));
 }
 
 function seekSong(seconds) {
@@ -127,21 +155,23 @@ async function sfx(key, volume = 1, preview = false) {
   if (!c || (!preview && !AU.sfx) || SIM.on) return;
   // The collision starts the clear phase before the sample promise resolves.
   const finale = key === 'down' || key === 'impact';
-  const silent = () => !preview && (
-    (gm.state === 'opening' && (AU.film?.clock || 0) < 3.8) ||
-    (gm.state === 'play' && !finale && (
-      gm.phase === 'clear' || gm.boss?.die !== undefined ||
-      (gm.phase === 'warn' && key !== 'warn')
-    ))
-  );
+  const silent = () =>
+    !preview &&
+    ((gm.state === 'opening' && (AU.film?.clock || 0) < 3.8) ||
+      (gm.state === 'play' &&
+        !finale &&
+        (gm.phase === 'clear' || gm.boss?.die !== undefined || (gm.phase === 'warn' && key !== 'warn'))));
   if (silent()) return;
   if (!effects[key]) return;
-  const t = c.currentTime, [level, gap] = effects[key];
+  const t = c.currentTime,
+    [, level, gap] = effects[key];
   if (!preview && t - (last[key] ?? -Infinity) < gap) return;
   last[key] = t;
   const buffer = await effectBuffer(key);
-  if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : !AU.sfx || last[key] !== t || c.currentTime - t > 0.3)) return;
-  const source = c.createBufferSource(), gain = c.createGain();
+  if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : !AU.sfx || last[key] !== t || c.currentTime - t > 0.3))
+    return;
+  const source = c.createBufferSource(),
+    gain = c.createGain();
   source.buffer = buffer;
   const mix = preview ? 1 : gm.state === 'opening' || gm.state === 'end' ? 0.08 : finale ? 0.55 : 0.32;
   const docking = key === 'dock' && !preview;
@@ -161,11 +191,12 @@ async function sfx(key, volume = 1, preview = false) {
 
 // One pitch, shorter than the targeting interval, with a soft onset and release.
 function lockTone() {
-  const c = AU.ctx, b = c.createBuffer(1, Math.round(c.sampleRate * 0.068), c.sampleRate);
+  const c = AU.ctx,
+    b = c.createBuffer(1, Math.round(c.sampleRate * 0.068), c.sampleRate);
   const data = b.getChannelData(0);
   for (let i = 0; i < data.length; i++) {
     const t = i / c.sampleRate;
-    data[i] = Math.sin(2 * Math.PI * 880 * t) * Math.sin(Math.PI * i / data.length) ** 2;
+    data[i] = Math.sin(2 * Math.PI * 880 * t) * Math.sin((Math.PI * i) / data.length) ** 2;
   }
   return b;
 }
@@ -181,11 +212,11 @@ async function speakLine(key) {
   stopLine();
   const c = AU.ctx;
   if (!c || SIM.on || gm.demo || !(AU.sfx || AU.bgm)) return;
-  const line = AU.line = {};
+  const line = (AU.line = {});
   const buffer = await effectBuffer(key);
   if (AU.line !== line) return;
   if (!buffer) return stopLine();
-  const source = line.source = c.createBufferSource();
+  const source = (line.source = c.createBufferSource());
   source.buffer = buffer;
   source.connect(AU.master);
   source.onended = () => {
@@ -200,13 +231,13 @@ async function speakLine(key) {
 
 function startVoice() {
   const c = AU.ctx;
-  const run = AU.film = { clock: 0, pending: !!c && (AU.sfx || AU.bgm) };
+  const run = (AU.film = { clock: 0, pending: !!c && (AU.sfx || AU.bgm) });
   if (!run.pending) return;
   effectBuffer('prologue').then((buffer) => {
     if (AU.film !== run || !run.pending) return;
     run.pending = false;
     if (!buffer) return;
-    const voice = run.voice = c.createBufferSource();
+    const voice = (run.voice = c.createBufferSource());
     voice.buffer = buffer;
     voice.connect(AU.master);
     run.start = c.currentTime;

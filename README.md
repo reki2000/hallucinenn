@@ -94,10 +94,10 @@ Plain scripts sharing one global scope, loaded in the order listed in `index.htm
 together.
 
 ```
-js/engine   renderer, materials, batching, post processing, audio
+js/engine   renderer, materials, batching, light, quality, post processing, audio
 js/models   model kit, hulls, scenery, baked meshes
 js/stages   stage table, terrain, skies, layout, journeys, set pieces
-js/game     field and camera, player, enemies, waves, arrivals
+js/game     state, field and camera, player, enemies, waves, arrivals
 js/boss     bosses, their entrances and break-up
 js/fx       particles, wreckage, avalanche
 js/app      films, flow, HUD, input, frame loop

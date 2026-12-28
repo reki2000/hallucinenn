@@ -27,7 +27,7 @@ const later = (s, f) => {
     s,
   );
 };
-let GY = -18;
+let GY = LAND;
 const _rg = new Float32Array(51 * 3);
 // a ring lying in the horizontal plane
 function ringXZ(x, y, z, r, w, c, a) {
@@ -64,7 +64,7 @@ function ringUp(x, y, z, r, w, c, a, n = [0, 0, 1]) {
 }
 const SCR = () =>
   gm.state === 'play'
-    ? gm.spd * (gm.phase === 'boss' ? 0.8 : 1)
+    ? gm.spd * (gm.phase === 'boss' ? BOSS_PACE : 1)
     : gm.state === 'opening'
       ? SHOTS[gm.si].spd
       : gm.state === 'end' && ENDS[gm.si]
@@ -78,7 +78,7 @@ function splash(x, z, k = 1, y = GY) {
     const a = rnd(TAU),
       r = rnd(0.9, 1.7) * k * 1.3,
       v = rnd(8, 17) * sqrt(k);
-    pt(
+    const p = pt(
       SP.PUFF,
       x + cos(a) * r,
       y,
@@ -89,18 +89,18 @@ function splash(x, z, k = 1, y = GY) {
       k * rnd(0.35, 0.8),
       k * 1.2,
       0.8,
-      0.9,
+      0.95,
       0.97,
       0.5,
       rnd(0.6, 1.2),
       1.5,
     );
-    parts.length && ((parts[parts.length - 1].g = 0.95), (parts[parts.length - 1].gv = 22));
+    if (p) p.gv = 22;
   }
   for (let i = 0; i < n * 1.6; i++) {
     const a = rnd(TAU),
       v = rnd(8, 24) * sqrt(k);
-    pt(
+    const p = pt(
       SP.STREAK,
       x,
       y,
@@ -118,7 +118,7 @@ function splash(x, z, k = 1, y = GY) {
       0.6,
       0.035,
     );
-    parts.length && (parts[parts.length - 1].gv = 26);
+    if (p) p.gv = 26;
   }
   let zz = z;
   fx(1.7, (u, t, dt) => {
@@ -130,14 +130,14 @@ function splash(x, z, k = 1, y = GY) {
 function boil(x, z, k, life) {
   fx(life, (u, t, dt) => {
     const w = u * k;
-    for (let i = 0; i < 3; i++) {
+    for (let i = times(3); i > 0; i--) {
       const a = rnd(TAU),
         r = sqrt(rnd()) * w * 1.2;
       pt(
         SP.PUFF,
         x + cos(a) * r,
         GY + 0.2,
-        z + t * SCR() * 0 + sin(a) * r,
+        z + sin(a) * r,
         0,
         rnd(1, 4),
         SCR() * 0.9,
@@ -277,7 +277,7 @@ function cannon(a, b, o = {}) {
           const q = (i / 39) * e,
             an = q * L * 0.55 - t * 16 + k * PI,
             r = w * 1.5 * g * (0.7 + 0.3 * sin(q * 9));
-          const sx = -D[2] * cos(an) + D[0] * D[1] * 0,
+          const sx = -D[2] * cos(an),
             sy = sin(an),
             sz = D[0] * cos(an);
           h1[i * 3] = A[0] + d[0] * q + sx * r;
@@ -301,7 +301,7 @@ function cannon(a, b, o = {}) {
           }
           light(...B, ...c, 16, 0.6);
         }
-        for (let i = 0; i < 2; i++)
+        for (let i = times(2); i > 0; i--)
           pt(
             SP.STREAK,
             ...B,
@@ -387,7 +387,6 @@ const flyby = (n, s, life, path, o = {}) =>
 const arc = (a, b, h) => (u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + 4 * h * u * (1 - u), lerp(a[2], b[2], u)];
 
 // ---------- entrances ----------
-const STY = ['street', 'sea', 'snow', 'ruin', 'warp', 'moon', 'fort', 'portal'];
 const DC = {
   cloud: [0.95, 0.93, 0.97],
   street: [0.36, 0.33, 0.36],
@@ -401,7 +400,7 @@ const DC = {
 };
 function erupt(st, x, z, k, y = GY) {
   if (st === 'cloud') {
-    for (let i = 0; i < 4; i++) dust(x + rnd(-2, 2) * k, y, z + rnd(-2, 2) * k, k * 1.1, CLC[gm.stage], 9);
+    for (let i = 0; i < 4; i++) dust(x + rnd(-2, 2) * k, y, z + rnd(-2, 2) * k, k * 1.1, STAGES[gm.stage].cloud.c, 9);
   } else if (st === 'sea') splash(x, z, k, y);
   else if (st === 'snow') dust(x, y, z, k * 1.4, DC.snow, 12);
   else if (st === 'street') {

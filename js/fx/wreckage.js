@@ -116,7 +116,7 @@ function impact(w) {
   if (k > 1.9) {
     mega(w.x, g + 0.6, w.z, k * 1.15);
   } else boom(w.x, g + 0.4, w.z, k * 1.25);
-  dust(w.x, g, w.z, k * 1.1, DC[STY[env.i]] || [0.4, 0.35, 0.3], 7);
+  dust(w.x, g, w.z, k * 1.1, DC[env.st.ground] || [0.4, 0.35, 0.3], 7);
   rubble(w.x, g + 0.4, w.z, k * 0.55, k > 1.5 ? 8 : 3);
   if (k > 1.1) shakeIt(0.12 * k);
   if (env.i !== 0 || g < -16.5 + prof(w.z - gm.scroll) - BASE) scar(w.x, w.z, 1.5 + k * 2.1);
@@ -324,7 +324,16 @@ function deathOf(e) {
     }
     case 'frig':
       boom(x, y, z, 1.9);
-      wreck(capitalHull(false), x, y, z, { s: S, k: 2.5, pop: 9, g: 8, rx: 0, ry: PI, w: 0.5 * sign(side()), v: [side() * 2, 1, 0] });
+      wreck(capitalHull(false), x, y, z, {
+        s: S,
+        k: 2.5,
+        pop: 9,
+        g: 8,
+        rx: 0,
+        ry: PI,
+        w: 0.5 * sign(side()),
+        v: [side() * 2, 1, 0],
+      });
       for (let i = 0; i < 3; i++)
         wreck('chunk', x, y, z + side() * 3, { s: 0.6, k: 0.6, v: [side() * 8, rnd(3, 9), side() * 5] });
       break;

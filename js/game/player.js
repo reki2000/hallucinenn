@@ -19,7 +19,6 @@ const P = {
   lcd: 0,
   hist: [],
   o: [],
-  alive: true,
   rel: 0,
   beam: 0,
   oa: 0,
@@ -37,6 +36,12 @@ function screenAxes() {
     v = o(P.f, P.l + 1);
   return { a: u[0] - p[0], b: u[1] - p[1], c: v[0] - p[0], d: v[1] - p[1] };
 }
+const MAX = { pow: 5, opt: 4, sh: 5, bomb: 5 };
+const SHOT = { every: 0.078, speed: 60 };
+const BOMB = { time: 1.7, spread: 24 };
+const bombRadius = () => (BOMB.time - gm.bombT) * BOMB.spread;
+// half width of the laser: i < 0 is the ship, the rest are its options
+const laserWidth = (i) => (i < 0 ? 0.45 + P.pow * 0.12 : 0.25);
 const FORMS = ['TRAIL', 'WING', 'ORBIT'];
 const pshots = [],
   homs = [],
@@ -52,28 +57,19 @@ function resetPlayer(full) {
   P.vf = P.vl = 0;
   P.inv = 2;
   P.locks = [];
-  P.alive = true;
   P.dead = 0;
   P.hist = [];
   if (full) {
-    P.pow = min(5, 1 + ((st * 0.6) | 0));
-    P.opt = min(4, 1 + ((st * 0.7) | 0));
-    P.sh = 5;
+    P.pow = min(MAX.pow, 1 + ((st * 0.6) | 0));
+    P.opt = min(MAX.opt, 1 + ((st * 0.7) | 0));
     P.bomb = 3;
     P.form = 0;
     P.wp = 0;
-  } else {
-    P.sh = 5;
-    P.bomb = max(P.bomb, 2);
-    P.pow = max(1, P.pow - 1);
-    P.opt = max(1, P.opt);
-  }
-  if (gm.diff === 0) {
-    P.pow = max(3, P.pow);
-    P.opt = max(2, P.opt);
-    P.bomb = 5;
-  }
-  for (let i = 0; i < 4; i++) P.o[i] = { f: P.f - 1, l: 0, h: 0 };
+  } else P.pow--;
+  P.sh = MAX.sh;
+  const { least } = DIFF[gm.diff];
+  for (const k in least) P[k] = max(least[k], P[k]);
+  for (let i = 0; i < MAX.opt; i++) P.o[i] = { f: P.f - 1, l: 0, h: 0 };
 }
 function updPlayer(dt, ctrl) {
   const F = view.F,
@@ -135,10 +131,8 @@ function updPlayer(dt, ctrl) {
     if (h.length > 60) h.pop();
   }
   P.oa += dt * 3.4;
-  for (let i = 0; i < 4; i++) {
-    let f,
-      l,
-      ho = 0;
+  for (let i = 0; i < MAX.opt; i++) {
+    let f, l;
     if (P.form === 0) {
       const q = h[min(h.length - 1, (i + 1) * 8)] || [P.f, P.l];
       f = q[0];
@@ -155,7 +149,6 @@ function updPlayer(dt, ctrl) {
       const a = P.oa + (i * TAU) / P.opt;
       f = P.f + cos(a) * 2.3;
       l = P.l + sin(a) * 2.3;
-      ho = 0;
     }
     const o = P.o[i];
     o.f = damp(o.f, f, 16, dt);
@@ -171,9 +164,10 @@ function updPlayer(dt, ctrl) {
   if (P.wp === 0) {
     P.beam = max(0, P.beam - dt * 8);
     if (P.cd <= 0) {
-      P.cd = 0.078;
+      P.cd = SHOT.every;
       const w = P.pow,
-        s = (dl, a, d) => pshots.push({ f: P.f + 1, l: P.l + dl, vf: cos(a) * 60, vl: sin(a) * 60, d, o: 0, t: 0 });
+        s = (dl, a, d) =>
+          pshots.push({ f: P.f + 1, l: P.l + dl, vf: cos(a) * SHOT.speed, vl: sin(a) * SHOT.speed, d, o: 0, t: 0 });
       const d = 1 + (w >= 5 ? 0.4 : 0);
       s(-0.35, 0, d);
       s(0.35, 0, d);
@@ -188,7 +182,7 @@ function updPlayer(dt, ctrl) {
       if (w === 3 || w === 5) s(0, 0, d);
       for (let i = 0; i < P.opt; i++) {
         const o = P.o[i];
-        pshots.push({ f: o.f + 0.5, l: o.l, vf: 60, vl: 0, d: 0.7, o: 1, t: 0 });
+        pshots.push({ f: o.f + 0.5, l: o.l, vf: SHOT.speed, vl: 0, d: 0.7, o: 1, t: 0 });
       }
       sfx('shot');
     }
@@ -200,7 +194,7 @@ function updPlayer(dt, ctrl) {
     }
     for (let i = -1; i < P.opt; i++) {
       const o = i < 0 ? P : P.o[i];
-      const w = i < 0 ? 0.45 + P.pow * 0.12 : 0.25,
+      const w = laserWidth(i),
         dps = (i < 0 ? 30 + P.pow * 9 : 13) * dt;
       for (const e of ens)
         if (!e.dead && !e.deep && e.f > o.f && e.f < view.vf + 1 && abs(e.h) < 3.5 && abs(e.l - o.l) < e.r + w) {
@@ -282,7 +276,7 @@ function spark(f, l, h = 0, c = [0.6, 1.6, 1.8]) {
 function useBomb() {
   if (P.bomb <= 0 || gm.phase === 'intro' || P.dead || gm.bombT > 0) return;
   P.bomb--;
-  gm.bombT = 1.7;
+  gm.bombT = BOMB.time;
   P.inv = max(P.inv, 2.4);
   sfx('bomb');
   shakeIt(1.1);
@@ -295,8 +289,8 @@ function useBomb() {
   light(wx, wy, wz, 0.3, 1.4, 1.3, 26, 1.4);
 }
 function hitPlayer() {
-  if (P.inv > 0 || P.dead || gm.phase === 'clear' || gm.phase === 'dying') return;
-  P.inv = gm.diff === 0 ? 3.4 : 1.9;
+  if (P.inv > 0 || P.dead || gm.phase === 'clear') return;
+  P.inv = DIFF[gm.diff].safe;
   P.sh--;
   if (gm.demo && P.sh < 1) P.sh = 1;
   W3(P.f, P.l);

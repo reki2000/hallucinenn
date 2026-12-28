@@ -3,11 +3,13 @@
 // 7 curtain wall, 8 dark glass, 9 machinery, 10 concrete, 11 carved relief, 12 rock, 13 bark, 14 alien tissue, 15 deck plate, 16 roofing, 17 polished metal
 const _BC = [];
 for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) _BC.push([x, y, z]);
+const MATID = { e9: 1, 0: 0 };
 class Mk {
   constructor() {
     this.P = [];
     this.N = [];
     this.C = [];
+    this.bk = []; // baked parts
   }
   add(g, col, id = 0, x = 0, y = 0, z = 0, o = {}) {
     g = g.index ? g.toNonIndexed() : g;
@@ -238,7 +240,7 @@ class Mk {
     for (const s of [1, -1])
       this.skin(
         col,
-        st.map(([x, y, z, c, t]) => pr.map((p, i) => [x - (o.vert ? 0 : 0), y + s * th[i] * t * (s > 0 ? 0.6 : 0.4), z + p * c])),
+        st.map(([x, y, z, c, t]) => pr.map((p, i) => [x, y + s * th[i] * t * (s > 0 ? 0.6 : 0.4), z + p * c])),
         { open: true, flip: s < 0, mir: o.mir, id: o.id },
       );
     const e = st[st.length - 1],
@@ -382,11 +384,50 @@ class Mk {
       }
     return this;
   }
+  // a mesh modelled in sculta (tools/models)
+  bake(n, o = {}) {
+    const B = BAKED[n],
+      { pos: p, idx: ix, nor: nr } = B;
+    const P = new Float32Array(B.i * 3),
+      N = new Float32Array(B.i * 3),
+      C = new Float32Array(B.i * 4),
+      s = (B.s / 32767) * (o.s || 1),
+      y = o.y || 0;
+    let k = 0;
+    for (const [pi, ct] of B.g) {
+      const [c, id] = B.p[pi],
+        m = id in MATID ? MATID[id] : +id;
+      for (let e = k + ct; k < e; k++) {
+        const i = ix[k] * 3;
+        P[k * 3] = p[i] * s;
+        P[k * 3 + 1] = p[i + 1] * s + y;
+        P[k * 3 + 2] = p[i + 2] * s;
+        N[k * 3] = nr[i] / 127;
+        N[k * 3 + 1] = nr[i + 1] / 127;
+        N[k * 3 + 2] = nr[i + 2] / 127;
+        C.set(c, k * 4);
+        C[k * 4 + 3] = m;
+      }
+    }
+    this.bk.push([P, N, C]);
+    return this;
+  }
   geo() {
+    const parts = [[Float32Array.from(this.P), Float32Array.from(this.N), Float32Array.from(this.C)], ...this.bk],
+      cat = (k) => {
+        const n = parts.reduce((a, p) => a + p[k].length, 0),
+          r = new Float32Array(n);
+        let o = 0;
+        for (const p of parts) {
+          r.set(p[k], o);
+          o += p[k].length;
+        }
+        return r;
+      };
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
-    g.setAttribute('col', new THREE.Float32BufferAttribute(this.C, 4));
+    g.setAttribute('position', new THREE.BufferAttribute(cat(0), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(cat(1), 3));
+    g.setAttribute('col', new THREE.BufferAttribute(cat(2), 4));
     return g;
   }
 }
@@ -642,21 +683,38 @@ function buildModels() {
         .box(cEn, 1.36, 1.9, 2.6, 0, 1.14, 1.6, { b: 0.28 })
         .box(light, 1.39, 0.17, 2.1, 0, 1.63, 1.5, { id: 1 })
         .noz(0.4, 0.5, -0.1, 4.4, { mir: true, l: 0.65 });
-      const pair = { mir: true, b: 0.24 }, glow = { mir: true, id: 1 };
-      if (i === 0) { // Catamaran
+      const pair = { mir: true, b: 0.24 },
+        glow = { mir: true, id: 1 };
+      if (i === 0) {
+        // Catamaran
         m.box(cTeal, 5.9, 0.7, 3.2, 0, 0, 0, { b: 0.2 })
           .box(cWhite, 1.25, 1.65, 10.3, 2.55, 0.15, -0.7, pair)
           .box(light, 0.16, 0.3, 8.7, 3.16, 0.1, -0.8, glow);
-      } else if (i === 1) { // Armoured railgun
+      } else if (i === 1) {
+        // Armoured railgun
         m.box(cEn, 6.3, 1.65, 4.4, 0, 0, 1, { b: 0.48 })
           .box(cOr, 1.1, 1.1, 7.4, 1.7, 0.3, -2.1, pair)
           .pipe(light, [1.7, 0.88, -5.7], [1.7, 0.88, 1], 0.11, glow);
-        for (let j=-1;j<=2;j++) m.box(cDk,1,2.1,.72,2.8,0,j,pair);
-      } else if (i === 2) { // Solar wings
-        m.fin(cOr, [[0,0,0,8,0.55],[2,0,-1,6,0.4],[5,0.55,2,1.6,0.12]],0,0,0,0,pair)
-          .pipe(light,[0,0.4,-4],[5,0.7,1.3],0.13,glow)
-          .dome(light,0.86,0,1,-0.6,{id:1});
-      } else { // Orbital ring
+        for (let j = -1; j <= 2; j++) m.box(cDk, 1, 2.1, 0.72, 2.8, 0, j, pair);
+      } else if (i === 2) {
+        // Solar wings
+        m.fin(
+          cOr,
+          [
+            [0, 0, 0, 8, 0.55],
+            [2, 0, -1, 6, 0.4],
+            [5, 0.55, 2, 1.6, 0.12],
+          ],
+          0,
+          0,
+          0,
+          0,
+          pair,
+        )
+          .pipe(light, [0, 0.4, -4], [5, 0.7, 1.3], 0.13, glow)
+          .dome(light, 0.86, 0, 1, -0.6, { id: 1 });
+      } else {
+        // Orbital ring
         m.tor(cEn, 3.6, 0.65, 0, 0, 0, { n: 40 })
           .tor(light, 3.65, 0.13, 0, 0.63, 0, { n: 40, id: 1 })
           .box(cDk, 7.6, 0.6, 1, 0, 0, 0)
@@ -743,25 +801,38 @@ function buildModels() {
   def('levFluke', 2, (m) => {
     m.cyl(cEnD, 0.46, 0.23, 2.5, 0, 0, 0.86, { r: [PI / 2, 0, 0] })
       .pipe('#77ffff', [0, 0.35, 0], [0, 0.22, 2.25], 0.11, { id: 1 })
-      .fin(cTeal, [[0, 0, 0, 1.8, 0.24], [1.1, 0, 0.32, 1.2, 0.15], [2.5, 0.15, 1.95, 0.2, 0.04]],
-      0, 0, 0.85, 0.1, { mir: true })
+      .fin(
+        cTeal,
+        [
+          [0, 0, 0, 1.8, 0.24],
+          [1.1, 0, 0.32, 1.2, 0.15],
+          [2.5, 0.15, 1.95, 0.2, 0.04],
+        ],
+        0,
+        0,
+        0.85,
+        0.1,
+        { mir: true },
+      )
       .pipe('#67faff', [0.2, 0.2, 0.4], [2.45, 0.2, 2.78], 0.06, { mir: true, id: 1 })
       .tor('#6fffff', 0.54, 0.09, 0, 0, 1, { id: 1, r: [PI / 2, 0, 0] });
   });
   // The same eight shells run on rails and fold over ROC's wing and engine mounts.
-  for (const cab of [false, true]) def(cab ? 'rocCab' : 'rocCar', cab ? 2 : 6, (m) => {
-    m.box(cWhite, 2.2, 2.15, 9.7, 0, 0, 0, { b: 0.33 })
-      .box(cEnD, 1.75, 0.55, 10.6, 0, -1.1, 0, { b: 0.12 })
-      .box(cOr, 2.26, 0.24, 9.25, 0, -0.28, 0)
-      .box(cDk, 1.6, 0.24, 6, 0, 1.08, 0)
-      .box('#ff8530', 0.13, 0.08, 5.6, 0.56, 1.22, 0, { mir: true, id: 1 });
-    for (let j = -3; j <= 3; j++)
-      m.box('#ffe7ac', 0.09, 0.51, 0.94, 1.1, 0.35, j * 1.25, { mir: true, id: 0.85 });
-    for (const z of [-3.5, 3.5])
-      m.cyl(cDk, 0.44, 0.44, 1.94, 0, -1.16, z, { r: [0, 0, PI / 2], n: 12 });
-    if (cab) m.box(cDk, 1.92, 0.78, 1, 0, 0.36, -4.72, { b: 0.16 })
-      .box('#bdf8ff', 0.5, 0.24, 0.4, 0.7, -0.26, -4.85, { mir: true, id: 1 });
-  });
+  for (const cab of [false, true])
+    def(cab ? 'rocCab' : 'rocCar', cab ? 2 : 6, (m) => {
+      m.box(cWhite, 2.2, 2.15, 9.7, 0, 0, 0, { b: 0.33 })
+        .box(cEnD, 1.75, 0.55, 10.6, 0, -1.1, 0, { b: 0.12 })
+        .box(cOr, 2.26, 0.24, 9.25, 0, -0.28, 0)
+        .box(cDk, 1.6, 0.24, 6, 0, 1.08, 0)
+        .box('#ff8530', 0.13, 0.08, 5.6, 0.56, 1.22, 0, { mir: true, id: 1 });
+      for (let j = -3; j <= 3; j++) m.box('#ffe7ac', 0.09, 0.51, 0.94, 1.1, 0.35, j * 1.25, { mir: true, id: 0.85 });
+      for (const z of [-3.5, 3.5]) m.cyl(cDk, 0.44, 0.44, 1.94, 0, -1.16, z, { r: [0, 0, PI / 2], n: 12 });
+      if (cab)
+        m.box(cDk, 1.92, 0.78, 1, 0, 0.36, -4.72, { b: 0.16 }).box('#bdf8ff', 0.5, 0.24, 0.4, 0.7, -0.26, -4.85, {
+          mir: true,
+          id: 1,
+        });
+    });
   def('b3B', 2, HULLS.b3B);
 
   def('b4F', 2, (m) => {
