@@ -5,7 +5,7 @@ const N3 = (x, y, z) => V3(x, y, z).normalize();
 //   ground  what an eruption, a splash or an impact throws up     haze  low mist over the ground
 //   amp     height of the swell of the land                       cloud height and colour of the deck, if there is one
 //   arrive  ways for medium craft to come on stage, in turn       hulls capital hulls of [bomber, frigate], if not the plain ones
-//   bossView  view for the second half of the boss fight          briefing  pilot's line at the start
+//   bossView  view for the second half of the boss fight
 // palettes; speeds in units/s; view script: [seconds, view, scroll position to wait for]
 const STAGES = [
   {
@@ -16,7 +16,6 @@ const STAGES = [
     cloud: { y: 13, c: [0.2, 0.15, 0.25] },
     arrive: ['gate', 'sweep', 'tele', 'drop'],
     bossView: 'B',
-    briefing: 'City lights below. Follow the canal. Keep the fighting above the rooftops.',
     jp: 'Neon Meridian',
     en: 'Metropolis, 18:52',
     boss: 'GARGANTUA, Sky Fortress',
@@ -59,7 +58,6 @@ const STAGES = [
     cloud: { y: 14, c: [1, 1.02, 1.05] },
     arrive: ['sea', 'sweep', 'drop', 'sea'],
     hulls: [0, 0],
-    briefing: 'Island chain ahead. Watch the water. That thing can strike from below.',
     jp: 'Emerald Drift',
     en: 'Southern archipelago',
     boss: 'LEVIATHAN, Abyssal Serpent',
@@ -100,7 +98,6 @@ const STAGES = [
     arrive: ['bg', 'gate', 'sweep', 'drop'],
     hulls: [1, 1],
     bossView: 'H',
-    briefing: 'Over the ridge at dawn. Follow the railway through the pass.',
     jp: 'Ridge of Embers',
     en: 'Alpine front, dawn',
     boss: 'ROC, Storm Raptor',
@@ -139,7 +136,6 @@ const STAGES = [
     cloud: { y: 12, c: [0.6, 0.55, 0.4] },
     arrive: ['tele', 'sweep', 'bg', 'drop'],
     hulls: [2, 2],
-    briefing: 'The temple lies in the valley. Stay clear of the falling pillars.',
     jp: 'Sanctum of Ahau',
     en: 'Buried temple valley',
     boss: 'AHAU, Stone Idol',
@@ -177,7 +173,6 @@ const STAGES = [
     amp: 0,
     arrive: ['warp', 'bg', 'tele', 'sweep'],
     hulls: [3, 3],
-    briefing: 'Ride the tether into orbit. Break through the blockade.',
     jp: 'High Orbit',
     en: 'Blockade line',
     boss: 'BASTION, Dreadnought',
@@ -210,7 +205,6 @@ const STAGES = [
     amp: 0,
     arrive: ['gate', 'drop', 'sweep', 'tele'],
     hulls: [0, 3],
-    briefing: 'Lunar foundry. Low gravity. Mind the walkers on the surface.',
     jp: 'Mare Silentii',
     en: 'Lunar foundry',
     boss: 'SELENE, Moon Walker',
@@ -250,7 +244,6 @@ const STAGES = [
     arrive: ['gate', 'tele', 'bg', 'sweep'],
     hulls: [1, 0],
     bossView: 'C',
-    briefing: 'Fortress approach. Find the airlock, then follow the shaft to the core.',
     jp: 'Iron Artery',
     en: 'Fortress core shaft',
     boss: 'CORE ENGINE, Iron Heart',

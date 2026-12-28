@@ -45,6 +45,14 @@ Drawing code that throws out particles every frame must use `often(p)` and `time
   enough. `uLo` switches the shaders to cheaper surfaces. The step reached is stored; the next visit starts one above it.
 - **Ground height** is worked out once per point. `updHeightMap` keeps the rows of the ground mesh in a texture and adds
   only those that scroll into view; `askHeights` reads back the height under each piece of scenery for a new chunk.
+- **Overlap**: scenery first lays down its depth alone (`layDepth`), so that a pixel is shaded once however many buildings
+  stand behind each other. This runs from about 1080p upwards. What `FS_MECH` discards for scenery must be discarded in
+  `FS_SHADE` under `DEPTH` too; both use `GLSL_CLIP`.
+
+## Narration
+
+Everything the pilot says during play is in `LINES` (`js/app/lines.js`), called with `say(key)` and shown as a subtitle. To
+give a line a voice, add `audio/<key>.mp3` and put the key in `VOICED`.
 
 ## Stages
 
@@ -61,7 +69,7 @@ The ground is a height function written twice,
 in GLSL (`GLSL_HEIGHT`) and in JavaScript (`HT`, `H1`, `walls`, `land`); **change both together**, or wreckage will land in mid-air.
 
 `journey.js` handles stages that begin somewhere else: the climb to orbit, the descent to the moon, and the two
-approaches. `JOURNEY` holds their distances and radio calls (`cues`). They are driven by distance, so stopping the scroll holds them too. No approach cuts:
+approaches. `JOURNEY` holds their distances and what the pilot says on the way (`cues`). They are driven by distance, so stopping the scroll holds them too. No approach cuts:
 
 - **Moon**: the globe is painted in the sky shader (`moonNow`); the terrain is blended into it per pixel.
 - **Stronghold**: a gate, a lock of real geometry with closed doors, and the port, which exists only once the camera is inside.

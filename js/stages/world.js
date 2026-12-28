@@ -165,7 +165,12 @@ function setEnv(i) {
   const s = env.st;
   env.ter.visible = !env.ter.userData.off;
   env.sky.visible = true;
-  for (const n in batches) if (n.startsWith('d_')) batches[n].mesh.material = env.dm;
+  for (const n in batches)
+    if (n.startsWith('d_')) {
+      const b = batches[n];
+      b.mesh.material = env.dm;
+      b.layDepth(env.dm.depth[+b.leafy]);
+    }
   const c = (u, v) => U[u].value.set(...v);
   U.uSun.value.copy(s.sun);
   c('uSunC', s.sunC);

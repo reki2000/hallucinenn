@@ -132,7 +132,7 @@ function clouds(sc, t) {
   if (gm.phase === 'run') {
     const up = y < -1;
     if (gm.up !== undefined && gm.up !== up && !SIM.on) {
-      radio(up ? 'Breaking through the cloud deck' : 'Descending through cloud');
+      say(up ? 'cloudUp' : 'cloudDown');
       sfx('fly');
     }
     gm.up = up;

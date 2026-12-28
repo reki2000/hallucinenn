@@ -140,8 +140,7 @@ button {
   background: linear-gradient(90deg, #ff3d7f, var(--or));
   width: 100%;
 }
-#toast,
-#radio {
+#toast {
   position: absolute;
   left: 0;
   right: 0;
@@ -150,8 +149,7 @@ button {
   transition: opacity 0.25s;
   font-weight: 700;
 }
-#toast.on,
-#radio.on {
+#toast.on {
   opacity: 1;
 }
 #toast {
@@ -184,11 +182,6 @@ body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
     0 2px 5px #000b;
   line-height: 1.35;
   text-wrap: balance;
-}
-#radio {
-  top: 160px;
-  font-size: calc(15 * var(--hud-unit));
-  color: #c9f6f5;
 }
 #demo {
   position: absolute;
@@ -378,9 +371,6 @@ body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
   }
   body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
     top: max(120px, 30vh);
-  }
-  #radio {
-    top: 84px;
   }
 }
 

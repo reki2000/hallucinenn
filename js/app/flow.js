@@ -47,12 +47,10 @@ function creditScene() {
   $('ends').textContent = floor(gm.score).toLocaleString('en-US');
 }
 function clearAll() {
-  stopLine();
+  hushNarrator();
   $('stage-name').hidden = true;
   document.body.classList.remove('stage-intro');
-  $('card').className = $('warn').className = $('radio').className = '';
-  radioT = briefingT = 0;
-  $('briefing').textContent = $('notice').textContent = '';
+  $('card').className = $('warn').className = '';
   ens.length = ebs.length = pshots.length = homs.length = items.length = beams.length = 0;
   clearScene();
   gm.boss = null;
@@ -124,7 +122,6 @@ function startStage(i, full = true) {
   loadWaves(i);
   gm.ei = 0;
   gm.cue = 0;
-  gm.nextArkLine = 0;
   trip.cap = -1;
   ALT = STAGES[i].alt[0][1];
   show();
@@ -136,10 +133,7 @@ function startStage(i, full = true) {
   prepareTitle(STAGES[i].jp);
   document.body.classList.add('stage-intro');
   post.fade = post.flash = 0;
-  if (AU.ctx && !SIM.on) {
-    if (STAGES[i].briefing) effectBuffer('radio' + i);
-    else for (let n = 0; n < 4; n++) effectBuffer('ark' + n);
-  }
+  if (AU.ctx && !SIM.on) loadLines(i);
 }
 // Reserve the complete title width so existing letters never move.
 function prepareTitle(text) {

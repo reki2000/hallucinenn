@@ -37,7 +37,7 @@ class Sprites {
       else if(t<1.5){float e=smoothstep(1.,.86,r);float core=smoothstep(.52,.3,r);float rim=smoothstep(.45,.68,r)*e;o=mix(c.rgb*.28,c.rgb*1.9,rim)*e+vec3(1.7,1.6,1.6)*core;a=e;}
       else if(t<2.5){float w=k.y;float g=smoothstep(w,0.,abs(r-(1.-w)));o=c.rgb*g*g*c.a;}
       else if(t<3.5){float g=max(0.,1.-abs(q.x));float h=1.-q.y*q.y;g*=g;o=(c.rgb*g+vec3(1.)*pow(g,6.))*h*c.a;}
-      else if(t<4.5){float n=fbm(q*1.7+k.y*31.);float g=smoothstep(1.,.15,r+(n-.45)*.95);float lt=c.a<0.?1.:.55+.75*clamp(q.y*.45+.35+(fbm(q*3.4+k.y*31.+vec2(.0,.12))-fbm(q*3.4+k.y*31.))*5.,0.,1.);o=c.rgb*g*(.45+1.1*n)*abs(c.a)*lt;a=c.a<0.?g*.25*abs(c.a):g*c.a;}
+      else if(t<4.5){float n=fbm(q*1.7+k.y*31.);float g=smoothstep(1.,.15,r+(n-.45)*.95);if(g<=0.)discard;float lt=1.;if(c.a>=0.)lt=.55+.75*clamp(q.y*.45+.35+(fbm(q*3.4+k.y*31.+vec2(.0,.12))-fbm(q*3.4+k.y*31.))*5.,0.,1.);o=c.rgb*g*(.45+1.1*n)*abs(c.a)*lt;a=c.a<0.?g*.25*abs(c.a):g*c.a;}
       else if(t<5.5){vec2 b=abs(q);float m=max(b.x,b.y);float g=step(m,.98)*step(.84,m)*step(.45,min(b.x,b.y));g+=step(abs(b.x+b.y-.42),.05);o=c.rgb*g*c.a*1.6;}
       else if(t<6.5){float g=max(0.,1.-r);float s=max(0.,1.-abs(q.x)*14.)*max(0.,1.-abs(q.y))+max(0.,1.-abs(q.y)*14.)*max(0.,1.-abs(q.x));o=c.rgb*(g*g*g*1.5+s*s)*c.a;}
       else if(t<7.5){float e=smoothstep(1.,.95,r);float f=pow(r,3.);vec2 h=q*5.;h.x+=.5*mod(floor(h.y),2.);vec2 z=abs(fract(h)-.5);float x=smoothstep(.36,.5,max(z.x,z.y));o=c.rgb*e*(f*1.2+x*.5*f)*c.a;}

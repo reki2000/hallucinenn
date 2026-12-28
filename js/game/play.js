@@ -26,7 +26,6 @@ function stepPlay(dt) {
         if (gm.vi !== i) {
           gm.vi = i;
           setView(v[i][1]);
-          if (i) radio(VMSG[v[i][1]]);
         }
         break;
       }
@@ -164,11 +163,3 @@ function stepPlay(dt) {
     beams.length = 0;
   }
 }
-const VMSG = {
-  V: 'Course change: overhead',
-  H: 'Course change: broadside',
-  B: 'Course change: high behind',
-  A: 'Course change: approach',
-  Q: 'Course change: glide',
-  C: 'Course change: pursuit',
-};

@@ -55,7 +55,8 @@ function watchFrames(raw) {
   quality.sum = 0;
   if (m <= 19.5 || lv >= S.length - 1) return;
   let k = lv + 1;
-  while (k < S.length - 1 && S[k].cost / S[lv].cost > 17 / m) k++;
+  // The costs include the lower resolution, which only the adaptive setting takes. Otherwise go one step at a time.
+  if (quality.resolution === 'auto') while (k < S.length - 1 && S[k].cost / S[lv].cost > 17 / m) k++;
   setQuality(k);
   store.set({ lv: k });
   quality.wait = 4;

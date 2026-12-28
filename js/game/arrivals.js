@@ -1,17 +1,6 @@
 // How enemies come on stage
 
 // ---- arrivals of medium craft. Each stage cycles through its own list (arrive in STAGES)
-const SAY = {
-  gate: 'launching from a silo',
-  sweep: 'overtaking from astern',
-  drop: 'dropping from above',
-  bg: 'closing from the horizon',
-  tele: 'materialising',
-  sea: 'surfacing',
-  cloud: 'rising from the clouds',
-  warp: 'jumping in',
-  portal: 'crossing the rift',
-};
 const TIM = {
   gate: [1.2, 2.9],
   sweep: [0, 2.7],
@@ -37,7 +26,7 @@ function beginEnter(e) {
   e.a = 0;
   ARR[m].begin?.(e, e.en, big);
   if (big) {
-    radio('Heavy craft ' + SAY[m]);
+    say('heavy_' + m, REMARK);
     sfx('warn');
   }
 }

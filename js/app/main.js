@@ -20,7 +20,7 @@ function simFrame(dt) {
       stageTitle(gm.pt);
       gm.roll = (1 - smooth(0.3, 2.2, gm.pt)) * TAU;
       if (gm.pt > stageIntroDuration) {
-        if (STAGES[gm.stage].briefing) pilotRadio('radio' + gm.stage, STAGES[gm.stage].briefing, 5.6);
+        if (LINES['radio' + gm.stage]) say('radio' + gm.stage);
         sfx('fly', 0.4);
         gm.phase = 'run';
         gm.pt = 0;
@@ -273,6 +273,8 @@ function resize() {
   const scale = min(r, (warmingUp ? min(limit, 960) : limit) / max(w, h));
   const rw = max(2, floor(w * scale)), rh = max(2, floor(h * scale));
   // Avoid the extra multisampled buffers at resolutions above 1440p.
+  // Below this, shading a pixel twice costs less than handling the scenery's vertices twice.
+  post.predepth = rw * rh > 1.8e6;
   const samples = warmingUp || rw * rh > 2560 * 1440 ? 0 : post.ms;
   renderer.setPixelRatio(1);
   renderer.setSize(rw, rh, false);
@@ -338,7 +340,7 @@ async function boot() {
     sc.add(
       new THREE.Mesh(e.ter.geometry, e.ter.material),
       new THREE.Mesh(e.sky.geometry, e.sky.material),
-      ...[e.dm, ...e.dm.shade].map((m) => new THREE.InstancedMesh(models.d_rock, m, 1)),
+      ...[e.dm, ...e.dm.shade, ...e.dm.depth].map((m) => new THREE.InstancedMesh(models.d_rock, m, 1)),
       new THREE.Mesh(post.mesh.geometry, e.hm),
       new THREE.Mesh(post.mesh.geometry, e.stand),
     );

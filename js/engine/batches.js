@@ -174,11 +174,26 @@ class Batch {
     this.a = this.mesh.instanceMatrix.array;
     scene.add(this.mesh);
   }
+  // Scenery overlaps a lot. Laying down its depth first means every pixel is shaded once.
+  layDepth(mat) {
+    if (!this.pre) {
+      this.pre = new THREE.InstancedMesh(this.mesh.geometry, mat, 0);
+      this.pre.instanceMatrix = this.mesh.instanceMatrix;
+      this.pre.frustumCulled = false;
+      this.pre.renderOrder = -1;
+      scene.add(this.pre);
+    }
+    this.pre.material = mat;
+  }
   flush() {
     const m = this.mesh,
       n = this.n;
     m.count = n;
     m.visible = n > 0;
+    if (this.pre) {
+      this.pre.count = n;
+      this.pre.visible = n > 0 && post.predepth;
+    }
     if (n) {
       const im = m.instanceMatrix;
       im.clearUpdateRanges();
@@ -208,6 +223,7 @@ class Batch {
       m.material = this.mat;
     }
     m.visible = m.count > 0;
+    if (this.pre) this.pre.visible = !on && m.visible && post.predepth;
   }
 }
 let DMG = 0,
