@@ -42,6 +42,22 @@ const BOMB = { time: 1.7, spread: 24 };
 const bombRadius = () => (BOMB.time - gm.bombT) * BOMB.spread;
 // half width of the laser: i < 0 is the ship, the rest are its options
 const laserWidth = (i) => (i < 0 ? 0.45 + P.pow * 0.12 : 0.25);
+const SHIP_SCALE = 0.95,
+  NOSE = 2.75; // from the origin of the model to its tip
+// where the ship points, as x and y for z = -1: swept slightly into the turn, and up or down with the ground
+function shipAim() {
+  const vl = P.vl * 0.35;
+  return [vl * 0.02 * cos(view.th), -vl * 0.09 * sin(view.th) + SLOPE * 0.55];
+}
+// leaves the tip of the nose in wx, wy, wz
+function shipNose() {
+  const [dx, dy] = shipAim(),
+    k = (NOSE * SHIP_SCALE) / hypot(dx, dy, 1);
+  W3(P.f, P.l);
+  wx += dx * k;
+  wy += dy * k;
+  wz -= k;
+}
 const FORMS = ['TRAIL', 'WING', 'ORBIT'];
 const pshots = [],
   homs = [],
@@ -243,13 +259,13 @@ function updPlayer(dt, ctrl) {
     P.rel = 0.42;
     const n = P.locks.length;
     P.locks.forEach((e, i) => {
-      W3(P.f + 0.65, P.l);
+      shipNose();
       const s = i % 2 ? 1 : -1,
         k = 1 + (i >> 1);
       homs.push({
         e,
         x: wx,
-        y: wy - 0.46,
+        y: wy,
         z: wz,
         t: -i * 0.025,
         T: 0.42 + 0.04 * k,

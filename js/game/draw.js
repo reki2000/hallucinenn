@@ -24,18 +24,23 @@ function drawShip(x, y, z, dx, dy, dz, ux, uy, uz, roll, s, thr = 1, fl = 0) {
     RW.add(_r, 9, 0.24 * s, 0.35, 1.3, 1.6, 0.95, 4);
   }
 }
+// the main laser: width, colour and strength of its core and its halo
+const BEAM_LAYERS = [
+    [0.6, 0.04, 0.42, 0.6, 0.62],
+    [1.18, 0.01, 0.12, 0.19, 0.35],
+  ],
+  BEAM_THROAT = 7, // points over which it opens from the muzzle to its full width
+  BEAM_N = BEAM_THROAT + 11,
+  _bw = new Float32Array(BEAM_N),
+  _ba = new Float32Array(BEAM_N);
 function drawPlayer() {
   if (P.dead) return;
   const vis = !(P.inv > 0 && gm.phase !== 'intro' && gm.phase !== 'clear' && floor(gm.time * 16) % 2);
   const th = view.th,
     c = cos(th),
-    q = sin(th),
     fly = gm.fly || 0;
   W3(P.f + fly, P.l);
-  const vl = P.vl * 0.35;
-  // sweep the nose slightly into the turn
-  const dx = vl * 0.02 * c,
-    dy = -vl * 0.09 * q;
+  const [dx, dy] = shipAim();
   const x = wx,
     y = wy,
     z = wz;
@@ -46,13 +51,13 @@ function drawPlayer() {
         y,
         z,
         dx,
-        dy + SLOPE * 0.55,
+        dy,
         -1,
         0,
         1,
         0,
         P.bank * c + (gm.roll || 0) - (gm.tilt || 0) * 1.5,
-        0.95,
+        SHIP_SCALE,
         1 + clamp(P.vf * 0.03, -0.3, 0.6) + fly * 0.02,
       ));
   for (let i = 0; i < P.opt; i++) {
@@ -68,35 +73,37 @@ function drawPlayer() {
       for (let i = -1; i < P.opt; i++) {
         const o = i < 0 ? P : P.o[i],
           w = laserWidth(i) * P.beam;
-        const height = i < 0 ? -0.46 : 0;
-        const muzzle = o.f + (i < 0 ? 0.65 : 1);
-        W3(muzzle, o.l);
+        if (i < 0) shipNose();
+        else W3(o.f + 1, o.l);
         const X = wx,
-          Y = wy + height,
+          Y = wy,
           Z = wz;
-        W3(muzzle + 1.7, o.l);
-        wy += height;
-        if (i < 0) {
-          _r.set([X, Y, Z, wx, wy, wz]);
-          RB.add(_r, 2, w * 2.8, 0.08, 0.52, 0.85, P.beam * 0.8, 4);
+        // straight ahead, fading out beyond the edge of the screen
+        for (let j = BEAM_THROAT; j < BEAM_N; j++) {
+          W3(view.vf + 6 + (j - BEAM_THROAT) * 3, o.l);
+          _r[j * 3] = wx;
+          _r[j * 3 + 1] = wy;
+          _r[j * 3 + 2] = wz;
         }
-        const startX = wx, startY = wy, startZ = wz;
-        W3(view.vf + 6, o.l);
-        wy += height;
-        RB.line(startX, startY, startZ, wx, wy, wz, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62);
-        RB.line(startX, startY, startZ, wx, wy, wz, w * 1.18, 0.01, 0.12, 0.19, P.beam * 0.35);
-        for (let j = 0; j < 10; j++) {
-          const x0 = wx,
-            y0 = wy,
-            z0 = wz,
-            fade = (1 - j / 10) ** 2;
-          W3(view.vf + 9 + j * 3, o.l);
-          wy += height;
-          RB.line(x0, y0, z0, wx, wy, wz, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62 * fade);
-          RB.line(x0, y0, z0, wx, wy, wz, w * 1.18, 0.01, 0.12, 0.19, P.beam * 0.35 * fade);
+        const ex = _r[BEAM_THROAT * 3],
+          ey = _r[BEAM_THROAT * 3 + 1],
+          ez = _r[BEAM_THROAT * 3 + 2];
+        // each layer starts as a small rounded glow at the muzzle, so none of it lies over the craft
+        for (const [k, r, g, b, a] of BEAM_LAYERS) {
+          const W = w * k;
+          for (let j = 0; j < BEAM_N; j++) {
+            const t = min(1, j / (BEAM_THROAT - 1));
+            _bw[j] = W * lerp(0.2, 1, sin((t * PI) / 2));
+            _ba[j] = P.beam * a * (1 - max(0, j - BEAM_THROAT) / (BEAM_N - 1 - BEAM_THROAT)) ** 2;
+            if (j >= BEAM_THROAT) continue;
+            const u = (W * 0.1 + t * w * 2.6) / (Z - ez);
+            _r[j * 3] = lerp(X, ex, u);
+            _r[j * 3 + 1] = lerp(Y, ey, u);
+            _r[j * 3 + 2] = lerp(Z, ez, u);
+          }
+          RB.add(_r, BEAM_N, _bw, r, g, b, _ba, 1, 1);
         }
-        RB.line(X, Y, Z, startX, startY, startZ, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62);
-        S2.add(SP.FLARE, X, Y, Z, w * 1.3, 0.1, 0.42, 0.52, 0.8, gm.time * 9);
+        S1.add(SP.FLARE, X, Y, Z - w * 0.5, w * 0.7, 0.1, 0.42, 0.52, 0.8, gm.time * 9);
       }
   }
 }
@@ -203,7 +210,7 @@ function drawEntities(dt) {
       q = sin(view.th);
     const X1 = h.x + c * h.s + q * h.u,
       Y1 = h.y - q * h.s + c * h.u,
-      Z1 = h.z - h.b * 1.4,
+      Z1 = h.z + h.b * 0.4, // fan out ahead of the nose, clear of the wings
       X2 = lerp(h.x, h.ex, 0.6) + c * h.s * 1.3,
       Y2 = lerp(h.y, h.ey, 0.6) - q * h.s * 1.3 + h.u,
       Z2 = lerp(h.z, h.ez, 0.55);
@@ -219,7 +226,7 @@ function drawEntities(dt) {
       _r[i * 3 + 1] = k0 * h.y + k1 * Y1 + k2 * Y2 + k3 * h.ey;
       _r[i * 3 + 2] = k0 * h.z + k1 * Z1 + k2 * Z2 + k3 * h.ez;
     }
-    RB.add(_r, n, 0.32, 0.1, 0.66, 0.82, 0.7, 2);
+    RB.add(_r, n, 0.32, 0.1, 0.66, 0.82, 0.7, 2, 2);
     if (b < 1) S2.add(SP.GLOW, _r[n * 3 - 3], _r[n * 3 - 2], _r[n * 3 - 1], 0.9, 0.25, 0.8, 0.95, 0.8);
   }
   // shots

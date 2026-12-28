@@ -89,7 +89,7 @@ class Ribbons {
     const g = (this.g = new THREE.BufferGeometry());
     this.p = new THREE.BufferAttribute(new Float32Array(cap * 3), 3);
     this.c = new THREE.BufferAttribute(new Float32Array(cap * 4), 4);
-    this.uv = new THREE.BufferAttribute(new Float32Array(cap * 2), 2);
+    this.uv = new THREE.BufferAttribute(new Float32Array(cap * 3), 3);
     this.ix = new THREE.BufferAttribute(new Uint16Array(cap * 3), 1);
     [this.p, this.c, this.uv, this.ix].forEach((b) => b.setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('position', this.p);
@@ -110,17 +110,19 @@ class Ribbons {
         blendSrcAlpha: THREE.ZeroFactor,
         blendDstAlpha: THREE.OneFactor,
         blendEquation: THREE.AddEquation,
-        vertexShader: `attribute vec4 c4;attribute vec2 st;varying vec4 c;varying vec2 q;void main(){c=c4;q=st;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-        fragmentShader: `precision highp float;varying vec4 c;varying vec2 q;uniform float uTime;void main(){float s=abs(q.x);float g=max(0.,1.-s);float w=.88+.12*sin(q.y*2.2-uTime*46.);vec3 o=c.rgb*g*g*1.5*w+(c.rgb*.45+.55)*smoothstep(.36,.08,s)*c.a;gl_FragColor=vec4(o*c.a,0.);}`,
+        vertexShader: `attribute vec4 c4;attribute vec3 st;varying vec4 c;varying vec3 q;void main(){c=c4;q=st;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+        fragmentShader: `precision highp float;varying vec4 c;varying vec3 q;uniform float uTime;void main(){float s=length(q.xz);float g=max(0.,1.-s);float w=.88+.12*sin(q.y*2.2-uTime*46.);vec3 o=c.rgb*g*g*1.5*w+(c.rgb*.45+.55)*smoothstep(.36,.08,s)*c.a;gl_FragColor=vec4(o*c.a,0.);}`,
       }),
     );
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = depth ? 19 : 25;
     scene.add(this.mesh);
   }
-  // pts: flat xyz list; widths and alpha are functions of 0..1
-  add(pts, n, w, r, g, b, a = 1, taper = 1) {
-    if (this.nv + n * 2 > this.cap || n < 2) return;
+  // pts: flat xyz list; widths and alpha are functions of 0..1, or lists with one value per point
+  // caps: 1 rounds off the glow beyond the first point, 2 beyond the last; without them it ends in a straight edge
+  add(pts, n, w, r, g, b, a = 1, taper = 1, caps = 0) {
+    const m = n + (caps & 1) + (caps >> 1);
+    if (this.nv + m * 2 > this.cap || n < 2) return;
     const P = this.p.array,
       C = this.c.array,
       S = this.uv.array,
@@ -128,15 +130,21 @@ class Ribbons {
       cp = camera.position;
     let L = 0;
     const v0 = this.nv;
-    for (let i = 0; i < n; i++) {
+    for (let e = 0; e < m; e++) {
+      const at = e - (caps & 1),
+        i = clamp(at, 0, n - 1),
+        out = at - i; // -1 and 1: the tip of a cap
       const j = i * 3,
         k = min(i, n - 2) * 3;
       let dx = pts[k + 3] - pts[k],
         dy = pts[k + 4] - pts[k + 1],
         dz = pts[k + 5] - pts[k + 2];
-      const x = pts[j],
-        y = pts[j + 1],
-        z = pts[j + 2],
+      const f = i / (n - 1),
+        wd = (typeof w === 'number' ? w : w[i]) * (taper === 1 ? 1 : taper === 2 ? f : taper === 3 ? sin(f * PI) ** 0.5 : 1 - f),
+        ext = out ? (out * wd) / (hypot(dx, dy, dz) || 1) : 0;
+      const x = pts[j] + dx * ext,
+        y = pts[j + 1] + dy * ext,
+        z = pts[j + 2] + dz * ext,
         vx = x - cp.x,
         vy = y - cp.y,
         vz = z - cp.z;
@@ -144,17 +152,17 @@ class Ribbons {
         sy = dz * vx - dx * vz,
         sz = dx * vy - dy * vx;
       const l = hypot(sx, sy, sz) || 1;
-      const f = i / (n - 1);
-      const ww = (w * (taper === 1 ? 1 : taper === 2 ? f : taper === 3 ? sin(f * PI) ** 0.5 : 1 - f)) / l;
+      const ww = wd / l;
       sx *= ww;
       sy *= ww;
       sz *= ww;
-      const al = taper === 2 ? a * f : taper === 4 ? a * (1 - f) : a;
-      if (i) L += hypot(x - pts[j - 3], y - pts[j - 2], z - pts[j - 1]);
+      const a0 = typeof a === 'number' ? a : a[i],
+        al = taper === 2 ? a0 * f : taper === 4 ? a0 * (1 - f) : a0;
+      if (i && !out) L += hypot(x - pts[j - 3], y - pts[j - 2], z - pts[j - 1]);
       for (let s = -1; s < 2; s += 2) {
         const o = this.nv * 3,
           q = this.nv * 4,
-          u = this.nv * 2;
+          u = this.nv * 3;
         P[o] = x + sx * s;
         P[o + 1] = y + sy * s;
         P[o + 2] = z + sz * s;
@@ -164,16 +172,17 @@ class Ribbons {
         C[q + 3] = al;
         S[u] = s;
         S[u + 1] = L;
+        S[u + 2] = abs(out);
         this.nv++;
       }
-      if (i < n - 1) {
-        const a0 = v0 + i * 2;
-        I[this.ni++] = a0;
-        I[this.ni++] = a0 + 1;
-        I[this.ni++] = a0 + 2;
-        I[this.ni++] = a0 + 1;
-        I[this.ni++] = a0 + 3;
-        I[this.ni++] = a0 + 2;
+      if (e < m - 1) {
+        const o = v0 + e * 2;
+        I[this.ni++] = o;
+        I[this.ni++] = o + 1;
+        I[this.ni++] = o + 2;
+        I[this.ni++] = o + 1;
+        I[this.ni++] = o + 3;
+        I[this.ni++] = o + 2;
       }
     }
   }
@@ -193,7 +202,7 @@ class Ribbons {
       [
         [this.p, this.nv * 3],
         [this.c, this.nv * 4],
-        [this.uv, this.nv * 2],
+        [this.uv, this.nv * 3],
         [this.ix, this.ni],
       ].forEach(([b, n]) => {
         b.clearUpdateRanges();
