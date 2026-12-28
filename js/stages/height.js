@@ -12,7 +12,7 @@ const _rd = (x, y) => {
   }
   return s;
 };
-const AMP = [5, 0, 9, 6, 0, 7, 9, 7];
+const AMP = [0, 0, 9, 0, 0, 0, 0, 7];
 // the swell of the land, held flat (AMPK) while a stage passes through a gate
 let AMPK = 1;
 const prof = (z) => AMP[env ? env.i : 4] * AMPK * (sin(z * 0.0185 + 1) + 0.6 * sin(z * 0.0091 + 2.3));
@@ -142,7 +142,7 @@ function HT(T, x, z) {
       );
     }
     case 5:
-      return -19 + _fb(x * 0.08, z * 0.08) * 1.6 + smooth(50, 120, sx) * 34 * _rd(x * 0.014, z * 0.014);
+      return -19 + _fb(x * 0.08, z * 0.08) * 1.6 * smooth(3.5, 15, abs(x + 9)) + smooth(50, 120, sx) * 34 * _rd(x * 0.014, z * 0.014);
     case 6:
       return -27 + smooth(8, 11, abs(x)) * (8 + floor(_h(floor(x / 8), floor(z / 8)) * 4) * 1.1) + smooth(38, 42, -x) * 10;
     case 7: {

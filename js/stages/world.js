@@ -303,9 +303,7 @@ function animItem(o, z, t, n) {
   }
   // keep to the haul road on the moon
   if (a.road) {
-    const q = (z - gm.scroll) * 0.02;
-    x = -9 - 4 * sin(q) + a.road;
-    ry += atan2(-0.08 * cos(q), 1);
+    x = -9 + a.road;
   }
   if (a.mx) x += ((t * a.mx + o.o * 20) % (a.len || 80)) - (a.len || 80) / 2;
   if (a.bob) {

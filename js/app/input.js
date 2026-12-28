@@ -74,7 +74,30 @@ function listen(key, name) {
   $('now-playing').textContent = name;
   for (const button of $('tracks').children) button.setAttribute('aria-pressed', button.dataset.song === key);
 }
+let displayReturn = 'title';
+function openDisplay(from) {
+  displayReturn = from;
+  $('display-status').textContent = '';
+  show('display');
+  $('resolution').focus();
+}
 const ACT = {
+  'm-display': () => openDisplay('title'),
+  'p-display': () => openDisplay('pause'),
+  'display-back': () => {
+    gm.idle = 0;
+    show(displayReturn);
+    $(displayReturn === 'pause' ? 'p-display' : 'm-display').focus();
+  },
+  fullscreen: async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+      $('display-status').textContent = '';
+    } catch {
+      $('display-status').textContent = 'Fullscreen is unavailable in this browser.';
+    }
+  },
   'm-music': () => {
     savedBgm = AU.bgm;
     AU.bgm = true;
@@ -154,6 +177,17 @@ addEventListener(
   true,
 );
 function initUI() {
+  const resolution = $('resolution');
+  resolution.value = quality.resolution;
+  resolution.onchange = () => {
+    quality.resolution = resolution.value;
+    store.set({ resolution: quality.resolution });
+    resize();
+  };
+  document.addEventListener('fullscreenchange', () => {
+    $('fullscreen').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+    resize();
+  });
   const bar = $('music-position');
   bar.oninput = () => {
     seekSong(+bar.value);
@@ -261,6 +295,10 @@ function initUI() {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     gm.idle = 0;
     const c = e.code;
+    if (!$('display').hidden) {
+      if (c === 'Escape' && !document.fullscreenElement) ACT['display-back']();
+      return;
+    }
     if (e.target.matches?.('#music input, #music select') && c !== 'Escape') return;
     const onB = document.activeElement && document.activeElement.tagName === 'BUTTON' && !document.activeElement.closest('#pad');
     if (gm.state === 'boot') {

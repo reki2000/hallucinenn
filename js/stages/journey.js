@@ -46,7 +46,7 @@ function updJourney(dt) {
   trip.out = trip.yaw = trip.turn = 0;
   U.uGate.value = 1e6;
   U.uGrow.value = 1;
-  U.uCurve.value = smooth(12, 110, ALT) * 0.0011;
+  U.uCurve.value = 0;
   if (J) {
     if (J.len) {
       trip.asc = clamp(travelled() / J.len);
@@ -56,6 +56,7 @@ function updJourney(dt) {
       // the moon as a ball in the sky, until the ground under it is close enough to be real
       trip.asc = clamp(travelled() / J.far);
       trip.out = 1 - smooth(420, 700, travelled());
+      U.uCurve.value = smooth(12, 110, ALT) * 0.0011 * trip.out;
       U.uGrow.value = smooth(0.68, 1, trip.asc);
     }
     if (J.gate) {
@@ -275,7 +276,9 @@ const DRAWTRIP = {
         const L = 150,
           z = ((((AR[i * 4] * L + gm.scroll * 0.7) % L) + L) % L) - L + 30,
           a = bearing(-40 + AR[i * 4 + 1] * 72, -26 + AR[i * 4 + 2] * 34, z);
-        drawE(i % 4 ? 'jelly' : 'crys', a[0], a[1] + sin(t + i) * 1.5, a[2], 0.3, t * 0.3 + i, 0.2, i % 4 ? 1.5 : 1.1);
+        const y = a[1] + sin(t + i) * 1.5;
+        if (i % 4) drawJelly(a[0], y, a[2], 0.3, t * 0.3 + i, 0.2, 1.5);
+        else drawE('crys', a[0], y, a[2], 0.3, t * 0.3 + i, 0.2, 1.1);
       }
   },
 };

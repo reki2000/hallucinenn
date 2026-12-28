@@ -252,14 +252,20 @@ function resize() {
   const w = innerWidth,
     h = innerHeight,
     d = devicePixelRatio || 1,
-    // the best step stays legible on screens with large pixels
-    r = max(min(d, TOUCH ? 1.6 : 1.75) * post.scale, quality.lv ? 0 : min(d, 0.75));
+    r = quality.resolution === 'auto'
+      ? max(min(d, TOUCH ? 1.6 : 1.75) * post.scale, quality.lv ? 0 : min(d, 0.75))
+      : d * (quality.resolution === 'native' ? 1 : Number(quality.resolution) / 100);
+  const gl = renderer.getContext();
+  const limit = min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+  const scale = min(r, limit / max(w, h));
+  const rw = max(2, floor(w * scale)), rh = max(2, floor(h * scale));
   renderer.setPixelRatio(1);
-  renderer.setSize(max(2, (w * r) | 0), max(2, (h * r) | 0), false);
+  renderer.setSize(rw, rh, false);
   camera.aspect = w / h;
   view.asp = w / h;
   camera.updateProjectionMatrix();
-  resizePost(max(2, (w * r) | 0), max(2, (h * r) | 0), post.ms);
+  if (post.rt?.width !== rw || post.rt?.height !== rh || post.rt?.samples !== post.ms) resizePost(rw, rh, post.ms);
+  updateHudScale();
 }
 async function boot() {
   if (!renderer || !renderer.capabilities.isWebGL2) {
@@ -268,6 +274,7 @@ async function boot() {
   }
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const s = store.get();
+  quality.resolution = ['native', '75', '50', 'auto'].includes(s.resolution) ? s.resolution : 'native';
   gm.hi = s.hi || 0;
   gm.diff = s.diff ?? 1;
   AU.bgm = s.bgm ?? true;

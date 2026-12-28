@@ -1,6 +1,25 @@
 // Jointed craft: moving parts, attitude, contact shadow
 
 // Each stage introduces a new hull or a new pairing of heavy and escort craft.
+const jellyPoints = new Float32Array(18);
+function drawJelly(x, y, z, rx, ry, rz, scale, tint = WHITE, flash = 0) {
+  drawE('jelly', x, y, z, rx, ry, rz, scale, tint, flash);
+  const body = saveM();
+  for (let leg = 0; leg < 10; leg++) {
+    const angle = leg * TAU / 10;
+    const phase = gm.time * 5 + leg * 0.85 + x * 0.16;
+    for (let j = 0; j < 6; j++) {
+      const t = j / 5;
+      const bend = angle + t * (0.4 + sin(phase - t * 3) * 0.7);
+      const radius = 0.75 + t * (0.19 + 0.29 * sin(phase - t * 4));
+      const p = at(body, cos(bend) * radius, -0.05 - t * (1.5 + leg % 3 * 0.48), sin(bend) * radius);
+      jellyPoints[j * 3] = p.x;
+      jellyPoints[j * 3 + 1] = p.y;
+      jellyPoints[j * 3 + 2] = p.z;
+    }
+    RW.add(jellyPoints, 6, 0.095 * (typeof scale === 'number' ? scale : scale[0]), 0.63, 0.28, 1.05, 0.9, 4);
+  }
+}
 const capitalTypes = [
   [null, null], [0, 0], [1, 1], [2, 2], [3, 3], [0, 3], [1, 0], [3, 2],
 ];
@@ -738,8 +757,7 @@ const CRAFT = {
     W3(e.f, e.l, e.h);
     const c = cos(view.th),
       k = sin(view.th);
-    drawE(
-      'jelly',
+    drawJelly(
       wx,
       wy,
       wz,

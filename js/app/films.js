@@ -130,7 +130,7 @@ const SHOTS = [
         drawE('b8O', -10 + cos(a) * 12, 8 + sin(a) * 5, -30 + sin(a) * 12, t, t, 0, 1);
       }
       for (let i = 0; i < 10; i++)
-        drawE('jelly', -26 + AR[i] * 40, -6 + AR[i + 20] * 16 + sin(t + i) * 1, -12 - AR[i + 40] * 30, 0.2, 0, 0.1, 1.2);
+        drawJelly(-26 + AR[i] * 40, -6 + AR[i + 20] * 16 + sin(t + i) * 1, -12 - AR[i + 40] * 30, 0.2, 0, 0.1, 1.2);
       setPose(lerp(6, 0, k), lerp(-7, -2, k), lerp(16, 6, k), -10, 8, -32);
     },
   },

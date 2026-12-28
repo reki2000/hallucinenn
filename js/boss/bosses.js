@@ -726,8 +726,8 @@ const BOSS = [
         const a0 = (i / 6) * TAU;
         let a = a0;
         for (let j = 0; j < 7; j++) {
-          a += sin(t * 1.4 + j * 0.7 + i) * 0.28 * un + (1 - un) * 1.15;
-          const n = [f + sin(a) * 1.9 * b.s, l + cos(a) * 1.9 * b.s, h - 1.1];
+          a += sin(t * 2.1 - j * 0.72 + i) * lerp(0.16, 0.32, un) + (1 - un) * 1.15;
+          const n = [f + sin(a) * 1.9 * b.s, l + cos(a) * 1.9 * b.s, h - 1.1 + sin(t * 2.4 - j * 0.78 + i) * 0.22];
           drawLimb('tent', [f, l, h], n, (1.1 - j * 0.13) * b.s);
           [f, l, h] = n;
         }

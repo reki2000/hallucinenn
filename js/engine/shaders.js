@@ -90,7 +90,7 @@ float H(vec2 p){float sx=walls(p.x,-p.y);
 #elif TYPE==3
  float w=smoothstep(30.,62.,sx);float d=fbm4(p*.05)*2.5;float st=floor(ridge(p*.02+9.)*7.)/7.;return -18.6+d*(1.-smoothstep(16.,9.,abs(p.x)))+w*st*42.;
 #elif TYPE==5
- return -19.+crater(p,46.,.55)+crater(p+17.,17.,.5)+fbm4(p*.08)*1.6+smoothstep(50.,120.,sx)*34.*ridge(p*.014);
+ return -19.+(crater(p,46.,.55)+crater(p+17.,17.,.5)+fbm4(p*.08)*1.6)*smoothstep(3.5,15.,abs(p.x+9.))+smoothstep(50.,120.,sx)*34.*ridge(p*.014);
 #elif TYPE==6
  float t=smoothstep(8.,11.,abs(p.x));return -27.+t*(8.+floor(h21(floor(p/8.))*4.)*1.1)+smoothstep(38.,42.,-p.x)*10.;
 #elif TYPE==7

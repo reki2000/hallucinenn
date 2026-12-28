@@ -249,13 +249,13 @@ function updPlayer(dt, ctrl) {
     P.rel = 0.42;
     const n = P.locks.length;
     P.locks.forEach((e, i) => {
-      W3(P.f, P.l);
+      W3(P.f + 0.65, P.l);
       const s = i % 2 ? 1 : -1,
         k = 1 + (i >> 1);
       homs.push({
         e,
         x: wx,
-        y: wy,
+        y: wy - 0.46,
         z: wz,
         t: -i * 0.025,
         T: 0.42 + 0.04 * k,

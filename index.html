@@ -9,7 +9,7 @@
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" />
-    <link rel="stylesheet" href="css/style.css?v=briefing3" />
+    <link rel="stylesheet" href="css/style.css?v=display1" />
   </head>
   <body data-s="boot">
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -89,7 +89,7 @@
       <svg class="logo" viewBox="0 0 752 180" role="img" aria-label="Hallucinenn"><use href="#logo1" /></svg>
       <div class="list">
         <button id="m-go">Launch</button><button id="m-sel">Stage select</button><button id="m-auto">Watch autopilot</button
-        ><button id="m-op">Opening movie</button><button id="m-music">Music Mode</button><button id="m-diff"></button><button id="m-snd"></button>
+        ><button id="m-op">Opening movie</button><button id="m-music">Music Mode</button><button id="m-diff"></button><button id="m-snd"></button><button id="m-display">Display settings</button>
       </div>
       <div id="thi"></div>
     </div>
@@ -123,13 +123,28 @@
       <h2>Paused</h2>
       <div class="list">
         <button id="p-res">Resume</button><button id="p-auto"></button><button id="p-snd"></button
-        ><button id="p-quit">Quit to title</button>
+        ><button id="p-display">Display settings</button><button id="p-quit">Quit to title</button>
       </div>
       <p class="help">
         Touch: drag to fly. Shots fire on their own.<br />Keys: arrows or WASD to fly, Space or Z for lock-on lasers, X to switch
         weapon, C for option formation, V for bomb, P to pause.<br />Release lock-on lasers once enemies are marked. More locks at
         once raise the multiplier, and only lasers reach craft flying below you.
       </p>
+    </div>
+    <div id="display" class="menu" hidden>
+      <h2>Display settings</h2>
+      <div class="list">
+        <label for="resolution">Render resolution</label>
+        <select id="resolution">
+          <option value="native">Native (100%)</option>
+          <option value="75">75%</option>
+          <option value="50">50%</option>
+          <option value="auto">Adaptive</option>
+        </select>
+        <button id="fullscreen">Enter fullscreen</button>
+        <button id="display-back">Back</button>
+      </div>
+      <p id="display-status" role="status"></p>
     </div>
     <div id="over" class="menu" hidden>
       <h2>Shot down</h2>
@@ -144,43 +159,43 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
     <script src="js/engine/base.js"></script>
-    <script src="js/engine/shaders.js"></script>
-    <script src="js/engine/batches.js"></script>
+    <script src="js/engine/shaders.js?v=display1"></script>
+    <script src="js/engine/batches.js?v=display1"></script>
     <script src="js/engine/sprites.js"></script>
     <script src="js/engine/post.js"></script>
     <script src="js/engine/textures.js"></script>
     <script src="js/models/baked.js"></script>
-    <script src="js/models/kit.js"></script>
+    <script src="js/models/kit.js?v=display1"></script>
     <script src="js/models/hulls.js"></script>
     <script src="js/models/scenery.js"></script>
-    <script src="js/stages/shaders.js?v=rear1"></script>
+    <script src="js/stages/shaders.js?v=display1"></script>
     <script src="js/stages/stages.js"></script>
     <script src="js/stages/layout.js"></script>
-    <script src="js/stages/world.js?v=rear1"></script>
+    <script src="js/stages/world.js?v=display1"></script>
     <script src="js/engine/audio.js?v=hall1"></script>
-    <script src="js/game/field.js"></script>
+    <script src="js/game/field.js?v=display1"></script>
     <script src="js/fx/particles.js"></script>
-    <script src="js/game/player.js"></script>
+    <script src="js/game/player.js?v=display1"></script>
     <script src="js/game/enemies.js"></script>
     <script src="js/game/waves.js"></script>
     <script src="js/game/play.js?v=hall1"></script>
-    <script src="js/boss/bosses.js"></script>
+    <script src="js/boss/bosses.js?v=display1"></script>
     <script src="js/fx/effects.js"></script>
     <script src="js/game/arrivals.js"></script>
     <script src="js/stages/events.js"></script>
     <script src="js/boss/entrances.js"></script>
-    <script src="js/stages/height.js"></script>
-    <script src="js/game/craft.js"></script>
+    <script src="js/stages/height.js?v=display1"></script>
+    <script src="js/game/craft.js?v=display1"></script>
     <script src="js/fx/wreckage.js"></script>
     <script src="js/boss/attitude.js"></script>
     <script src="js/fx/avalanche.js"></script>
-    <script src="js/stages/journey.js?v=briefing2"></script>
-    <script src="js/app/screens.js?v=briefing2"></script>
-    <script src="js/game/draw.js"></script>
-    <script src="js/app/films.js"></script>
+    <script src="js/stages/journey.js?v=display1"></script>
+    <script src="js/app/screens.js?v=display1"></script>
+    <script src="js/game/draw.js?v=display1"></script>
+    <script src="js/app/films.js?v=display1"></script>
     <script src="js/app/flow.js?v=hall1"></script>
     <script src="js/app/hud.js?v=briefing2"></script>
-    <script src="js/app/input.js"></script>
-    <script src="js/app/main.js?v=briefing2"></script>
+    <script src="js/app/input.js?v=display1"></script>
+    <script src="js/app/main.js?v=display1"></script>
   </body>
 </html>

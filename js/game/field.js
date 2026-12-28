@@ -82,29 +82,13 @@ function updView(dt) {
     .normalize()
     .clone();
   // closest distance at which the whole field stays on screen
-  let lo = 14,
-    hi = 90;
-  const c = fitCam;
-  c.fov = camera.fov;
-  c.aspect = camera.aspect;
-  c.up.copy(cam.u);
-  for (let i = 0; i < 9; i++) {
-    const m = (lo + hi) / 2;
-    c.position.copy(d).multiplyScalar(m);
-    c.lookAt(0, 0, 0);
-    c.updateMatrixWorld();
-    c.updateProjectionMatrix();
-    let ok = true;
-    for (const p of [-1, 1])
-      for (const q of [-1, 1]) {
-        W3(p * view.F, q * view.L);
-        _c.set(wx, wy, wz).project(c);
-        if (abs(_c.x) > 0.985 || abs(_c.y) > 0.985 || _c.z > 1) {
-          ok = false;
-        }
-      }
-    ok ? (hi = m) : (lo = m);
-  }
+  const refAspect = 412 / 915;
+  const refF = lerp(15.5, 9.5, h) * view.k;
+  const refL = lerp(9.5, 15.5, h);
+  const reference = fitDistance(d, refAspect, refF, refL);
+  const hi = fitDistance(d, s, view.F, view.L), c = fitCam;
+  hudDistanceRatio = reference / hi;
+  updateHudScale();
   view.D = hi;
   c.position.copy(d).multiplyScalar(hi);
   c.lookAt(0, 0, 0);
@@ -122,6 +106,40 @@ function updView(dt) {
   view.vb = view.F + ex(-view.F, 0, -1, 0);
   view.vl = view.L + max(ex(view.F, view.L, 0, 1), ex(0, view.L, 0, 1), ex(-view.F, view.L, 0, 1));
   cam.p.copy(d).multiplyScalar(hi);
+}
+// Pixel 7 portrait CSS viewport and the same camera angle at both aspect ratios.
+let hudDistanceRatio = 1, lastHudUnit;
+function updateHudScale() {
+  const unit = (innerHeight / 915 * hudDistanceRatio).toFixed(3);
+  if (unit === lastHudUnit) return;
+  lastHudUnit = unit;
+  document.documentElement.style.setProperty('--hud-unit', unit + 'px');
+}
+function fitDistance(d, aspect, F, L) {
+  let lo = 14,
+    hi = 90;
+  const c = fitCam;
+  c.fov = camera.fov;
+  c.aspect = aspect;
+  c.up.copy(cam.u);
+  for (let i = 0; i < 9; i++) {
+    const m = (lo + hi) / 2;
+    c.position.copy(d).multiplyScalar(m);
+    c.lookAt(0, 0, 0);
+    c.updateMatrixWorld();
+    c.updateProjectionMatrix();
+    let ok = true;
+    for (const p of [-1, 1])
+      for (const q of [-1, 1]) {
+        W3(p * F, q * L);
+        _c.set(wx, wy, wz).project(c);
+        if (abs(_c.x) > 0.985 || abs(_c.y) > 0.985 || _c.z > 1) {
+          ok = false;
+        }
+      }
+    ok ? (hi = m) : (lo = m);
+  }
+  return hi;
 }
 const fitCam = new THREE.PerspectiveCamera(50, 1, 1, 500);
 let wx = 0,

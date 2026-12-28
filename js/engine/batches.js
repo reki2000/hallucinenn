@@ -138,6 +138,7 @@ function buildBatches() {
 // vapour, lo cheap surface shading, lod how readily coarse models stand in, cost relative to the first step
 const TOUCH = matchMedia('(pointer:coarse)').matches;
 const quality = {
+  resolution: 'native',
   lv: 0,
   fx: 1,
   lod: 1,

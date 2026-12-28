@@ -68,19 +68,31 @@ function drawPlayer() {
       for (let i = -1; i < P.opt; i++) {
         const o = i < 0 ? P : P.o[i],
           w = (i < 0 ? 0.45 + P.pow * 0.12 : 0.26) * P.beam;
-        W3(o.f + 1, o.l);
+        const height = i < 0 ? -0.46 : 0;
+        const muzzle = o.f + (i < 0 ? 0.65 : 1);
+        W3(muzzle, o.l);
         const X = wx,
-          Y = wy,
+          Y = wy + height,
           Z = wz;
+        W3(muzzle + 1.7, o.l);
+        wy += height;
+        if (i < 0) {
+          _r.set([X, Y, Z, wx, wy, wz]);
+          RB.add(_r, 2, w * 2.8, 0.08, 0.52, 0.85, P.beam * 0.8, 4);
+        }
+        const startX = wx, startY = wy, startZ = wz;
         W3(view.vf + 6, o.l);
-        RB.line(X, Y, Z, wx, wy, wz, w * 0.95, 0.04, 0.42, 0.6, P.beam * 0.62);
-        RB.line(X, Y, Z, wx, wy, wz, w * 1.9, 0.01, 0.12, 0.19, P.beam * 0.35);
+        wy += height;
+        RB.line(startX, startY, startZ, wx, wy, wz, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62);
+        RB.line(startX, startY, startZ, wx, wy, wz, w * 1.18, 0.01, 0.12, 0.19, P.beam * 0.35);
         for (let j = 0; j < 10; j++) {
           const x0 = wx, y0 = wy, z0 = wz, fade = (1 - j / 10) ** 2;
           W3(view.vf + 9 + j * 3, o.l);
-          RB.line(x0, y0, z0, wx, wy, wz, w * 0.95, 0.04, 0.42, 0.6, P.beam * 0.62 * fade);
-          RB.line(x0, y0, z0, wx, wy, wz, w * 1.9, 0.01, 0.12, 0.19, P.beam * 0.35 * fade);
+          wy += height;
+          RB.line(x0, y0, z0, wx, wy, wz, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62 * fade);
+          RB.line(x0, y0, z0, wx, wy, wz, w * 1.18, 0.01, 0.12, 0.19, P.beam * 0.35 * fade);
         }
+        RB.line(X, Y, Z, startX, startY, startZ, w * 0.60, 0.04, 0.42, 0.6, P.beam * 0.62);
         S2.add(SP.FLARE, X, Y, Z, w * 1.3, 0.1, 0.42, 0.52, 0.8, gm.time * 9);
       }
   }
