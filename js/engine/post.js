@@ -40,7 +40,7 @@ function initPost() {
   post.out = mk(
     `uniform sampler2D t,b,ao,df;uniform float dofk;uniform vec2 hp;uniform float asp,ab,fade,time,expo,bars;uniform vec4 fl;uniform vec3 tint;uniform vec4 sh[4];
    vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-   void main(){vec2 v=u;for(int i=0;i<4;i++){vec2 d=(v-sh[i].xy)*vec2(asp,1.);float r=length(d);float w=sh[i].z;float g=(r-w)/.05;v-=normalize(d+1e-5)/vec2(asp,1.)*exp(-g*g)*sh[i].w;}
+   void main(){vec2 v=u;for(int i=0;i<4;i++){if(sh[i].w==0.)continue;vec2 d=(v-sh[i].xy)*vec2(asp,1.);float r=length(d);float w=sh[i].z;float g=(r-w)/.05;v-=normalize(d+1e-5)/vec2(asp,1.)*exp(-g*g)*sh[i].w;}
     vec2 e=(v-.5);float q=dot(e,e);vec2 o=e*q*(.012+ab);vec3 c=vec3(texture2D(t,v-o).r,texture2D(t,v).g,texture2D(t,v+o).b);
     if(dofk>.5){vec4 D=texture2D(df,v)*.4+(texture2D(df,v+hp)+texture2D(df,v-hp)+texture2D(df,v+vec2(hp.x,-hp.y))+texture2D(df,v+vec2(-hp.x,hp.y)))*.15;float A=texture2D(ao,v).r*.28+(texture2D(ao,v+hp).r+texture2D(ao,v-hp).r+texture2D(ao,v+vec2(hp.x,-hp.y)).r+texture2D(ao,v+vec2(-hp.x,hp.y)).r)*.18;float L=max(c.r,max(c.g,c.b));c=mix(c,D.rgb,smoothstep(.02,.45,D.a));c*=mix(1.,A,1.-smoothstep(.8,1.8,L));}
     c+=texture2D(b,v).rgb*.4;c*=expo;c*=1.-q*.75;c=aces(c);c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.12);c*=tint;c=pow(c,vec3(.4545));
@@ -84,8 +84,10 @@ function resizePost(w, h, ms) {
   post.mips = [];
   post.fine = !!hdr;
   post.float = !!gl.getExtension('EXT_color_buffer_float');
-  const hw = max(2, w >> 1),
-    hh = max(2, h >> 1);
+  // Occlusion and blur are soft, so above 1440p they stay at the size they have there.
+  const soft = min(0.5, sqrt((1280 * 720) / (w * h))),
+    hw = max(2, floor(w * soft)),
+    hh = max(2, floor(h * soft));
   post.aoT = new THREE.WebGLRenderTarget(hw, hh, { depthBuffer: false });
   post.dfT = new THREE.WebGLRenderTarget(hw, hh, o);
   let a = w,

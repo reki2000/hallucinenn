@@ -119,6 +119,8 @@ vec3 lit(vec3 w,vec3 N,vec3 V,vec3 c,float rough,float metal,float ao){
  vec3 R=reflect(-V,N);vec3 Fe=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);vec3 en=min(textureLod(uEnv,R,rough*6.5).rgb,vec3(6.));float so=clamp(ao*1.3-.2+rough*.1,0.,1.);o+=en*Fe*so*mix(1.,.72+.28*sh,.6);
  vec3 dl=dyn(w,N);o+=(dif*.9+F0*.35)*dl;return o;}
 `;
+// scenery is left out, partly or in full, far ahead, beyond the round window and right in front of the camera
+const GLSL_CLIP = `{float z=1./gl_FragCoord.w;if(-vW.z>283.&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(325.,283.,-vW.z))discard;if(uPort.w>0.&&port(vW)<0.)discard;if(z<uCut&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(uCut*.8,uCut,z)*.98)discard;}`;
 const FS_MECH = `precision highp float;
 varying vec3 vW,vN,vLoc,vON,vTx,vTy,vTz;varying vec4 vC,vT;varying float vSeed,vDm;
 ${GLSL_COMMON}${GLSL_PBR}
@@ -153,7 +155,7 @@ void facade(float curtain,vec2 uv,vec3 N,vec3 V,out vec3 em,out vec3 Ng){
 uniform float uCut;
 void main(){
 #ifdef GROUND
- {float z=1./gl_FragCoord.w;if(-vW.z>283.&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(325.,283.,-vW.z))discard;if(uPort.w>0.&&port(vW)<0.)discard;if(z<uCut&&${dither('floor(gl_FragCoord.xy)')}>smoothstep(uCut*.8,uCut,z)*.98)discard;}
+${GLSL_CLIP}
 #endif
 
  float id=vC.a;
@@ -199,6 +201,9 @@ varying vec3 vW,vN,vLoc,vON,vTx,vTy,vTz;varying vec4 vC,vT;varying float vSeed,v
 #elif defined(CUTOUT)
 varying vec4 vC;
 #endif
+#ifdef DEPTH
+varying vec3 vW;
+#endif
 ${GLSL_COMMON}
 #ifdef GROUND
 ${GLSL_HEIGHT}
@@ -235,6 +240,9 @@ void main(){
 #ifndef SHADOW
  vW=w.xyz;vN=normalize(mat3(m)*(normal/(s*s)));
 #endif
+#ifdef DEPTH
+ vW=w.xyz;
+#endif
  gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 // into the shadow map: depth alone. Only models with leaves have to look at a texture
@@ -242,17 +250,31 @@ const FS_SHADE = `precision highp float;precision highp sampler2DArray;
 #ifdef CUTOUT
 uniform sampler2DArray tA;varying vec4 vC;
 #endif
+#ifdef DEPTH
+varying vec3 vW;
+${GLSL_COMMON}
+uniform float uCut;
+#endif
 void main(){
+#ifdef DEPTH
+${GLSL_CLIP}
+#endif
 #ifdef CUTOUT
  if(vC.a>4.5&&vC.a<6.5&&texture(tA,vec3(vC.rg,vC.a<5.5?13.:12.)).a<.36)discard;
 #endif
  gl_FragColor=vec4(1.);}`;
 const isLeaf = (id) => id > 4.5 && id < 6.5;
-// the material of all models; shade holds its shadow versions, without and with leaves
+// the material of all models; shade holds its shadow versions, without and with leaves, and for scenery depth holds the
+// versions that lay down depth before the scene is shaded
 function mechMat(defines = {}) {
   const make = (fragmentShader, d, o) =>
     new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS_MECH, fragmentShader, defines: { ...defines, ...d }, ...o });
   const mat = make(FS_MECH);
   mat.shade = [{ SHADOW: 1 }, { SHADOW: 1, CUTOUT: 1 }].map((d) => make(FS_SHADE, d, { colorWrite: false }));
+  // a hair further away than the surface itself, so that rounding never hides it from the shaded pass
+  if (defines.GROUND)
+    mat.depth = mat.shade.map((m) =>
+      make(FS_SHADE, { ...m.defines, DEPTH: 1 }, { colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }),
+    );
   return mat;
 }

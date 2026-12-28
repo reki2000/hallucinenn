@@ -58,12 +58,14 @@ struct Sf{vec3 c;float ao,ro,me;vec3 n;};
 Sf plan(float l,vec2 q,float k){vec4 a=texture(tA,vec3(q,l)),n=texture(tN,vec3(q,l));vec2 e=n.xy*2.-1.;return Sf(a.rgb*a.rgb,a.a,n.z,n.w,vec3(e.x,0.,e.y)*k);}
 // mip level for a lookup inside a branch: between the long and the short side of the pixel's footprint
 float mip(vec2 a,vec2 b){return .25*log2(max(dot(a,a)*dot(b,b),1e-20))+9.;}
+// Rock shows on slopes alone: elsewhere its lookups are skipped, with the derivatives (dx, dy) taken before the branch.
 // one projection per axis, read only where that axis counts; the cheap version takes the strongest alone
-Sf trip(float l,vec3 p,vec3 N,float k){vec3 b=pow(abs(N),vec3(5.));b/=b.x+b.y+b.z;float m=max(b.x,max(b.y,b.z));b=uLo>.5?step(m,b):max(b-.04,0.);b/=b.x+b.y+b.z;vec3 dx=dFdx(p),dy=dFdy(p);vec4 a=vec4(0);float ro=0.;vec3 nn=vec3(0);
+Sf trip(float l,vec3 p,vec3 N,float k,vec3 dx,vec3 dy){vec3 b=pow(abs(N),vec3(5.));b/=b.x+b.y+b.z;float m=max(b.x,max(b.y,b.z));b=uLo>.5?step(m,b):max(b-.04,0.);b/=b.x+b.y+b.z;vec4 a=vec4(0);float ro=0.;vec3 nn=vec3(0);
  if(b.y>0.){float o=mip(dx.xz,dy.xz);a+=textureLod(tA,vec3(p.xz,l),o)*b.y;vec4 n=textureLod(tN,vec3(p.xz,l),o);ro+=n.z*b.y;n=n*2.-1.;nn+=vec3(n.x,0.,n.y)*b.y;}
  if(b.x>0.){float o=mip(dx.zy,dy.zy);a+=textureLod(tA,vec3(p.zy,l),o)*b.x;vec4 n=textureLod(tN,vec3(p.zy,l),o);ro+=n.z*b.x;n=n*2.-1.;nn+=vec3(0.,n.y,n.x)*b.x;}
  if(b.z>0.){float o=mip(dx.xy,dy.xy);a+=textureLod(tA,vec3(p.xy,l),o)*b.z;vec4 n=textureLod(tN,vec3(p.xy,l),o);ro+=n.z*b.z;n=n*2.-1.;nn+=vec3(n.x,n.y,0.)*b.z;}
  return Sf(a.rgb*a.rgb,a.a,ro,0.,nn*k);}
+Sf trip(float l,vec3 p,vec3 N,float k){return trip(l,p,N,k,dFdx(p),dFdy(p));}
 Sf mx(Sf a,Sf b,float t){return Sf(mix(a.c,b.c,t),mix(a.ao,b.ao,t),mix(a.ro,b.ro,t),mix(a.me,b.me,t),mix(a.n,b.n,t));}
 void main(){if(vW.z-uScroll>uGate)discard;
 #if TYPE==7
@@ -76,7 +78,7 @@ void main(){if(vW.z-uScroll>uGate)discard;
  if(far.a<.5 && solid<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;}
 #endif
 if(uPass>.5){gl_FragColor=vec4(1.);return;}
- vec2 q=vec2(vW.x,vW.z-uScroll);vec3 p=vec3(q.x,vH,q.y);vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vW);vec3 em=vec3(0),add=vec3(0);Sf s;
+ vec2 q=vec2(vW.x,vW.z-uScroll);vec3 p=vec3(q.x,vH,q.y),px=dFdx(p),py=dFdy(p);vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vW);vec3 em=vec3(0),add=vec3(0);Sf s;
 #if TYPE==0
  // avenues every 14 across, a cross street every 40 along; kerb, gutter, lanes, stop lines and crossings
  vec2 g=vec2(q.x/14.,q.y/40.);vec2 m=vec2(14.,40.)*(.5-abs(fract(g)-.5));m.x=14.*(.5-abs(fract(g.x)-.5));m.y=40.*abs(fract(g.y+.5)-.5);float HW=2.3;float inx=step(HW,m.y),inz=step(HW,m.x);float road=1.-inz*inx;float kb=(1.-road)*step(min(m.x,m.y),HW+.16);
@@ -93,8 +95,8 @@ if(uPass>.5){gl_FragColor=vec4(1.);return;}
  vec3 R=reflect(-V,normalize(N+s.n*.4));add+=wet*road*vec3(1.,.55,.40)*.06*pow(1.-max(dot(N,V),0.),2.)+wet*road*textureLod(uEnv,R,1.).rgb*.10;
  if(cw>.01){vec2 r=q*vec2(.9,.6)+vec2(uTime*.2,uTime*.5);float b=ns(r)+.5*ns(r*2.7-uTime*.6),bx=ns(r+vec2(.2,0.))+.5*ns(r*2.7+vec2(.5,0.)-uTime*.6),by=ns(r+vec2(0.,.2))+.5*ns(r*2.7+vec2(0.,.5)-uTime*.6);vec3 wn=normalize(vec3((b-bx)*1.1,1.,(b-by)*1.1));s=mx(s,Sf(vec3(.004,.010,.016),1.,.06,0.,vec3(0)),cw);N=normalize(mix(N,wn,cw));float yy=q.y*.22+wn.x*.5,col=floor(yy);vec3 nc=mix(vec3(1.,.62,.3),.5+.5*cos(6.28*(h21(vec2(col,sign(q.x)))+vec3(0.,.33,.67))),step(.6,h21(vec2(col,3.))));float fy=fract(yy);float str=pow(max(0.,1.-abs(abs(q.x)-8.5)*.13),2.)*smoothstep(0.,.3,fy)*smoothstep(1.,.6,fy)*(.25+.75*smoothstep(.3,.8,ns(vec2(q.x*.55+wn.x*.8,q.y*3.2+wn.z*1.2))));em=mix(em,vec3(0),cw);add=mix(add,nc*str*.22,cw);}
 #elif TYPE==1
- float w=smoothstep(-17.95,-18.15,vH);float n=fbm(q*.35);Sf sand=plan(7.,q*.13,.8);sand.c*=vec3(1.05,.86,.60);Sf gr=plan(8.,q*.14,1.3);gr.c*=.7+.9*fbm(q*.07);Sf rk=trip(3.,p*.075,N,1.8);rk.c*=1.1;
- s=mx(sand,gr,smoothstep(-17.,-15.6,vH+n*1.6-.6));s=mx(s,rk,smoothstep(.86,.70,N.y+.10*(s.ao-.5)));s.c=mix(s.c,s.c*.45,smoothstep(-17.3,-18.,vH));
+ float w=smoothstep(-17.95,-18.15,vH);float n=fbm(q*.35);Sf sand=plan(7.,q*.13,.8);sand.c*=vec3(1.05,.86,.60);Sf gr=plan(8.,q*.14,1.3);gr.c*=.7+.9*fbm(q*.07);
+ s=mx(sand,gr,smoothstep(-17.,-15.6,vH+n*1.6-.6));float sl=smoothstep(.86,.70,N.y+.10*(s.ao-.5));if(sl>0.&&w<1.){Sf rk=trip(3.,p*.075,N,1.8,px*.075,py*.075);rk.c*=1.1;s=mx(s,rk,sl);}s.c=mix(s.c,s.c*.45,smoothstep(-17.3,-18.,vH));
  float dp=clamp((${LAND}.-vH)*.16,0.,1.);if(w>.0){vec3 bed=sand.c*exp(-dp*vec3(5.,1.6,1.1));vec3 sea=mix(bed,vec3(.003,.045,.11),smoothstep(.0,.75,dp))+vec3(.0,.09,.09)*exp(-dp*4.)*uSunC*.4;
   vec2 r=q*.42+vec2(uTime*.45,uTime*.25),r2=q*1.05-vec2(uTime*.35,-uTime*.55),r3=q*2.7+vec2(-uTime*.8,uTime*.4);float e=.18;float b=ns(r)+.5*ns(r2)+.22*ns(r3);float bx=ns(r+vec2(e*.42,0.))+.5*ns(r2+vec2(e*1.05,0.))+.22*ns(r3+vec2(e*2.7,0.)),by=ns(r+vec2(0.,e*.42))+.5*ns(r2+vec2(0.,e*1.05))+.22*ns(r3+vec2(0.,e*2.7));vec3 wn=normalize(vec3((b-bx)/e*.42,1.,(b-by)/e*.42));
   float edge=1.-smoothstep(.0,.10,dp);float wv=sin(dp*70.-uTime*1.6+n*5.);float fm=smoothstep(.25,.9,wv)*edge*smoothstep(.35,.7,fbm(q*1.5+uTime*.1))+smoothstep(.72,.80,b/1.72)*.05*smoothstep(.2,.5,dp);sea=mix(sea,vec3(.85),clamp(fm,0.,1.)*.8);
@@ -103,10 +105,10 @@ if(uPass>.5){gl_FragColor=vec4(1.);return;}
  float n=fbm(q*.22);Sf rk=trip(3.,p*.055,N,2.2),r2=trip(3.,p*.19,N,1.2);rk.c=rk.c*r2.c*vec3(3.5,3.,3.1);rk.ao*=r2.ao;rk.n+=r2.n*.7;float st=sin(vH*1.7+n*7.)*.5+.5;rk.c*=.7+.5*st;Sf gr=plan(8.,q*.14,1.2);gr.c*=vec3(.7,.75,.6);
  Sf sn=plan(7.,q*.05,.55);sn.c=vec3(.60,.64,.72)*(.86+.2*fbm(q*1.1));sn.ao=mix(1.,sn.ao,.3);sn.ro=.5;s=mx(gr,rk,smoothstep(-24.,-18.,vH+n*4.));float sw=smoothstep(.60,.74,N.y+n*.2-.08+.12*(rk.ao-.6))*smoothstep(-23.5,-14.,vH+n*7.);s=mx(s,sn,sw);
 #elif TYPE==3
- float path=smoothstep(12.3,12.,abs(q.x));Sf st=plan(4.,q*vec2(.15,.15),1.7);st.c*=.66;Sf rl=plan(5.,q*.10,2.2);rl.c*=.66;float bd=smoothstep(8.3,8.2,abs(abs(q.x)-0.))*smoothstep(4.9,5.,abs(q.x));st=mx(st,rl,bd);Sf so=plan(8.,q*.13,1.3);so.c*=vec3(.62,.60,.55);Sf du=plan(7.,q*.12,.7);du.c*=vec3(1.15,.88,.56);so=mx(so,du,smoothstep(.42,.62,fbm(q*.09)));Sf rk=trip(3.,p*.06,N,2.);rk.c*=vec3(1.25,1.02,.75);rk.c*=.75+.4*sin(vH*1.9+fbm(q*.2)*4.);s=mx(so,st,path*(1.-.75*smoothstep(.55,.66,fbm(q*.23+4.))));s=mx(s,rk,smoothstep(.86,.62,N.y));
+ float path=smoothstep(12.3,12.,abs(q.x));Sf st=plan(4.,q*vec2(.15,.15),1.7);st.c*=.66;Sf rl=plan(5.,q*.10,2.2);rl.c*=.66;float bd=smoothstep(8.3,8.2,abs(abs(q.x)-0.))*smoothstep(4.9,5.,abs(q.x));st=mx(st,rl,bd);Sf so=plan(8.,q*.13,1.3);so.c*=vec3(.62,.60,.55);Sf du=plan(7.,q*.12,.7);du.c*=vec3(1.15,.88,.56);so=mx(so,du,smoothstep(.42,.62,fbm(q*.09)));s=mx(so,st,path*(1.-.75*smoothstep(.55,.66,fbm(q*.23+4.))));float sl=smoothstep(.86,.62,N.y);if(sl>0.){Sf rk=trip(3.,p*.06,N,2.,px*.06,py*.06);rk.c*=vec3(1.25,1.02,.75);rk.c*=.75+.4*sin(vH*1.9+fbm(q*.2)*4.);s=mx(s,rk,sl);}
  float ch=smoothstep(.45,.3,abs(abs(q.x)-10.2));s.c*=1.-.7*ch;float wv=fbm(vec2(q.x*2.,q.y*.5-uTime*1.2));em+=vec3(.05,.85,.72)*ch*(.35+1.1*wv);float gl=smoothstep(.55,.25,rl.ao)*bd*step(.8,h21(floor(q*.4)));em+=vec3(.05,.9,.75)*gl*(.5+.5*sin(uTime*1.5+q.y*.2));add+=s.c*vec3(.08,.9,.75)*exp(-abs(abs(q.x)-10.2)*1.1)*.55;
 #elif TYPE==5
- Sf a1=plan(7.,q*.045,1.8),a2=plan(7.,q*.19+.3,1.3);s=a1;s.c=a1.c*a2.c*1.35*(.8+.5*fbm(q*.07));s.ao=a1.ao*a2.ao;s.n=a1.n+a2.n*.8;Sf rk=trip(3.,p*.08,N,2.);rk.c*=.8;s=mx(s,rk,smoothstep(.80,.62,N.y));
+ Sf a1=plan(7.,q*.045,1.8),a2=plan(7.,q*.19+.3,1.3);s=a1;s.c=a1.c*a2.c*1.35*(.8+.5*fbm(q*.07));s.ao=a1.ao*a2.ao;s.n=a1.n+a2.n*.8;float sl=smoothstep(.80,.62,N.y);if(sl>0.){Sf rk=trip(3.,p*.08,N,2.,px*.08,py*.08);rk.c*=.8;s=mx(s,rk,sl);}
  float xx=q.x+9.;float r=smoothstep(3.15,3.,abs(xx));Sf dk=plan(9.,vec2(xx,q.y)*.16,1.2);dk.c*=.75;dk.me*=.4;s=mx(s,dk,r*.94);s.c=mix(s.c,vec3(.75,.45,.08),line(abs(xx)-2.7,.07)*.8);float tk=smoothstep(.16,.10,abs(abs(q.x-6.-3.*sin(q.y*.031))-.6));s.c*=1.-.35*tk;s.n.z+=tk*.35*sin(q.y*9.);em+=vec3(1.,.55,.2)*smoothstep(.16,.05,length(vec2(abs(xx)-3.05,(fract(q.y*.2)-.5)*5.)))*4.;add+=s.c*vec3(1.,.6,.3)*exp(-dot(vec2(abs(xx)-3.05,(fract(q.y*.2)-.5)*5.),vec2(abs(xx)-3.05,(fract(q.y*.2)-.5)*5.))*.8)*1.4;
 #elif TYPE==6
  float tr=smoothstep(9.,8.,abs(q.x));Sf dk=plan(9.,q*.115,1.7),te=trip(1.,p*.10,N,2.);dk.c*=.50;te.c*=.36;s=mx(te,dk,max(tr,step(.45,h21(floor(q/8.)))*smoothstep(.8,.95,N.y)));float hz=smoothstep(.55,.45,abs(abs(q.x)-7.7));s.c=mix(s.c,mix(vec3(.65,.38,.03),vec3(.02),step(.5,fract((q.x+q.y)*.55)))*(.4+.7*s.ao),hz*.85);

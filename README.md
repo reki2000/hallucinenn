@@ -84,8 +84,8 @@ There is no build step. Serve the folder with any static server:
 python3 -m http.server
 ```
 
-It needs WebGL 2. If frames run long, the game lowers resolution, shadows and surface detail to a step that
-fits, and remembers it for the next visit.
+It needs WebGL 2. If frames run long, the game lowers shadows and surface detail to a step that fits, and
+remembers it for the next visit. With the render resolution set to Adaptive it lowers the resolution as well.
 
 ## Code
 
