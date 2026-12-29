@@ -1,5 +1,5 @@
 // Generated recordings. Keep only the current long track decoded.
-const AU = { ctx: null, bgm: true, sfx: true, want: null, playing: null, request: 0 };
+const AU = { ctx: null, buses: {}, want: null, playing: null, request: 0 };
 const effects = {
   // name in music mode, gain, minimum interval in seconds
   dock: ['Magnetic coupling', 0.9, 0.25],
@@ -45,6 +45,14 @@ function effectBuffer(key) {
   }
   return samples.get(key);
 }
+const volumes = { bgm: 100, effects: 100, narration: 100 };
+function setVolume(id, percent) {
+  volumes[id] = percent;
+  if (!AU.ctx) return;
+  AU.buses[id].gain.setTargetAtTime(percent / 100, AU.ctx.currentTime, 0.015);
+  if (id === 'narration' && AU.line?.source)
+    AU.duck.gain.setTargetAtTime(percent ? 0.32 : 1, AU.ctx.currentTime, 0.045);
+}
 function initAudio() {
   if (AU.ctx) {
     if (AU.ctx.state === 'suspended') AU.ctx.resume();
@@ -60,9 +68,14 @@ function initAudio() {
   master.attack.value = 0.003;
   master.release.value = 0.16;
   master.connect(c.destination);
+  for (const id of Object.keys(volumes)) {
+    const bus = (AU.buses[id] = c.createGain());
+    bus.gain.value = volumes[id] / 100;
+    bus.connect(master);
+  }
   AU.musicBus = c.createGain();
   AU.duck = c.createGain();
-  AU.musicBus.connect(AU.duck).connect(master);
+  AU.musicBus.connect(AU.duck).connect(AU.buses.bgm);
   c.resume();
   playSong(AU.want);
   for (const key in effects) effectBuffer(key);
@@ -84,7 +97,7 @@ function playSong(key, fade = 0.22) {
   AU.want = key;
   const c = AU.ctx;
   if (!c) return;
-  const target = AU.bgm ? key : null;
+  const target = key;
   if (AU.playing?.key === target || (target && AU.loading === target)) return;
   const request = ++AU.request;
   AU.loading = target;
@@ -150,33 +163,17 @@ function seekSong(seconds) {
   startRecording(key, source.buffer, clamp(seconds, 0, source.buffer.duration - 0.001));
 }
 
-// Separate cooldowns for gameplay sounds that share a sample with scenery or enemy fire.
-const combatSounds = {
-  playerLaser: ['Laser', 'eshot', 0.5, 180],
-  bullets: ['Shots', 'shot', 1, 160],
-  homing: ['Homing', 'laser', 1, 160],
-  enemyHit: ['Enemy hit', 'hit', 0.6, 180],
-  enemyBlast: ['Enemy explosion', 'big', 0.55, 140],
-  bossLaser: ['Boss laser', 'beam', 1, 150],
-};
-const combatLevels = {};
-function combatSfx(id, audition = false) {
-  const [, key, volume, initial] = combatSounds[id];
-  const level = combatLevels[id] ?? initial;
-  const scale = volume * level / 100;
-  if (audition) return previewCombat(key, scale);
-  if (scale) return sfx(key, scale, false, id);
-}
-
 // A paused game keeps its music and narration suspended during previews.
 let previewContext, previewSource;
-function stopCombatPreview() {
+function stopVolumePreview() {
   if (previewSource?.buffer) previewSource.stop();
   previewSource = null;
 }
-async function previewCombat(key, scale) {
-  stopCombatPreview();
-  if (!scale || !AU.ctx || !AU.sfx) return;
+async function previewVolume(id) {
+  const key = id === 'effects' ? 'shot' : 'moon0';
+  const scale = volumes[id] / 100;
+  stopVolumePreview();
+  if (!scale || !AU.ctx || id === 'bgm') return;
   const c = (previewContext ??= new (window.AudioContext || window.webkitAudioContext)());
   c.resume();
   const source = (previewSource = c.createBufferSource());
@@ -184,14 +181,14 @@ async function previewCombat(key, scale) {
   if (!buffer || source !== previewSource || $('display').hidden) return;
   source.buffer = buffer;
   const gain = c.createGain();
-  gain.gain.value = effects[key][1] * scale * 0.32;
+  gain.gain.value = scale * (id === 'effects' ? effects.shot[1] * 1.6 * 0.32 : 1);
   source.connect(gain).connect(c.destination);
   source.start();
 }
 
 async function sfx(key, volume = 1, preview = false, channel = key) {
   const c = AU.ctx;
-  if (!c || (!preview && !AU.sfx) || SIM.on) return;
+  if (!c || !volumes.effects || SIM.on) return;
   // The collision starts the clear phase before the sample promise resolves.
   const finale = key === 'down' || key === 'impact';
   const silent = () =>
@@ -207,7 +204,7 @@ async function sfx(key, volume = 1, preview = false, channel = key) {
   if (!preview && t - (last[channel] ?? -Infinity) < gap) return;
   last[channel] = t;
   const buffer = await effectBuffer(key);
-  if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : !AU.sfx || last[channel] !== t || c.currentTime - t > 0.3))
+  if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : last[channel] !== t || c.currentTime - t > 0.3))
     return;
   const source = c.createBufferSource(),
     gain = c.createGain();
@@ -219,7 +216,7 @@ async function sfx(key, volume = 1, preview = false, channel = key) {
   // latch impacts on the same timeline, skipping the overlapping wind-ups.
   const linked = docking && t - (AU.lastMotor ?? -Infinity) < 0.8;
   if (docking) AU.lastMotor = t;
-  source.connect(gain).connect(AU.master);
+  source.connect(gain).connect(AU.buses.effects);
   if (linked) {
     const at = c.currentTime + 0.48;
     gain.gain.setValueAtTime(0, at);
@@ -250,27 +247,27 @@ function stopLine() {
 async function speakLine(key) {
   stopLine();
   const c = AU.ctx;
-  if (!c || SIM.on || gm.demo || !(AU.sfx || AU.bgm)) return;
+  if (!c || SIM.on || gm.demo || !volumes.narration) return;
   const line = (AU.line = {});
   const buffer = await effectBuffer(key);
   if (AU.line !== line) return;
   if (!buffer) return stopLine();
   const source = (line.source = c.createBufferSource());
   source.buffer = buffer;
-  source.connect(AU.master);
+  source.connect(AU.buses.narration);
   source.onended = () => {
     if (AU.line === line) {
       AU.line = null;
       AU.duck.gain.setTargetAtTime(1, c.currentTime, 0.32);
     }
   };
-  AU.duck.gain.setTargetAtTime(0.32, c.currentTime, 0.045);
+  AU.duck.gain.setTargetAtTime(volumes.narration ? 0.32 : 1, c.currentTime, 0.045);
   source.start();
 }
 
 function startVoice() {
   const c = AU.ctx;
-  const run = (AU.film = { clock: 0, pending: !!c && (AU.sfx || AU.bgm) });
+  const run = (AU.film = { clock: 0, pending: !!c && !!volumes.narration });
   if (!run.pending) return;
   effectBuffer('prologue').then((buffer) => {
     if (AU.film !== run || !run.pending) return;
@@ -278,7 +275,7 @@ function startVoice() {
     if (!buffer) return;
     const voice = (run.voice = c.createBufferSource());
     voice.buffer = buffer;
-    voice.connect(AU.master);
+    voice.connect(AU.buses.narration);
     run.start = c.currentTime;
     voice.start();
   });

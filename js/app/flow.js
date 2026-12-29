@@ -221,7 +221,7 @@ function checkWarning() {
 function startClear() {
   gm.phase = 'clear';
   gm.clearCue = false;
-  if (gm.stage === LAST && AU.ctx && !SIM.on && (AU.sfx || AU.bgm)) ENDS.forEach((_, i) => effectBuffer('ending' + i));
+  if (gm.stage === LAST && AU.ctx && !SIM.on && volumes.narration) ENDS.forEach((_, i) => effectBuffer('ending' + i));
   gm.pt = 0;
   gm.spdT = STAGES[gm.stage].spd;
   P.inv = 99;

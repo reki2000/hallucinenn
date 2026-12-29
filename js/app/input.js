@@ -4,19 +4,8 @@
 const wake = () => initAudio();
 function paintMenu() {
   $('m-diff').textContent = 'Difficulty: ' + DIFF[gm.diff].n;
-  $('m-snd').textContent = 'Music ' + (AU.bgm ? 'on' : 'off') + ', effects ' + (AU.sfx ? 'on' : 'off');
   $('thi').textContent = 'High score ' + gm.hi.toLocaleString('en-US');
-  $('p-snd').textContent = $('m-snd').textContent;
   $('p-auto').textContent = 'Autopilot: ' + (gm.auto ? 'on' : 'off');
-}
-function cycleSnd() {
-  const n = ((AU.bgm ? 2 : 0) + (AU.sfx ? 1 : 0) + 3) % 4;
-  AU.bgm = !!(n & 2);
-  AU.sfx = !!(n & 1);
-  if (!AU.bgm && !AU.sfx) stopLine();
-  playSong(AU.want);
-  store.set({ bgm: AU.bgm, sfx: AU.sfx });
-  paintMenu();
 }
 function pause(v) {
   if (gm.state !== 'play' || gm.demo) return;
@@ -39,7 +28,7 @@ const tracks = [
   ['clearB', 'Clear B · Skylight'],
   ['clearC', 'Clear C · Overdrive'],
 ];
-let savedBgm, musicTimer;
+let musicTimer;
 function setMusicMute(muted) {
   const button = $('music-mute');
   button.setAttribute('aria-pressed', muted);
@@ -75,7 +64,7 @@ const ACT = {
   'p-display': () => openDisplay('pause'),
   'display-back': () => {
     gm.idle = 0;
-    stopCombatPreview();
+    stopVolumePreview();
     show(displayReturn);
     $(displayReturn === 'pause' ? 'p-display' : 'm-display').focus();
   },
@@ -89,8 +78,6 @@ const ACT = {
     }
   },
   'm-music': () => {
-    savedBgm = AU.bgm;
-    AU.bgm = true;
     show('music');
     listen(...tracks[0]);
     musicTimer = setInterval(updatePosition, 100);
@@ -99,7 +86,6 @@ const ACT = {
   'music-back': () => {
     clearInterval(musicTimer);
     setMusicMute(false);
-    AU.bgm = savedBgm;
     gm.idle = 0;
     playSong('title');
     show('title');
@@ -123,14 +109,12 @@ const ACT = {
     store.set({ diff: gm.diff });
     paintMenu();
   },
-  'm-snd': cycleSnd,
   's-back': () => show('title'),
   'p-res': () => pause(false),
   'p-auto': () => {
     gm.auto = !gm.auto;
     paintMenu();
   },
-  'p-snd': cycleSnd,
   'p-quit': () => {
     if (AU.ctx) AU.ctx.resume();
     gm.paused = false;
@@ -166,9 +150,9 @@ addEventListener(
   },
   true,
 );
-function initCombatMix() {
-  const saved = store.get().combatLevels;
-  for (const [id, [name, , , initial]] of Object.entries(combatSounds)) {
+function initVolumeControls() {
+  const saved = store.get().volumes;
+  for (const [id, name] of Object.entries({ bgm: 'BGM', effects: 'Effects', narration: 'Narration' })) {
     const label = document.createElement('label');
     const slider = document.createElement('input');
     const value = document.createElement('output');
@@ -176,24 +160,24 @@ function initCombatMix() {
     slider.id = 'volume-' + id;
     slider.max = 250;
     slider.step = 10;
-    slider.value = Number.isFinite(saved?.[id]) ? saved[id] : initial;
+    slider.value = Number.isFinite(saved?.[id]) ? saved[id] : 100;
     value.htmlFor.add(slider.id);
     const update = () => {
-      combatLevels[id] = slider.valueAsNumber;
+      setVolume(id, slider.valueAsNumber);
       value.value = slider.value + '%';
     };
     update();
     slider.oninput = update;
     slider.onchange = () => {
-      store.set({ combatLevels });
-      combatSfx(id, true);
+      store.set({ volumes });
+      previewVolume(id);
     };
     label.append(name, slider, value);
-    $('combat-mix').append(label);
+    $('volume-mix').append(label);
   }
 }
 function initUI() {
-  initCombatMix();
+  initVolumeControls();
   const resolution = $('resolution');
   resolution.value = quality.resolution;
   resolution.onchange = () => {

@@ -200,13 +200,13 @@ function updPlayer(dt, ctrl) {
         const o = P.o[i];
         pshots.push({ f: o.f + 0.5, l: o.l, vf: SHOT.speed, vl: 0, d: 0.7, o: 1, t: 0 });
       }
-      combatSfx('bullets');
+      sfx('shot', 1.6);
     }
   } else {
     P.beam = min(1, P.beam + dt * 7);
     if (P.cd <= 0) {
       P.cd = 0.12;
-      combatSfx('playerLaser');
+      sfx('eshot', 0.9, false, 'playerLaser');
     }
     for (let i = -1; i < P.opt; i++) {
       const o = i < 0 ? P : P.o[i];
@@ -279,7 +279,7 @@ function updPlayer(dt, ctrl) {
       });
     });
     P.locks = [];
-    combatSfx('homing');
+    sfx('laser', 1.6);
   }
 }
 

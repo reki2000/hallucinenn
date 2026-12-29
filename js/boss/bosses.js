@@ -834,7 +834,7 @@ function stepBoss(b, dt) {
   if (b.core.dead) {
     b.die = 0;
     sfx('down');
-    if (AU.ctx && AU.bgm && !SIM.on) effectBuffer('clearB');
+    if (AU.ctx && !SIM.on) effectBuffer('clearB');
     b.bn = 0;
     cancelBullets();
     P.inv = 9;

@@ -294,8 +294,6 @@ async function boot() {
   quality.resolution = ['native', '75', '50', 'auto'].includes(s.resolution) ? s.resolution : 'native';
   gm.hi = s.hi || 0;
   gm.diff = s.diff ?? 1;
-  AU.bgm = s.bgm ?? true;
-  AU.sfx = s.sfx ?? true;
   // start one step above where this device ended up last time
   useStep(clamp((s.lv || 0) - 1, 0, quality.steps.length - 1));
   const bar = (v) => ($('bootb').style.width = v + '%'),

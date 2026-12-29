@@ -320,14 +320,14 @@ function hurt(e, d, soft) {
   }
   e.hp -= d;
   e.fl = soft ? max(e.fl, 0.1 + rnd(0.08)) : min(0.42, e.fl + 0.2);
-  if (!soft) combatSfx('enemyHit');
+  if (!soft) sfx('hit', 1.08);
   if (e.hp <= 0 && !e.dead) kill(e);
 }
 function kill(e) {
   e.dead = true;
   gm.chainT = 2.2;
   gm.score += e.sc * gm.chain;
-  combatSfx('enemyBlast');
+  sfx('big', 0.77, false, 'enemyBlast');
   deathOf(e);
   if (e.r > 1.7) shakeIt(0.35);
   if (e.K && e.K.die === 'ring' && e.f > P.f + 4) ring(e.f, e.l, 10, 7, rnd(1), 0, OR);
