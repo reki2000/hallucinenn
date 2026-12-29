@@ -116,4 +116,4 @@ Written with Claude. Larger hulls and structures are modelled in
 ## Settings
 
 Open Settings from the title or pause menu for resolution, fullscreen and volume.
-BGM, effects and narration each start at 100%. Levels are saved in this browser.
+BGM, effects and narration each range from 0% to 150% and start at 100%. Levels are saved in this browser.

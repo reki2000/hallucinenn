@@ -158,7 +158,7 @@ function initVolumeControls() {
     const value = document.createElement('output');
     slider.type = 'range';
     slider.id = 'volume-' + id;
-    slider.max = 250;
+    slider.max = 150;
     slider.step = 10;
     slider.value = Number.isFinite(saved?.[id]) ? saved[id] : 100;
     value.htmlFor.add(slider.id);
