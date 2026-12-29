@@ -51,7 +51,7 @@ Each stage opens with four or eight bars of accompaniment. Web Audio plays this 
 then loops the main section of the same MP3. Neon Meridian and Iron Artery loop on the downbeat.
 The other tracks blend into the first second of the main section before looping.
 
-The pilot reviews the route over cockpit radio at the start of each stage. On the final
+The pilot reviews the route over cockpit radio at the start of each stage. Along the route, the pilot calls out landmarks, attacks and heavy craft. On the final
 approach, the radio calls follow the Ark's rings and the gate. The opening and ending use
 clean narration. The seventeen tracks, English voices and twenty-two recorded effects in
 `audio/` were generated with OpenAI Sound and edited for the game. Lock-on uses a soft 68 ms sine tone.

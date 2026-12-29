@@ -20,7 +20,7 @@ function simFrame(dt) {
       stageTitle(gm.pt);
       gm.roll = (1 - smooth(0.3, 2.2, gm.pt)) * TAU;
       if (gm.pt > stageIntroDuration) {
-        if (LINES['radio' + gm.stage]) say('radio' + gm.stage);
+        if (!earlyBriefing(gm.stage) && LINES['radio' + gm.stage]) say('radio' + gm.stage);
         sfx('fly', 0.4);
         gm.phase = 'run';
         gm.pt = 0;

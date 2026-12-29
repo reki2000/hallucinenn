@@ -134,6 +134,7 @@ function startStage(i, full = true) {
   document.body.classList.add('stage-intro');
   post.fade = post.flash = 0;
   if (AU.ctx && !SIM.on) loadLines(i);
+  if (earlyBriefing(i)) say('radio' + i);
 }
 // Reserve the complete title width so existing letters never move.
 function prepareTitle(text) {

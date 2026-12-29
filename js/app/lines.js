@@ -34,8 +34,8 @@ const LINES = {
   slide2: ['Second slide, both flanks'],
   ruins: ['The ruins are waking'],
   maingun: ['Enemy flagship firing main gun'],
-  dome: ['Dome hit, decompressing'],
-  bulkhead: ['Bulkheads closing, push through'],
+  dome: ['Incoming fire on the lunar surface'],
+  bulkhead: ['Crossfire! Push through'],
   surge: ['Ark energy surging'],
   // a heavy craft comes on stage
   heavy_gate: ['Heavy craft launching from a silo'],
@@ -49,16 +49,13 @@ const LINES = {
   heavy_portal: ['Heavy craft crossing the rift'],
   // bosses
   train: ["The train! Those cars are forming ROC's wings!"],
-  arkPhase: ['The Ark is shifting phase. Gravity inverted'],
+  arkPhase: ['The Ark is shifting phase. Switching view'],
   arkLast: ['Last form. Finish it, Confidence'],
   breachLine: ['Core breach. Stand clear'],
   downLine: ['It is going down'],
 };
-// Lines with a recording. Add the key here together with the file; until then a line is a subtitle alone.
-const VOICED = new Set([
-  'radio0', 'radio1', 'radio2', 'radio3', 'radio4', 'radio5', 'radio6',
-  'ark0', 'ark1', 'ark2', 'ark3',
-]);
+// These stages have a callout within the first 5.6 seconds of flight.
+const earlyBriefing = (stage) => [2, 4, 5, 6].includes(stage);
 
 // One line at a time. Remarks are dropped while another line is up, urgent ones cut in, the rest wait their turn.
 const REMARK = 0,
@@ -75,7 +72,7 @@ function say(key, rank = 1) {
   const [text, seconds = max(2.4, 1.2 + text.length * 0.055)] = LINES[key];
   $('briefing').textContent = text;
   narrator.left = seconds;
-  VOICED.has(key) ? speakLine(key) : stopLine();
+  speakLine(key);
 }
 function stepNarrator(dt) {
   if (narrator.left <= 0) return;
@@ -98,5 +95,5 @@ function hushNarrator() {
 }
 // have the recordings a stage is sure to need ready
 function loadLines(stage) {
-  for (const key of ['radio' + stage, ...(JOURNEY[stage]?.cues || []).map((c) => c[1])]) if (VOICED.has(key)) effectBuffer(key);
+  for (const key of ['radio' + stage, ...(JOURNEY[stage]?.cues || []).map((c) => c[1])]) if (LINES[key]) effectBuffer(key);
 }

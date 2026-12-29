@@ -52,7 +52,8 @@ Drawing code that throws out particles every frame must use `often(p)` and `time
 ## Narration
 
 Everything the pilot says during play is in `LINES` (`js/app/lines.js`), called with `say(key)` and shown as a subtitle. To
-give a line a voice, add `audio/<key>.mp3` and put the key in `VOICED`.
+give a line a voice, add `audio/<key>.mp3`.
+See [pilot radio settings](NARRATION.md) for the voice source and mastering procedure.
 
 ## Stages
 

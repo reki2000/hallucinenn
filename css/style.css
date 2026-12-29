@@ -160,7 +160,7 @@ button {
 #briefing {
   display: none;
 }
-body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
+body[data-s='play'] #briefing:not(:empty) {
   display: block;
   position: fixed;
   pointer-events: none;
@@ -369,7 +369,7 @@ body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
   #toast {
     top: 60px;
   }
-  body[data-s='play']:not(.stage-intro) #briefing:not(:empty) {
+  body[data-s='play'] #briefing:not(:empty) {
     top: max(120px, 30vh);
   }
 }
@@ -723,4 +723,9 @@ body[data-s='menu'] #stage-name {
 }
 body.stage-intro :is(#hud, #bp, #pad) {
   visibility: hidden;
+}
+
+body[data-s='play'].stage-intro #briefing:not(:empty) {
+  top: auto;
+  bottom: 8vh;
 }
