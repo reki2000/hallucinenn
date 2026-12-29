@@ -112,3 +112,9 @@ Written with Claude. Larger hulls and structures are modelled in
 ## License
 
 [MIT](LICENSE)
+
+## Settings
+
+Open Settings from the title or pause menu for resolution, fullscreen and combat volume.
+Each slider runs from mute to 250% of the original level. With effects enabled, releasing
+a slider plays a sample. Levels are saved in this browser.

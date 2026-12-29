@@ -150,7 +150,46 @@ function seekSong(seconds) {
   startRecording(key, source.buffer, clamp(seconds, 0, source.buffer.duration - 0.001));
 }
 
-async function sfx(key, volume = 1, preview = false) {
+// Separate cooldowns for gameplay sounds that share a sample with scenery or enemy fire.
+const combatSounds = {
+  playerLaser: ['Laser', 'eshot', 0.5, 180],
+  bullets: ['Shots', 'shot', 1, 160],
+  homing: ['Homing', 'laser', 1, 160],
+  enemyHit: ['Enemy hit', 'hit', 0.6, 180],
+  enemyBlast: ['Enemy explosion', 'big', 0.55, 140],
+  bossLaser: ['Boss laser', 'beam', 1, 150],
+};
+const combatLevels = {};
+function combatSfx(id, audition = false) {
+  const [, key, volume, initial] = combatSounds[id];
+  const level = combatLevels[id] ?? initial;
+  const scale = volume * level / 100;
+  if (audition) return previewCombat(key, scale);
+  if (scale) return sfx(key, scale, false, id);
+}
+
+// A paused game keeps its music and narration suspended during previews.
+let previewContext, previewSource;
+function stopCombatPreview() {
+  if (previewSource?.buffer) previewSource.stop();
+  previewSource = null;
+}
+async function previewCombat(key, scale) {
+  stopCombatPreview();
+  if (!scale || !AU.ctx || !AU.sfx) return;
+  const c = (previewContext ??= new (window.AudioContext || window.webkitAudioContext)());
+  c.resume();
+  const source = (previewSource = c.createBufferSource());
+  const buffer = await effectBuffer(key);
+  if (!buffer || source !== previewSource || $('display').hidden) return;
+  source.buffer = buffer;
+  const gain = c.createGain();
+  gain.gain.value = effects[key][1] * scale * 0.32;
+  source.connect(gain).connect(c.destination);
+  source.start();
+}
+
+async function sfx(key, volume = 1, preview = false, channel = key) {
   const c = AU.ctx;
   if (!c || (!preview && !AU.sfx) || SIM.on) return;
   // The collision starts the clear phase before the sample promise resolves.
@@ -165,10 +204,10 @@ async function sfx(key, volume = 1, preview = false) {
   if (!effects[key]) return;
   const t = c.currentTime,
     [, level, gap] = effects[key];
-  if (!preview && t - (last[key] ?? -Infinity) < gap) return;
-  last[key] = t;
+  if (!preview && t - (last[channel] ?? -Infinity) < gap) return;
+  last[channel] = t;
   const buffer = await effectBuffer(key);
-  if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : !AU.sfx || last[key] !== t || c.currentTime - t > 0.3))
+  if (!buffer || SIM.on || silent() || (preview ? $('music').hidden : !AU.sfx || last[channel] !== t || c.currentTime - t > 0.3))
     return;
   const source = c.createBufferSource(),
     gain = c.createGain();

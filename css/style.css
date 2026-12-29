@@ -729,3 +729,32 @@ body[data-s='play'].stage-intro #briefing:not(:empty) {
   top: auto;
   bottom: 8vh;
 }
+
+#combat-mix {
+  min-width: 0;
+  margin: 8px 0;
+  border: 1px solid var(--te);
+  padding: 6px 10px;
+}
+#combat-mix legend {
+  color: var(--te);
+  padding-inline: 6px;
+}
+#combat-mix label {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 3.3em;
+  align-items: center;
+  min-height: 40px;
+  font-size: 14px;
+}
+#combat-mix input {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--te);
+  touch-action: pan-y;
+}
+#combat-mix output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

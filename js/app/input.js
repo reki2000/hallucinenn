@@ -75,6 +75,7 @@ const ACT = {
   'p-display': () => openDisplay('pause'),
   'display-back': () => {
     gm.idle = 0;
+    stopCombatPreview();
     show(displayReturn);
     $(displayReturn === 'pause' ? 'p-display' : 'm-display').focus();
   },
@@ -165,7 +166,34 @@ addEventListener(
   },
   true,
 );
+function initCombatMix() {
+  const saved = store.get().combatLevels;
+  for (const [id, [name, , , initial]] of Object.entries(combatSounds)) {
+    const label = document.createElement('label');
+    const slider = document.createElement('input');
+    const value = document.createElement('output');
+    slider.type = 'range';
+    slider.id = 'volume-' + id;
+    slider.max = 250;
+    slider.step = 10;
+    slider.value = Number.isFinite(saved?.[id]) ? saved[id] : initial;
+    value.htmlFor.add(slider.id);
+    const update = () => {
+      combatLevels[id] = slider.valueAsNumber;
+      value.value = slider.value + '%';
+    };
+    update();
+    slider.oninput = update;
+    slider.onchange = () => {
+      store.set({ combatLevels });
+      combatSfx(id, true);
+    };
+    label.append(name, slider, value);
+    $('combat-mix').append(label);
+  }
+}
 function initUI() {
+  initCombatMix();
   const resolution = $('resolution');
   resolution.value = quality.resolution;
   resolution.onchange = () => {
@@ -225,8 +253,10 @@ function initUI() {
       e.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (ev.detail && downOn !== e) return;
-        wake();
-        sfx('ok');
+        if (!gm.paused) {
+          wake();
+          sfx('ok');
+        }
         ACT[k]();
       });
   }

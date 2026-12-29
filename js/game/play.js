@@ -121,7 +121,7 @@ function stepPlay(dt) {
     if (b.t > b.warn * 0.6) b.a += b.spin * dt;
     if (!b.on && b.t > b.warn) {
       b.on = 1;
-      sfx('beam');
+      combatSfx('bossLaser');
       shakeIt(0.3);
     }
     if (b.on && b.t < b.warn + b.dur - 0.15) {
